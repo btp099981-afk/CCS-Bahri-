@@ -53,6 +53,8 @@
 .ccs-popup input,.ccs-popup textarea,.ccs-popup select{width:100%;box-sizing:border-box;padding:12px 14px;margin:6px 0;border-radius:12px;border:1px solid #45627d;background:#071a2d;color:#fff;min-height:44px}
 .ccs-popup button{cursor:pointer;border:1px solid #d6ad5580;border-radius:11px;padding:10px 14px;background:linear-gradient(135deg,#d6ad55,#f0d99e);color:#102d56;font-weight:800;margin:4px}
 #ccs-login-modal #ccs-auth .ccs-auth-head{margin-bottom:12px}
+.ccs-popup #ccs-auth .ccs-auth-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ccs-popup #ccs-auth .ccs-auth-actions{display:flex;flex-wrap:wrap;gap:6px}
 #ccs-login-modal #ccs-auth details{border:1px solid #45627d;border-radius:13px;padding:12px}
 .ccs-game-card{border:1px solid #d6ad5555;border-radius:18px;padding:18px;background:#0b1e35}
 .ccs-game-label{font-size:11px;color:#f2d48d;font-weight:900}
@@ -280,6 +282,7 @@ function showWelcomeVerse(){const verses=[
  {t:'أَسْتَطِيعُ كُلَّ شَيْءٍ فِي الْمَسِيحِ الَّذِي يُقَوِّينِي.',r:'فيلبي 4:13'},
  {t:'وَنَحْنُ نَعْلَمُ أَنَّ كُلَّ الأَشْيَاءِ تَعْمَلُ مَعًا لِلْخَيْرِ لِلَّذِينَ يُحِبُّونَ اللهَ.',r:'رومية 8:28'}
 ];const v=verses[Math.floor(Math.random()*verses.length)];document.getElementById('ccs-welcome-verse').textContent='«'+v.t+'»';document.getElementById('ccs-welcome-reference').textContent=v.r;document.getElementById('ccs-verse-modal').classList.add('show')}
+window.showWelcomeVerse=showWelcomeVerse;
 function init(){document.getElementById("year").textContent=new Date().getFullYear();const cfg=JSON.parse(localStorage.getItem("ccs_supabase_config")||"null")||CONFIG_DEFAULT;document.getElementById("sbUrl").value=cfg.url;document.getElementById("sbKey").value=cfg.key;initSupabase(cfg);renderAll();setupReveal();if(localStorage.getItem("ccs_theme")==="dark")document.documentElement.dataset.theme="dark";window.addEventListener("DOMContentLoaded",showWelcomeVerse,{once:true});}
 function toast(msg){const t=document.getElementById("toast");t.textContent=msg;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),3200)}
 function showPage(name){document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));const page=document.getElementById("page-"+name);if(page)page.classList.add("active");document.querySelectorAll("[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===name));document.getElementById("mobileMenu").classList.add("hidden");window.scrollTo({top:0,behavior:"smooth"});if(name==="admin"&&!currentUser){toast("يرجى تسجيل الدخول أولاً");showPage("home")}}
@@ -394,7 +397,7 @@ el('ccs-game-start').onclick=startBibleGame;
 
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const content=el('ccs-content');
-el('ccs-open').onclick=()=>{el('ccs-cloud').classList.add('open');load(tab)};
+el('ccs-open').onclick=()=>{el('ccs-cloud').classList.add('open');window.showWelcomeVerse();load(tab)};
 el('ccs-close').onclick=()=>el('ccs-cloud').classList.remove('open');
 document.querySelectorAll('#ccs-cloud [data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;load(tab)});
 async function session(){
