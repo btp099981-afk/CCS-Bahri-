@@ -39,6 +39,47 @@
 .footer{background:#102D56}
 @media(max-width:760px){.hero{padding-top:26px}.hero-art{min-height:270px;border-radius:24px}}
 </style>
+<style id="ccs-ux-enhancements">
+#ccs-cloud .ccs-toolbar-actions{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+#ccs-cloud .ccs-toolbar-actions button{margin:0}
+.ccs-popup{position:fixed;inset:0;z-index:100100;display:none;align-items:center;justify-content:center;padding:16px;background:#061326d9;backdrop-filter:blur(9px)}
+.ccs-popup.show{display:flex;animation:ccsPopIn .24s ease}
+.ccs-popup-card{width:min(560px,100%);max-height:90vh;overflow:auto;padding:20px;border:1px solid #d6ad5570;border-radius:23px;background:linear-gradient(145deg,#173b67,#10243b);color:#f5f7fa;box-shadow:0 28px 90px #0008}
+.ccs-popup-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
+.ccs-popup-head h3{margin:0;color:#f2d48d}
+.ccs-popup-close{border:1px solid #ffffff30!important;background:#ffffff12!important;color:#fff!important;padding:8px 12px!important;border-radius:10px!important}
+.ccs-popup-note{color:#c5d4e8;font-size:12px;line-height:1.9}
+#ccs-login-modal #ccs-auth{margin:0;background:transparent;border:0;box-shadow:none;padding:0}
+#ccs-login-modal #ccs-auth .ccs-auth-head{margin-bottom:12px}
+#ccs-login-modal #ccs-auth details{border:1px solid #45627d;border-radius:13px;padding:12px}
+.ccs-game-card{border:1px solid #d6ad5555;border-radius:18px;padding:18px;background:#0b1e35}
+.ccs-game-label{font-size:11px;color:#f2d48d;font-weight:900}
+.ccs-game-card h4{font-size:18px;line-height:1.8;color:#fff;margin:12px 0}
+.ccs-game-options{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.ccs-game-options button{margin:0!important;background:#ffffff12!important;color:#fff!important;border:1px solid #8ba5c555!important;box-shadow:none!important}
+.ccs-game-options button.correct{background:#176b50!important;border-color:#65d4a7!important}
+.ccs-game-options button.wrong{background:#8d3540!important;border-color:#f09aa3!important}
+#ccs-game-feedback{min-height:24px;color:#f2d48d;font-size:12px}
+.ccs-game-score{color:#c5d4e8;font-size:12px}
+.ccs-verse-popup .ccs-popup-card{text-align:center;position:relative;padding:28px 24px;background:radial-gradient(circle at top,#254d7c,#10243b 68%)}
+.ccs-verse-popup .ccs-popup-head{margin-bottom:18px}
+.ccs-verse-kicker{color:#f2d48d;font-size:11px;font-weight:900;letter-spacing:1px}
+.ccs-verse-mark{font-family:Georgia,serif;font-size:90px;line-height:.7;color:#d6ad55;opacity:.7}
+#ccs-welcome-verse{font-size:clamp(19px,4vw,25px);line-height:2;font-weight:800;margin:10px 0 15px;color:#fff}
+#ccs-welcome-reference{color:#f2d48d;font-size:14px}
+.ccs-verse-card p{color:#c5d4e8;font-size:12px}
+.ccs-verse-continue{background:linear-gradient(135deg,#d6ad55,#f0d99e)!important;color:#102d56!important;margin-top:10px!important}
+@keyframes ccsPopIn{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}
+/* حركة دخول أفقية ورأسية خفيفة */
+.reveal{transform:translate(14px,16px)}
+html[dir="ltr"] .reveal{transform:translate(-14px,16px)}
+.reveal.visible{transform:translate(0,0)}
+.hero .eyebrow,.hero h1,.hero p,.hero-actions{animation:ccsSlideIn .65s both}
+.hero h1{animation-delay:.08s}.hero p{animation-delay:.16s}.hero-actions{animation-delay:.24s}
+@keyframes ccsSlideIn{from{opacity:0;transform:translateX(22px) translateY(12px)}to{opacity:1;transform:translateX(0) translateY(0)}}
+@media(max-width:620px){.ccs-game-options{grid-template-columns:1fr}.ccs-popup-card{padding:15px}.ccs-verse-popup .ccs-popup-card{padding:22px 17px}}
+@media(prefers-reduced-motion:reduce){.reveal,.hero .eyebrow,.hero h1,.hero p,.hero-actions,.ccs-popup.show{animation:none!important;transition:none!important;transform:none!important}}
+</style>
 </head>
 <body>
 <div class="app" id="app">
@@ -61,12 +102,12 @@
   <div class="navtools">
    <button class="iconbtn" title="تغيير المظهر" onclick="toggleTheme()">◐</button>
    <button class="iconbtn" title="العربية / English" onclick="toggleLang()" id="langBtn">EN</button>
-   <button class="btn primary login-nav" onclick="openLogin()">دخول الأعضاء</button>
+   <button class="btn primary login-nav" onclick="openCCSLogin()">دخول الأعضاء</button>
    <button class="iconbtn mobilemenu" onclick="toggleMobileMenu()">☰</button>
   </div>
  </div>
  <div class="container hidden" id="mobileMenu" style="padding-bottom:12px;display:flex;flex-wrap:wrap;gap:6px">
-  <button class="btn soft" onclick="showPage('home')">الرئيسية</button><button class="btn soft" onclick="showPage('about')">عن الكنيسة</button><button class="btn soft" onclick="showPage('sermons')">العظات</button><button class="btn soft" onclick="showPage('library')">المكتبة</button><button class="btn soft" onclick="showPage('events')">الاجتماعات</button><button class="btn soft" onclick="showPage('prayer')">طلبات الصلاة</button><button class="btn soft" onclick="openLogin()">دخول</button>
+  <button class="btn soft" onclick="showPage('home')">الرئيسية</button><button class="btn soft" onclick="showPage('about')">عن الكنيسة</button><button class="btn soft" onclick="showPage('sermons')">العظات</button><button class="btn soft" onclick="showPage('library')">المكتبة</button><button class="btn soft" onclick="showPage('events')">الاجتماعات</button><button class="btn soft" onclick="showPage('prayer')">طلبات الصلاة</button><button class="btn soft" onclick="openCCSLogin()">دخول</button>
  </div>
 </header>
 
@@ -228,7 +269,15 @@ let events=[
  {title:"اجتماع الصلاة",date:"2026-12-17",time:"18:00",place:"يُحدد لاحقاً",desc:"موعد توضيحي تجريبي — يرجى اعتماد الموعد الفعلي."}
 ];
 let prayers=JSON.parse(localStorage.getItem("ccs_demo_prayers")||"[]");
-function init(){document.getElementById("year").textContent=new Date().getFullYear();const cfg=JSON.parse(localStorage.getItem("ccs_supabase_config")||"null")||CONFIG_DEFAULT;document.getElementById("sbUrl").value=cfg.url;document.getElementById("sbKey").value=cfg.key;initSupabase(cfg);renderAll();setupReveal();if(localStorage.getItem("ccs_theme")==="dark")document.documentElement.dataset.theme="dark";}
+function showWelcomeVerse(){const verses=[
+ {t:'لاَ تَخَفْ لأَنِّي مَعَكَ. لاَ تَتَلَفَّتْ لأَنِّي إِلهُكَ. قَدْ أَيَّدْتُكَ وَأَعَنْتُكَ وَعَضَدْتُكَ بِيَمِينِ بِرِّي.',r:'إشعياء 41:10'},
+ {t:'تَشَدَّدْ وَتَشَجَّعْ. لاَ تَرْهَبْ وَلاَ تَرْتَعِبْ، لأَنَّ الرَّبَّ إِلهَكَ مَعَكَ حَيْثُمَا تَذْهَبُ.',r:'يشوع 1:9'},
+ {t:'الرَّبُّ رَاعِيَّ فَلاَ يُعْوِزُنِي شَيْءٌ.',r:'مزمور 23:1'},
+ {t:'سَلاَمًا أَتْرُكُ لَكُمْ. سَلاَمِي أُعْطِيكُمْ. لَيْسَ كَمَا يُعْطِي الْعَالَمُ أُعْطِيكُمْ أَنَا.',r:'يوحنا 14:27'},
+ {t:'أَسْتَطِيعُ كُلَّ شَيْءٍ فِي الْمَسِيحِ الَّذِي يُقَوِّينِي.',r:'فيلبي 4:13'},
+ {t:'وَنَحْنُ نَعْلَمُ أَنَّ كُلَّ الأَشْيَاءِ تَعْمَلُ مَعًا لِلْخَيْرِ لِلَّذِينَ يُحِبُّونَ اللهَ.',r:'رومية 8:28'}
+];const v=verses[Math.floor(Math.random()*verses.length)];el('ccs-welcome-verse').textContent='«'+v.t+'»';el('ccs-welcome-reference').textContent=v.r;el('ccs-verse-modal').classList.add('show')}
+function init(){document.getElementById("year").textContent=new Date().getFullYear();const cfg=JSON.parse(localStorage.getItem("ccs_supabase_config")||"null")||CONFIG_DEFAULT;document.getElementById("sbUrl").value=cfg.url;document.getElementById("sbKey").value=cfg.key;initSupabase(cfg);renderAll();setupReveal();if(localStorage.getItem("ccs_theme")==="dark")document.documentElement.dataset.theme="dark";showWelcomeVerse();}
 function toast(msg){const t=document.getElementById("toast");t.textContent=msg;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),3200)}
 function showPage(name){document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));const page=document.getElementById("page-"+name);if(page)page.classList.add("active");document.querySelectorAll("[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===name));document.getElementById("mobileMenu").classList.add("hidden");window.scrollTo({top:0,behavior:"smooth"});if(name==="admin"&&!currentUser){toast("يرجى تسجيل الدخول أولاً");showPage("home")}}
 function toggleMobileMenu(){document.getElementById("mobileMenu").classList.toggle("hidden")}
@@ -295,18 +344,22 @@ init();
 <div id="ccs-cloud" aria-modal="true">
 <div class="ccs-wrap">
 <div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><div><h2>CCS Bahri — المنصة الكنسية</h2><div class="muted">محتوى مشترك محفوظ في Supabase</div></div><button id="ccs-close">إغلاق ✕</button></div>
-<div class="ccs-panel" id="ccs-auth">
+<div class="ccs-toolbar-actions"><button id="ccs-login-open" type="button">🔐 دخول الناشرين والمسؤول</button><button id="ccs-games-open" type="button">🎮 الألعاب التفاعلية</button></div>
+<div class="ccs-panel"><div class="ccs-tabs">
+<button data-tab="activities">الأنشطة والإعلانات</button><button data-tab="bulletins">النشرة الأسبوعية</button><button data-tab="bible">الكتاب المقدس</button><button data-tab="hymns">الترانيم</button><button data-tab="sermons">العظات</button><button data-tab="guides">الأدلة</button><button data-tab="knowledge">المعرفة والمهن</button><button data-tab="memory">حفظ الآيات</button><button data-tab="admin" id="ccs-admin-tab" style="display:none">النشر</button><button data-tab="publishers" id="ccs-publishers-tab" style="display:none">اعتماد الناشرين</button>
+</div></div>
+<div id="ccs-content" class="ccs-panel"><p>جارٍ الاتصال...</p></div>
+</div></div>
+<div id="ccs-login-modal" class="ccs-popup" aria-modal="true" role="dialog" aria-label="تسجيل الدخول"><div class="ccs-popup-card"><div class="ccs-popup-head"><h3>الدخول الآمن</h3><button type="button" class="ccs-popup-close" data-close-popup="ccs-login-modal">✕</button></div><div class="ccs-panel" id="ccs-auth">
 <div class="ccs-auth-head"><div><span class="ccs-kicker">CCS BAHRI · SECURE PUBLISHING</span><h3>المنصة مفتوحة للجميع</h3><p class="muted">تصفح النشرات والأنشطة والكتاب المقدس دون إنشاء حساب. تسجيل الدخول مخصص للناشرين المعتمدين فقط.</p></div><span class="ccs-open-badge">تصفح عام</span></div>
 <div class="ccs-auth-grid"><input id="ccs-phone" type="tel" inputmode="tel" placeholder="رقم الهاتف الدولي مثال +2499XXXXXXXX"><input id="ccs-otp" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="رمز التحقق SMS"></div>
 <div class="ccs-auth-actions"><button id="ccs-send-otp">إرسال رمز الدخول</button><button id="ccs-verify-otp">تأكيد الرمز والدخول</button><button id="ccs-logout" style="display:none">تسجيل الخروج</button></div>
 <details style="margin-top:12px"><summary style="cursor:pointer;color:#f2d48d;font-weight:700">دخول مسؤول المنصة</summary><div class="ccs-auth-grid" style="margin-top:8px"><input id="ccs-admin-email" type="email" placeholder="البريد الإلكتروني للمسؤول"><input id="ccs-admin-pass" type="password" placeholder="كلمة المرور"></div><button id="ccs-admin-login">دخول الإدارة</button><button id="ccs-forgot-password" type="button" style="background:transparent;color:#f2d48d;text-decoration:underline">نسيت كلمة المرور؟</button><div id="ccs-reset-box" style="display:none;margin-top:12px;padding:12px;border:1px solid #45627d;border-radius:12px"><b>تعيين كلمة مرور جديدة</b><input id="ccs-new-pass" type="password" autocomplete="new-password" placeholder="كلمة المرور الجديدة (8 أحرف على الأقل)"><input id="ccs-new-pass2" type="password" autocomplete="new-password" placeholder="أعد كتابة كلمة المرور"><button id="ccs-save-new-pass" type="button">حفظ كلمة المرور الجديدة</button></div></details>
 <span id="ccs-user" class="muted">أنت تتصفح كزائر</span><p id="ccs-msg" class="muted" role="status"></p>
 </div>
-<div class="ccs-panel"><div class="ccs-tabs">
-<button data-tab="activities">الأنشطة والإعلانات</button><button data-tab="bulletins">النشرة الأسبوعية</button><button data-tab="bible">الكتاب المقدس</button><button data-tab="hymns">الترانيم</button><button data-tab="sermons">العظات</button><button data-tab="guides">الأدلة</button><button data-tab="knowledge">المعرفة والمهن</button><button data-tab="memory">حفظ الآيات</button><button data-tab="admin" id="ccs-admin-tab" style="display:none">النشر</button><button data-tab="publishers" id="ccs-publishers-tab" style="display:none">اعتماد الناشرين</button>
 </div></div>
-<div id="ccs-content" class="ccs-panel"><p>جارٍ الاتصال...</p></div>
-</div></div>
+<div id="ccs-games-modal" class="ccs-popup" aria-modal="true" role="dialog" aria-label="الألعاب التفاعلية"><div class="ccs-popup-card"><div class="ccs-popup-head"><h3>🎮 الألعاب التفاعلية</h3><button type="button" class="ccs-popup-close" data-close-popup="ccs-games-modal">✕</button></div><p class="ccs-popup-note">مساحة ممتعة للتعلم والتنافس في معرفة الكتاب المقدس.</p><div class="ccs-game-card"><div class="ccs-game-label">تحدي الكتاب المقدس</div><h4 id="ccs-game-question">هل أنت مستعد لاختبار معلوماتك الكتابية؟</h4><div id="ccs-game-options" class="ccs-game-options"><button type="button" id="ccs-game-start">ابدأ التحدي</button></div><p id="ccs-game-feedback" aria-live="polite"></p><div class="ccs-game-score">النقاط: <b id="ccs-game-score">0</b></div></div><p class="ccs-popup-note">الألعاب تعليمية وترفيهية، ولا تُستخدم بديلاً عن قراءة النص الكتابي.</p></div></div>
+<div id="ccs-verse-modal" class="ccs-popup ccs-verse-popup" aria-modal="true" role="dialog" aria-label="آية اليوم"><div class="ccs-popup-card ccs-verse-card"><div class="ccs-popup-head"><span class="ccs-verse-kicker">CCS BAHRI · كلمة تشجيع</span><button type="button" class="ccs-popup-close" data-close-popup="ccs-verse-modal">✕</button></div><div class="ccs-verse-mark">“</div><blockquote id="ccs-welcome-verse"></blockquote><strong id="ccs-welcome-reference"></strong><p>ليكن لك اليوم رجاء وسلام في كلمة الله.</p><button type="button" class="ccs-verse-continue" data-close-popup="ccs-verse-modal">متابعة إلى المنصة</button></div></div>
 <script>
 (()=>{
 const URL='https://nlppdubxifkoniucbdkw.supabase.co';
@@ -316,6 +369,25 @@ const client=window.supabase?.createClient(URL,KEY);
 if(!client){el('ccs-msg').textContent='تعذر تحميل مكتبة الاتصال. تحقق من الإنترنت.';return;}
 let user=null,isAdmin=false,isPublisher=false,tab='activities',books=[];
 const msg=t=>el('ccs-msg').textContent=t;
+window.openCCSLogin=()=>{el('ccs-login-modal').classList.add('show');};
+window.closeCCSLogin=()=>el('ccs-login-modal').classList.remove('show');
+window.closeCCSPopup=id=>el(id)?.classList.remove('show');
+el('ccs-login-open').onclick=window.openCCSLogin;
+el('ccs-games-open').onclick=()=>el('ccs-games-modal').classList.add('show');
+document.querySelectorAll('[data-close-popup]').forEach(b=>b.onclick=()=>window.closeCCSPopup(b.dataset.closePopup));
+['ccs-login-modal','ccs-games-modal','ccs-verse-modal'].forEach(id=>el(id).addEventListener('click',e=>{if(e.target===el(id))window.closeCCSPopup(id)}));
+const bibleQuestions=[
+ {q:'من بنى الفلك بأمر الله؟',a:['نوح','إبراهيم','موسى','داود'],c:0,ref:'تكوين 6'},
+ {q:'كم عدد أسفار العهد الجديد؟',a:['27','39','66','12'],c:0,ref:'القانون الكتابي'},
+ {q:'من هو التلميذ الذي أنكر المسيح ثلاث مرات؟',a:['يوحنا','بطرس','توما','يعقوب'],c:1,ref:'لوقا 22'},
+ {q:'في أي مدينة وُلد يسوع؟',a:['الناصرة','أورشليم','بيت لحم','كفرناحوم'],c:2,ref:'متى 2:1'},
+ {q:'من قاد شعب إسرائيل بعد موسى؟',a:['يشوع','هارون','صموئيل','شاول'],c:0,ref:'يشوع 1'}
+];
+let gameScore=0,gameIndex=0,gameOrder=[];
+function startBibleGame(){gameScore=0;gameIndex=0;gameOrder=[...bibleQuestions].sort(()=>Math.random()-.5);el('ccs-game-score').textContent='0';showBibleQuestion()}
+function showBibleQuestion(){const q=gameOrder[gameIndex];el('ccs-game-question').textContent=q.q;el('ccs-game-feedback').textContent='اختر الإجابة الصحيحة.';el('ccs-game-options').innerHTML=q.a.map((v,i)=>'<button type="button" data-answer="'+i+'">'+v+'</button>').join('');el('ccs-game-options').querySelectorAll('button').forEach(b=>b.onclick=()=>{const chosen=Number(b.dataset.answer);el('ccs-game-options').querySelectorAll('button').forEach(x=>x.disabled=true);if(chosen===q.c){gameScore+=10;b.classList.add('correct');el('ccs-game-feedback').textContent='إجابة صحيحة! المرجع: '+q.ref}else{b.classList.add('wrong');el('ccs-game-options').querySelectorAll('button')[q.c].classList.add('correct');el('ccs-game-feedback').textContent='ليست الإجابة الصحيحة. راجع: '+q.ref}el('ccs-game-score').textContent=String(gameScore);const next=document.createElement('button');next.type='button';next.textContent=gameIndex===gameOrder.length-1?'عرض النتيجة':'السؤال التالي';next.onclick=()=>{gameIndex++;if(gameIndex<gameOrder.length)showBibleQuestion();else{el('ccs-game-question').textContent='أحسنت! أكملت التحدي.';el('ccs-game-options').innerHTML='<button type="button" id="ccs-game-restart">العب مرة أخرى</button>';el('ccs-game-feedback').textContent='نتيجتك: '+gameScore+' من '+(gameOrder.length*10);el('ccs-game-options').querySelector('#ccs-game-restart').onclick=startBibleGame}};el('ccs-game-options').appendChild(next)})}
+el('ccs-game-start').onclick=startBibleGame;
+
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const content=el('ccs-content');
 el('ccs-open').onclick=()=>{el('ccs-cloud').classList.add('open');load(tab)};
@@ -354,7 +426,7 @@ el('ccs-admin-login').onclick=async()=>{const email=el('ccs-admin-email').value.
 el('ccs-logout').onclick=async()=>{await client.auth.signOut();await session();load(tab)};
 el('ccs-forgot-password').onclick=async()=>{const email=el('ccs-admin-email').value.trim();if(!email){msg('أدخل بريد المسؤول أولاً، ثم اضغط نسيت كلمة المرور.');el('ccs-admin-email').focus();return}const redirectTo=window.location.origin+window.location.pathname;const {error}=await client.auth.resetPasswordForEmail(email,{redirectTo});msg(error?'تعذر إرسال رابط الاستعادة: '+error.message:'إذا كان البريد مسجلاً، فستصلك رسالة تحتوي رابط إعادة ضبط كلمة المرور. افحص صندوق الوارد والرسائل غير المرغوب فيها.');};
 el('ccs-save-new-pass').onclick=async()=>{const p=el('ccs-new-pass').value,p2=el('ccs-new-pass2').value;if(p.length<8){msg('كلمة المرور يجب ألا تقل عن 8 أحرف.');return}if(p!==p2){msg('كلمتا المرور غير متطابقتين.');return}const {error}=await client.auth.updateUser({password:p});if(error){msg('تعذر تحديث كلمة المرور: '+error.message);return}el('ccs-reset-box').style.display='none';el('ccs-new-pass').value='';el('ccs-new-pass2').value='';msg('تم تحديث كلمة المرور بنجاح. يمكنك الآن الدخول بكلمة المرور الجديدة.');};
-client.auth.onAuthStateChange((event)=>{if(event==='PASSWORD_RECOVERY'){el('ccs-reset-box').style.display='block';msg('تم التحقق من رابط الاستعادة. أدخل كلمة المرور الجديدة مرتين.');}setTimeout(async()=>{await session();load(tab)},0)});
+client.auth.onAuthStateChange((event)=>{if(event==='PASSWORD_RECOVERY'){el('ccs-reset-box').style.display='block';const d=el('ccs-auth').querySelector('details');if(d)d.open=true;openCCSLogin();msg('تم التحقق من رابط الاستعادة. أدخل كلمة المرور الجديدة مرتين.');}setTimeout(async()=>{await session();load(tab)},0)});
 function renderRows(rows,fields){return rows.length?rows.map(r=>'<div class="ccs-item"><b>'+esc(r.title||r.name_ar||'')+'</b><p>'+esc(r.description||r.summary||r.body||r.verse_text||'')+'</p>'+(r.starts_at?'<small>'+esc(new Date(r.starts_at).toLocaleString())+' · '+esc(r.venue||'')+'</small>':'')+(r.media_url?'<p><a target="_blank" rel="noopener" href="'+esc(r.media_url)+'">فتح المادة الصوتية/المرئية</a></p>':'')+'</div>').join(''):'<p class="muted">لا يوجد محتوى منشور بعد.</p>'}
 async function read(table,query=q=>q.select('*')){const {data,error}=await query(client.from(table));if(error)throw error;return data||[]}
 async function load(t){
