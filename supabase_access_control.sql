@@ -58,14 +58,18 @@ begin
     ('ccs_ministry_opportunities','ministries')
   ) as x(table_name,module_name)
   loop
-    execute format('drop policy if exists %I on public.%I', t||'_admin', t);
-    execute format('drop policy if exists %I on public.%I', t||'_publisher_insert', t);
-    execute format('drop policy if exists %I on public.%I', t||'_publisher_update', t);
-    execute format('drop policy if exists %I on public.%I', t||'_publisher_delete', t);
-    execute format('create policy %I on public.%I for insert to authenticated with check (public.ccs_can_publish(%L))', t||'_publisher_insert', t, p);
-    execute format('create policy %I on public.%I for update to authenticated using (public.ccs_can_publish(%L)) with check (public.ccs_can_publish(%L))', t||'_publisher_update', t, p, p);
-    execute format('create policy %I on public.%I for delete to authenticated using (public.ccs_can_publish(%L))', t||'_publisher_delete', t, p);
-    execute format('grant select, insert, update, delete on public.%I to authenticated', t);
+    -- Phase 3 may not have created every optional module table yet.
+    -- Skip missing relations instead of aborting the whole access-control setup.
+    if to_regclass('public.' || t) is not null then
+      execute format('drop policy if exists %I on public.%I', t||'_admin', t);
+      execute format('drop policy if exists %I on public.%I', t||'_publisher_insert', t);
+      execute format('drop policy if exists %I on public.%I', t||'_publisher_update', t);
+      execute format('drop policy if exists %I on public.%I', t||'_publisher_delete', t);
+      execute format('create policy %I on public.%I for insert to authenticated with check (public.ccs_can_publish(%L))', t||'_publisher_insert', t, p);
+      execute format('create policy %I on public.%I for update to authenticated using (public.ccs_can_publish(%L)) with check (public.ccs_can_publish(%L))', t||'_publisher_update', t, p, p);
+      execute format('create policy %I on public.%I for delete to authenticated using (public.ccs_can_publish(%L))', t||'_publisher_delete', t, p);
+      execute format('grant select, insert, update, delete on public.%I to authenticated', t);
+    end if;
   end loop;
 end $$;
 
