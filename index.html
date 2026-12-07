@@ -104,6 +104,7 @@ html[dir="ltr"] .reveal{transform:translate(-14px,16px)}
   <div class="navtools">
    <button class="iconbtn" title="تغيير المظهر" onclick="toggleTheme()">◐</button>
    <button class="iconbtn" title="العربية / English" onclick="toggleLang()" id="langBtn">EN</button>
+    <button class="iconbtn" title="الألعاب التفاعلية" onclick="openCCSGames()">🎮</button>
    <button class="btn primary login-nav" onclick="openCCSLogin()">دخول الأعضاء</button>
    <button class="iconbtn mobilemenu" onclick="toggleMobileMenu()">☰</button>
   </div>
@@ -375,7 +376,8 @@ window.openCCSLogin=()=>{el('ccs-login-modal').classList.add('show');};
 window.closeCCSLogin=()=>el('ccs-login-modal').classList.remove('show');
 window.closeCCSPopup=id=>el(id)?.classList.remove('show');
 el('ccs-login-open').onclick=window.openCCSLogin;
-el('ccs-games-open').onclick=()=>el('ccs-games-modal').classList.add('show');
+window.openCCSGames=()=>el('ccs-games-modal').classList.add('show');
+el('ccs-games-open').onclick=window.openCCSGames;
 document.querySelectorAll('[data-close-popup]').forEach(b=>b.onclick=()=>window.closeCCSPopup(b.dataset.closePopup));
 ['ccs-login-modal','ccs-games-modal','ccs-verse-modal'].forEach(id=>el(id).addEventListener('click',e=>{if(e.target===el(id))window.closeCCSPopup(id)}));
 const bibleQuestions=[
@@ -422,9 +424,9 @@ el('ccs-verify-otp').onclick=async()=>{
  if(!phone||!token){msg('أدخل رقم الهاتف ورمز التحقق.');return}
  const {error}=await client.auth.verifyOtp({phone,token,type:'sms'});
  if(error){msg('رمز التحقق غير صحيح أو منتهي: '+error.message);return}
- await session();msg('تم الدخول. صلاحيات النشر مرتبطة بالرقم المعتمد.');load(tab);
+ await session();el('ccs-cloud').classList.add('open');closeCCSLogin();msg('تم الدخول. صلاحيات النشر مرتبطة بالرقم المعتمد.');load(tab);
 };
-el('ccs-admin-login').onclick=async()=>{const email=el('ccs-admin-email').value.trim(),password=el('ccs-admin-pass').value;if(!email||!password){msg('أدخل بريد المسؤول وكلمة المرور.');return}const {error}=await client.auth.signInWithPassword({email,password});if(error){msg('تعذر تسجيل دخول المسؤول: '+error.message);return}await session();if(!isAdmin){await client.auth.signOut();await session();msg('هذا الحساب ليس مسؤولاً معتمداً.');return}msg('تم تسجيل دخول المسؤول.');load('publishers')};
+el('ccs-admin-login').onclick=async()=>{const email=el('ccs-admin-email').value.trim(),password=el('ccs-admin-pass').value;if(!email||!password){msg('أدخل بريد المسؤول وكلمة المرور.');return}const {error}=await client.auth.signInWithPassword({email,password});if(error){msg('تعذر تسجيل دخول المسؤول: '+error.message);return}await session();if(!isAdmin){await client.auth.signOut();await session();msg('هذا الحساب ليس مسؤولاً معتمداً.');return}el('ccs-cloud').classList.add('open');closeCCSLogin();msg('تم تسجيل دخول المسؤول.');load('publishers')};
 el('ccs-logout').onclick=async()=>{await client.auth.signOut();await session();load(tab)};
 el('ccs-forgot-password').onclick=async()=>{const email=el('ccs-admin-email').value.trim();if(!email){msg('أدخل بريد المسؤول أولاً، ثم اضغط نسيت كلمة المرور.');el('ccs-admin-email').focus();return}const redirectTo=window.location.origin+window.location.pathname;const {error}=await client.auth.resetPasswordForEmail(email,{redirectTo});msg(error?'تعذر إرسال رابط الاستعادة: '+error.message:'إذا كان البريد مسجلاً، فستصلك رسالة تحتوي رابط إعادة ضبط كلمة المرور. افحص صندوق الوارد والرسائل غير المرغوب فيها.');};
 el('ccs-save-new-pass').onclick=async()=>{const p=el('ccs-new-pass').value,p2=el('ccs-new-pass2').value;if(p.length<8){msg('كلمة المرور يجب ألا تقل عن 8 أحرف.');return}if(p!==p2){msg('كلمتا المرور غير متطابقتين.');return}const {error}=await client.auth.updateUser({password:p});if(error){msg('تعذر تحديث كلمة المرور: '+error.message);return}el('ccs-reset-box').style.display='none';el('ccs-new-pass').value='';el('ccs-new-pass2').value='';msg('تم تحديث كلمة المرور بنجاح. يمكنك الآن الدخول بكلمة المرور الجديدة.');};
