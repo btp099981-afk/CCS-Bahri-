@@ -336,3 +336,39 @@ grant usage, select on all sequences in schema public to authenticated;
 
 -- Canonical catalog only at this stage. Chapter verse-counts and Bible text are loaded
 -- only after choosing a verifiable source/translation and confirming its distribution rights.
+
+
+-- Sermons and digital library items
+create table if not exists public.ccs_sermons (
+  id uuid primary key default gen_random_uuid(),
+  title text not null,
+  category text not null default 'عظات',
+  description text not null default '',
+  media_url text,
+  published_at timestamptz not null default now(),
+  status text not null default 'published' check(status in ('draft','published')),
+  created_by uuid references auth.users(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+create table if not exists public.ccs_library_items (
+  id uuid primary key default gen_random_uuid(),
+  title text not null,
+  item_type text not null default 'PDF',
+  description text not null default '',
+  file_url text not null,
+  status text not null default 'published' check(status in ('draft','published')),
+  created_by uuid references auth.users(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+alter table public.ccs_sermons enable row level security;
+alter table public.ccs_library_items enable row level security;
+drop policy if exists ccs_sermons_read on public.ccs_sermons;
+create policy ccs_sermons_read on public.ccs_sermons for select using(status='published' or public.ccs_is_admin());
+drop policy if exists ccs_sermons_admin on public.ccs_sermons;
+create policy ccs_sermons_admin on public.ccs_sermons for all using(public.ccs_is_admin()) with check(public.ccs_is_admin());
+drop policy if exists ccs_library_read on public.ccs_library_items;
+create policy ccs_library_read on public.ccs_library_items for select using(status='published' or public.ccs_is_admin());
+drop policy if exists ccs_library_admin on public.ccs_library_items;
+create policy ccs_library_admin on public.ccs_library_items for all using(public.ccs_is_admin()) with check(public.ccs_is_admin());
+grant select on public.ccs_sermons, public.ccs_library_items to anon, authenticated;
+grant select,insert,update,delete on public.ccs_sermons, public.ccs_library_items to authenticated;
