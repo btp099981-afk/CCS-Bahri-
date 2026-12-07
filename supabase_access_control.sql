@@ -3,7 +3,7 @@
 
 create table if not exists public.ccs_publisher_access (
   phone_e164 text primary key
-    check (phone_e164 ~ '^\\+[1-9][0-9]{7,14}$'),
+    check (left(phone_e164, 1) = '+' and length(phone_e164) between 9 and 16),
   display_name text not null,
   permissions text[] not null default '{}',
   is_active boolean not null default true,
