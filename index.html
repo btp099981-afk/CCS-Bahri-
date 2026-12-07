@@ -310,10 +310,10 @@ async function session(){
  el('ccs-admin-tab').style.display=(isAdmin||isPublisher)?'inline-block':'none';
  el('ccs-publishers-tab').style.display=isAdmin?'inline-block':'none';
 }
-function normalizePhone(v){let n=(v||'').replace(/[\\s()-]/g,'');if(n.startsWith('00'))n='+'+n.slice(2);return n}
+function normalizePhone(v){let n=(v||'').replace(/[\s()-]/g,'');if(n.startsWith('00'))n='+'+n.slice(2);return n}
 el('ccs-send-otp').onclick=async()=>{
  const phone=normalizePhone(el('ccs-phone').value);
- if(!/^\\+[1-9][0-9]{7,14}$/.test(phone)){msg('اكتب الرقم بالصيغة الدولية مثل +2499XXXXXXXX');return}
+ if(!/^\+[1-9][0-9]{7,14}$/.test(phone)){msg('اكتب الرقم بالصيغة الدولية مثل +2499XXXXXXXX');return}
  const check=await client.rpc('ccs_phone_is_approved',{p_phone:phone});
  if(check.error){msg('تعذر التحقق من قائمة الناشرين. نفّذ ملف إعداد الصلاحيات أولاً.');return}
  if(!check.data){msg('هذا الرقم غير معتمد للنشر. يمكنك متابعة تصفح المنصة دون تسجيل دخول.');return}
