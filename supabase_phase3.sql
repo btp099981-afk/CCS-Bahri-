@@ -235,8 +235,8 @@ on conflict(id) do update set name_ar=excluded.name_ar,name_en=excluded.name_en,
 testament=excluded.testament,chapter_count=excluded.chapter_count,canonical_order=excluded.canonical_order;
 
 insert into public.ccs_bible_chapters(book_id,chapter_number)
-select b.id, n from public.ccs_bible_books b
-cross join lateral generate_series(1,b.chapter_count) as n
+select b.id, gs.chapter_number from public.ccs_bible_books b
+cross join lateral generate_series(1,b.chapter_count) as gs(chapter_number)
 on conflict(book_id,chapter_number) do nothing;
 
 -- RLS
