@@ -238,4 +238,78 @@ function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&l
 function safeUrl(u){try{const x=new URL(u);return ["https:","http:"].includes(x.protocol)?esc(x.href):"#"}catch(e){return "#"}}
 init();
 </script>
+
+<!-- CCS Bahri Supabase integration -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+#ccs-cloud{position:fixed;inset:0;z-index:99999;background:#071426ee;backdrop-filter:blur(12px);display:none;overflow:auto;color:#eaf4ff;font-family:inherit}
+#ccs-cloud.open{display:block}#ccs-cloud .ccs-wrap{max-width:1100px;margin:22px auto;padding:18px}
+#ccs-cloud .ccs-panel{background:#10243b;border:1px solid #2d5275;border-radius:18px;padding:16px;margin:12px 0}
+#ccs-cloud input,#ccs-cloud textarea,#ccs-cloud select{width:100%;box-sizing:border-box;padding:12px;margin:6px 0;border-radius:10px;border:1px solid #45627d;background:#071a2d;color:#fff}
+#ccs-cloud button,#ccs-open{cursor:pointer;border:0;border-radius:10px;padding:10px 15px;background:#16a6c7;color:#031522;font-weight:700;margin:4px}
+#ccs-cloud .ccs-tabs{display:flex;flex-wrap:wrap;gap:5px}#ccs-cloud .ccs-item{padding:12px;border-bottom:1px solid #34516b}
+#ccs-cloud .muted{color:#a9bfd3;font-size:.9em}#ccs-cloud h2,#ccs-cloud h3{color:#72ddf0}
+#ccs-cloud .ccs-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+</style>
+<button id="ccs-open" style="position:fixed;right:14px;bottom:14px;z-index:9999;box-shadow:0 5px 25px #0008">☁ CCS Bahri | المنصة</button>
+<div id="ccs-cloud" aria-modal="true">
+<div class="ccs-wrap">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><div><h2>CCS Bahri — المنصة الكنسية</h2><div class="muted">محتوى مشترك محفوظ في Supabase</div></div><button id="ccs-close">إغلاق ✕</button></div>
+<div class="ccs-panel" id="ccs-auth">
+<h3>حساب العضو</h3><div class="ccs-grid"><input id="ccs-email" type="email" placeholder="البريد الإلكتروني"><input id="ccs-pass" type="password" placeholder="كلمة المرور"></div>
+<button id="ccs-login">تسجيل الدخول</button><button id="ccs-signup">إنشاء حساب</button><button id="ccs-logout" style="display:none">تسجيل الخروج</button><span id="ccs-user" class="muted">لم يتم تسجيل الدخول</span><p id="ccs-msg" class="muted"></p>
+</div>
+<div class="ccs-panel"><div class="ccs-tabs">
+<button data-tab="activities">الأنشطة</button><button data-tab="bible">الكتاب المقدس</button><button data-tab="hymns">الترانيم</button><button data-tab="sermons">العظات</button><button data-tab="guides">الأدلة</button><button data-tab="knowledge">المعرفة والمهن</button><button data-tab="memory">حفظ الآيات</button><button data-tab="admin" id="ccs-admin-tab" style="display:none">إدارة المحتوى</button>
+</div></div>
+<div id="ccs-content" class="ccs-panel"><p>جارٍ الاتصال...</p></div>
+</div></div>
+<script>
+(()=>{
+const URL='https://nlppdubxifkoniucbdkw.supabase.co';
+const KEY='sb_publishable_ub2QRb5QWDodPjeJQz4_Mg_6xKN-ULZ';
+const el=id=>document.getElementById(id);
+const client=window.supabase?.createClient(URL,KEY);
+if(!client){el('ccs-msg').textContent='تعذر تحميل مكتبة الاتصال. تحقق من الإنترنت.';return;}
+let user=null,isAdmin=false,tab='activities',books=[];
+const msg=t=>el('ccs-msg').textContent=t;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const content=el('ccs-content');
+el('ccs-open').onclick=()=>{el('ccs-cloud').classList.add('open');load(tab)};
+el('ccs-close').onclick=()=>el('ccs-cloud').classList.remove('open');
+document.querySelectorAll('#ccs-cloud [data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;load(tab)});
+async function session(){
+ const {data}=await client.auth.getSession();user=data.session?.user||null;
+ el('ccs-user').textContent=user?'مسجل: '+user.email:'لم يتم تسجيل الدخول';
+ el('ccs-logout').style.display=user?'inline-block':'none';
+ const p=user?await client.from('ccs_profiles').select('role').eq('id',user.id).maybeSingle():{data:null};
+ isAdmin=p.data?.role==='admin';el('ccs-admin-tab').style.display=isAdmin?'inline-block':'none';
+}
+el('ccs-login').onclick=async()=>{const {error}=await client.auth.signInWithPassword({email:el('ccs-email').value,password:el('ccs-pass').value});msg(error?.message||'تم تسجيل الدخول');await session();load(tab)};
+el('ccs-signup').onclick=async()=>{const {error}=await client.auth.signUp({email:el('ccs-email').value,password:el('ccs-pass').value});msg(error?.message||'تم إنشاء الحساب. تحقق من بريدك إذا طُلب ذلك.')};
+el('ccs-logout').onclick=async()=>{await client.auth.signOut();await session();load(tab)};
+client.auth.onAuthStateChange(()=>setTimeout(async()=>{await session();load(tab)},0));
+function renderRows(rows,fields){return rows.length?rows.map(r=>'<div class="ccs-item"><b>'+esc(r.title||r.name_ar||'')+'</b><p>'+esc(r.description||r.summary||r.body||r.verse_text||'')+'</p>'+(r.starts_at?'<small>'+esc(new Date(r.starts_at).toLocaleString())+' · '+esc(r.venue||'')+'</small>':'')+(r.media_url?'<p><a target="_blank" rel="noopener" href="'+esc(r.media_url)+'">فتح المادة الصوتية/المرئية</a></p>':'')+'</div>').join(''):'<p class="muted">لا يوجد محتوى منشور بعد.</p>'}
+async function read(table,query=q=>q.select('*')){const {data,error}=await query(client.from(table));if(error)throw error;return data||[]}
+async function load(t){
+ tab=t;content.innerHTML='<p>جارٍ تحميل البيانات...</p>';
+ try{
+ if(t==='activities'){const d=await read('ccs_activities',q=>q.select('*').eq('status','published').order('starts_at',{ascending:true}));content.innerHTML='<h3>الأنشطة والاجتماعات</h3>'+renderRows(d)}
+ if(t==='hymns'){const d=await read('ccs_hymns',q=>q.select('*').eq('status','published').order('created_at',{ascending:false}));content.innerHTML='<h3>مكتبة الترانيم</h3>'+d.map(r=>'<div class="ccs-item"><b>'+esc(r.title)+'</b><p style="white-space:pre-wrap">'+esc(r.lyrics||'')+'</p>'+(r.audio_url?'<audio controls src="'+esc(r.audio_url)+'"></audio>':'')+(r.video_url?'<p><a target="_blank" href="'+esc(r.video_url)+'">مشاهدة الفيديو</a></p>':'')+'</div>').join('')}
+ if(t==='sermons'){const d=await read('ccs_sermons',q=>q.select('*').eq('status','published').order('published_at',{ascending:false}));content.innerHTML='<h3>العظات</h3>'+renderRows(d)}
+ if(t==='guides'){const d=await read('ccs_guides',q=>q.select('*').eq('status','published').order('created_at',{ascending:false}));content.innerHTML='<h3>الأدلة</h3>'+renderRows(d)}
+ if(t==='knowledge'){const d=await read('ccs_knowledge_posts',q=>q.select('*').eq('status','published').order('created_at',{ascending:false}));content.innerHTML='<h3>المعرفة والمهن والتوعية الصحية</h3>'+renderRows(d)}
+ if(t==='bible'){
+ if(!books.length)books=await read('ccs_bible_books',q=>q.select('*').order('canonical_order'));
+ content.innerHTML='<h3>الكتاب المقدس — القانون البروتستانتي (66 سفراً)</h3><p class="muted">اختر السفر والإصحاح. نصوص الترجمة تُضاف بعد التحقق من الترخيص والمصدر.</p><select id="b-book">'+books.map(b=>'<option value="'+b.id+'">'+esc(b.name_ar)+' — '+esc(b.name_en)+'</option>').join('')+'</select><select id="b-chapter"></select><div id="b-verses"></div>';
+ const book=el('b-book'),chapter=el('b-chapter');async function chapters(){const b=books.find(x=>x.id==book.value);chapter.innerHTML=Array.from({length:b.chapter_count},(_,i)=>'<option value="'+(i+1)+'">الإصحاح '+(i+1)+'</option>').join('');await verses()}async function verses(){const {data,error}=await client.from('ccs_bible_verses').select('verse_number,verse_text').eq('book_id',book.value).eq('chapter_number',chapter.value).order('verse_number');el('b-verses').innerHTML=error?'<p>'+esc(error.message)+'</p>':data?.length?data.map(v=>'<p>'+v.verse_number+'. '+esc(v.verse_text)+'</p>').join(''):'<p class="muted">فهرس الإصحاح جاهز، لكن نص الآيات لم يُحمّل بعد.</p>'}book.onchange=chapters;chapter.onchange=verses;await chapters();
+ }
+ if(t==='memory'){const d=await read('ccs_memory_challenges',q=>q.select('*').eq('status','published').order('created_at',{ascending:false}));content.innerHTML='<h3>تحديات حفظ الآيات</h3>'+d.map(r=>'<div class="ccs-item"><b>'+esc(r.title)+'</b><p>'+esc(r.verse_reference)+'</p><p>'+esc(r.verse_text)+'</p><button class="memory-hide">اختبر حفظي</button><p class="muted" style="display:none">أخفِ النص وحاول استرجاع الآية من ذاكرتك.</p></div>').join('');content.querySelectorAll('.memory-hide').forEach(b=>b.onclick=()=>{const p=b.nextElementSibling;p.style.display=p.style.display==='none'?'block':'none';b.textContent=p.style.display==='none'?'اختبر حفظي':'إخفاء التلميح'})}
+ if(t==='admin'){if(!isAdmin){content.innerHTML='<p>هذه الصفحة للمسؤولين فقط.</p>';return}content.innerHTML='<h3>إضافة محتوى جديد</h3><select id="a-type"><option value="ccs_activities">نشاط / اجتماع</option><option value="ccs_hymns">ترنيمة</option><option value="ccs_guides">دليل روحي أو عملي</option><option value="ccs_knowledge_posts">معلومة طبية / مهنية / عامة</option><option value="ccs_memory_challenges">تحدي حفظ آية</option><option value="ccs_sermons">عظة</option></select><input id="a-title" placeholder="العنوان"><textarea id="a-body" rows="5" placeholder="الوصف أو النص أو كلمات الترنيمة / الآية"></textarea><input id="a-extra" placeholder="تفصيل إضافي: المكان أو مرجع الآية أو رابط الوسائط"><button id="a-save">نشر المحتوى</button><p class="muted">يمكنك إضافة المحتوى من هنا ليُحفظ في Supabase ويظهر للأعضاء.</p>';el('a-save').onclick=async()=>{const type=el('a-type').value,title=el('a-title').value.trim(),body=el('a-body').value.trim(),extra=el('a-extra').value.trim();if(!title){msg('اكتب العنوان أولاً');return}let row={title,created_by:user.id};if(type==='ccs_activities')Object.assign(row,{description:body,venue:extra,status:'published'});if(type==='ccs_hymns')Object.assign(row,{lyrics:body,audio_url:extra||null,status:'published'});if(type==='ccs_guides')Object.assign(row,{summary:body.slice(0,250),body,status:'published'});if(type==='ccs_knowledge_posts')Object.assign(row,{summary:body.slice(0,250),body,category:'general',status:'published'});if(type==='ccs_memory_challenges')Object.assign(row,{verse_reference:extra,verse_text:body,status:'published'});if(type==='ccs_sermons')Object.assign(row,{description:body,media_url:extra||null,status:'published'});const {error}=await client.from(type).insert(row);msg(error?'تعذر الحفظ: '+error.message:'تم حفظ المحتوى بنجاح');if(!error){el('a-title').value='';el('a-body').value='';el('a-extra').value=''}}}
+ }catch(e){content.innerHTML='<p>تعذر تحميل البيانات: '+esc(e.message)+'</p><p class="muted">تحقق من تنفيذ SQL المرحلة الثالثة ومن اتصال الإنترنت وصلاحيات الحساب.</p>'}
+}
+session().then(()=>load('activities'));
+})();
+</script>
+
 </body></html>
