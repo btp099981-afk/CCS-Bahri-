@@ -1,0 +1,3 @@
+-- CCS Bahri access control + bulletin migrations: run order
+-- 1) supabase_access_control.sql
+-- 2) supabase_bulletins.sql
