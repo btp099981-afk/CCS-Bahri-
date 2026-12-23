@@ -202,6 +202,7 @@ html[dir="ltr"] .reveal{transform:translate(-14px,16px)}
   </div>
   <div class="card feature"><div class="card-icon">🙏</div><h3>نصلي معاً</h3><p>«مُصَلِّينَ بِكُلِّ صَلاَةٍ وَطِلْبَةٍ كُلَّ وَقْتٍ فِي الرُّوحِ» — أفسس 6:18</p><p style="margin-top:18px">يُحفظ طلبك في قاعدة بيانات الكنيسة ولا يظهر للعامة. يراه فريق الإدارة المخوّل لمتابعته فقط.</p></div>
  </div>
+ <div class="card" style="margin-top:18px"><h3>تذكير الصلاة اليومي على Android</h3><p class="muted">اختر وقتاً مناسباً، وسيصدر الهاتف تذكيراً يومياً حتى عند إغلاق المنصة. قد تختلف الدقة حسب إعدادات توفير البطارية.</p><div class="toolbar"><label>وقت التذكير <input id="scocPrayerReminderTime" type="time" value="18:00"></label><button class="btn primary" type="button" id="scocPrayerReminderEnable">تفعيل التذكير</button><button class="btn soft" type="button" id="scocPrayerReminderDisable">إيقاف</button></div><p id="scocPrayerReminderStatus" class="muted" aria-live="polite">يتطلب السماح بإشعارات SCOC Bahri.</p></div>
 </div></section>
 
 <section class="page" id="page-community"><div class="container">
@@ -313,6 +314,25 @@ function showWelcomeVerse(){const verses=[
  {t:'وَنَحْنُ نَعْلَمُ أَنَّ كُلَّ الأَشْيَاءِ تَعْمَلُ مَعًا لِلْخَيْرِ لِلَّذِينَ يُحِبُّونَ اللهَ.',r:'رومية 8:28'}
 ];const v=verses[Math.floor(Math.random()*verses.length)];document.getElementById('ccs-welcome-verse').textContent='«'+v.t+'»';document.getElementById('ccs-welcome-reference').textContent=v.r;document.getElementById('ccs-verse-modal').classList.add('show')}
 window.showWelcomeVerse=showWelcomeVerse;
+function setupPrayerReminder(){
+ const enable=$('scocPrayerReminderEnable'),disable=$('scocPrayerReminderDisable'),time=$('scocPrayerReminderTime'),status=$('scocPrayerReminderStatus');
+ if(!enable||enable.dataset.bound)return;
+ enable.dataset.bound='1';
+ const native=window.Capacitor?.Plugins?.ScocWidgets;
+ enable.onclick=async()=>{
+  if(!native?.schedulePrayerReminder){status.textContent='هذه الميزة متاحة في تطبيق Android المثبت، وليست في نسخة الويب.';return}
+  const parts=(time.value||'18:00').split(':').map(Number);
+  enable.disabled=true;
+  try{await native.schedulePrayerReminder({hour:parts[0],minute:parts[1]});status.textContent='تم تفعيل تذكير الصلاة يومياً عند '+time.value+'.';toastSafe('تم تفعيل تذكير الصلاة اليومي.')}
+  catch(error){status.textContent='تعذر التفعيل: '+(error.message||error);toastSafe(status.textContent)}
+  finally{enable.disabled=false}
+ };
+ disable.onclick=async()=>{
+  if(!native?.cancelPrayerReminder){status.textContent='هذه الميزة متاحة في تطبيق Android المثبت.';return}
+  try{await native.cancelPrayerReminder();status.textContent='تم إيقاف تذكير الصلاة اليومي.'}
+  catch(error){status.textContent='تعذر الإيقاف: '+(error.message||error)}
+ };
+}
 function init(){document.getElementById("year").textContent=new Date().getFullYear();const cfg=JSON.parse(localStorage.getItem("ccs_supabase_config")||"null")||CONFIG_DEFAULT;document.getElementById("sbUrl").value=cfg.url;document.getElementById("sbKey").value=cfg.key;initSupabase(cfg);renderAll();setupReveal();if(localStorage.getItem("ccs_theme")==="dark")document.documentElement.dataset.theme="dark";window.addEventListener("DOMContentLoaded",showWelcomeVerse,{once:true});}
 function toast(msg){const t=document.getElementById("toast");t.textContent=msg;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),3200)}
 function showPage(name){document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));const page=document.getElementById("page-"+name);if(page)page.classList.add("active");document.querySelectorAll("[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===name));document.getElementById("mobileMenu").classList.add("hidden");window.scrollTo({top:0,behavior:"smooth"});if(name==="admin"&&!currentUser){toast("يرجى تسجيل الدخول أولاً");showPage("home");return}if(name==="bible")renderPublicBible();if(name==="community")renderCommunity();if(name==="service")renderPublicService();}
@@ -997,7 +1017,7 @@ function setupBack(){
  btn.onclick=()=>{const prev=stack.pop()||'home';current=prev;if(typeof window.showPage==='function')window.showPage(prev);else document.getElementById('page-'+prev)?.classList.add('active');update()};
  update();
 }
-function init(){setupBack();setupHymns();const p=$('publicBiblePassage');if(p){new MutationObserver(()=>{biblePrefs();enhanceSavedStars()}).observe(p,{childList:true,subtree:true});setTimeout(()=>{biblePrefs();enhanceSavedStars()},900)}}
+function init(){setupBack();setupHymns();setupPrayerReminder();const p=$('publicBiblePassage');if(p){new MutationObserver(()=>{biblePrefs();enhanceSavedStars()}).observe(p,{childList:true,subtree:true});setTimeout(()=>{biblePrefs();enhanceSavedStars()},900)}}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
 </script>
