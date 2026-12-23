@@ -1053,7 +1053,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
             .order("created_at",{ascending:false}).limit(1);
           if (wisdom.data && wisdom.data[0]) {
             const item=wisdom.data[0];
-            gospelNotice=[item.title,item.body,item.scripture_reference].filter(Boolean).join(" — ").replace(/<[^>]*>/g," ").slice(0,220);
+            gospelNotice=[item.title,item.body,item.scripture_reference].filter(Boolean).join(" — ").replace(/<[^>]*>/g," ").slice(0,220);localStorage.setItem('scoc_gospel_cache',gospelNotice);
           }
           const {data} = await supabaseClient.from("ccs_activities")
             .select("title,starts_at,venue").eq("status","published")
@@ -1061,7 +1061,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
             .order("starts_at",{ascending:true}).limit(1);
           if (data && data[0]) {
             const event=data[0], date=event.starts_at?new Date(event.starts_at).toLocaleString():"";
-            churchNotice=[event.title,date,event.venue].filter(Boolean).join(" • ").slice(0,220);
+            churchNotice=[event.title,date,event.venue].filter(Boolean).join(" • ").slice(0,220);localStorage.setItem('scoc_church_cache',churchNotice);
           }
         }
         if (window.SCOCOffline && window.SCOCOffline.listNotes) {
@@ -1071,6 +1071,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
           journeyNotice=countToday?("سجلت "+countToday+" ملاحظة اليوم — واصل رحلتك"):"افتح مركز العمل دون إنترنت وسجّل تأملك اليوم";
         }
       } catch (_) {}
+      try { gospelNotice=localStorage.getItem('scoc_gospel_cache')||gospelNotice; churchNotice=localStorage.getItem('scoc_church_cache')||churchNotice; } catch (_) {}
       await native.updateWidgets({
         verse: verse.slice(0, 240),
         prayer: "تذكيرك بالصلاة — افتح التطبيق",
