@@ -4,12 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#102D56">
-<meta name="application-name" content="CCS Bahri">
+<meta name="application-name" content="SCOC Bahri">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="app-icon.svg" type="image/svg+xml">
-<meta name="description" content="كنيسة المسيح السودانية – محلية بحري | CCS Bahri">
-<title>CCS Bahri | كنيسة المسيح السودانية – محلية بحري</title>
+<meta name="description" content="كنيسة المسيح السودانية – محلية بحري | SCOC Bahri">
+<title>SCOC Bahri | كنيسة المسيح السودانية – محلية بحري</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -88,7 +88,7 @@ html[dir="ltr"] .reveal{transform:translate(-14px,16px)}
 <body>
 <div class="app" id="app">
 <div class="topline"></div>
-<div class="demo-banner" id="demoBanner">نسخة عرض تجريبية — CCS Bahri | ليست إعلاناً رسمياً أو بديلاً عن اعتماد قيادة الكنيسة</div>
+<div class="demo-banner" id="demoBanner">نسخة عرض تجريبية — SCOC Bahri | ليست إعلاناً رسمياً أو بديلاً عن اعتماد قيادة الكنيسة</div>
 <header class="header">
  <div class="container nav">
   <a class="brand" href="#" onclick="showPage('home');return false">
@@ -204,7 +204,7 @@ html[dir="ltr"] .reveal{transform:translate(-14px,16px)}
 <section class="page" id="page-admin"><div class="container">
  <div class="page-title"><h1>مركز الإدارة</h1><p>إدارة محتوى الموقع ومتابعة إعداداته.</p></div>
  <div class="admin-layout">
-  <aside class="admin-side"><h3>CCS • ADMIN</h3>
+  <aside class="admin-side"><h3>SCOC • ADMIN</h3>
    <button class="active" data-admin="overview" onclick="adminTab('overview',this)">▦ نظرة عامة</button>
    <button data-admin="content" onclick="adminTab('content',this)">▤ إضافة محتوى</button>
    <button data-admin="events" onclick="adminTab('events',this)">▣ إدارة الاجتماعات</button>
@@ -351,12 +351,12 @@ init();
 <div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><div><h2>CCS Bahri — المنصة الكنسية</h2><div class="muted">محتوى مشترك محفوظ في Supabase</div></div><button id="ccs-close">إغلاق ✕</button></div>
 <div class="ccs-toolbar-actions"><button id="ccs-back-sections" type="button">↩ الأقسام</button><button id="ccs-home-shortcut" type="button">⌂ الرئيسية</button><button data-tab="announcements" type="button">📢 إعلانات الكنيسة</button><button data-tab="support" type="button">🤝 دعم الكنيسة</button><button id="ccs-login-open" type="button">🔐 دخول الناشرين والمسؤول</button><button id="ccs-games-open" type="button">🎮 الألعاب التفاعلية</button></div>
 <div class="ccs-panel"><div class="ccs-tabs">
-<button data-tab="activities">الأنشطة والإعلانات</button><button data-tab="bulletins">النشرة الأسبوعية</button><button type="button" onclick="window.open('./bible/','_blank','noopener')">📖 مكتبة الكتاب المقدس</button><button data-tab="hymns">الترانيم</button><button data-tab="sermons">العظات</button><button data-tab="guides">الأدلة</button><button data-tab="knowledge">المعرفة والمهن</button><button data-tab="memory">حفظ الآيات</button><button data-tab="library">المكتبة والملفات</button><button data-tab="announcements">الإعلانات</button><button data-tab="support">الدعم</button><button data-tab="admin" id="ccs-admin-tab" style="display:none">النشر</button><button data-tab="publishers" id="ccs-publishers-tab" style="display:none">اعتماد الناشرين</button>
+<button data-tab="activities">الأنشطة والإعلانات</button><button data-tab="bulletins">النشرة الأسبوعية</button><button type="button" onclick="window.open('./bible/','_blank','noopener')">📖 مكتبة الكتاب المقدس</button><button data-tab="hymns">الترانيم</button><button data-tab="sermons">العظات</button><button data-tab="guides">الأدلة</button><button data-tab="knowledge">المعرفة والمهن</button><button data-tab="memory">حفظ الآيات</button><button data-tab="library">المكتبة والملفات</button><button data-tab="announcements">الإعلانات</button><button data-tab="support">الدعم</button><button data-tab="admin" id="ccs-admin-tab" style="display:none">النشر</button><button data-tab="publishers" id="ccs-publishers-tab" style="display:none">اعتماد الناشرين</button><button data-tab="leader-channel" id="ccs-leader-channel-tab" style="display:none">🔒 قناة الإدارة وقائد اليوم</button>
 </div></div>
 <div id="ccs-content" class="ccs-panel"><p>جارٍ الاتصال...</p></div>
 </div></div>
 <div id="ccs-login-modal" class="ccs-popup" aria-modal="true" role="dialog" aria-label="تسجيل الدخول"><div class="ccs-popup-card"><div class="ccs-popup-head"><h3>الدخول الآمن</h3><button type="button" class="ccs-popup-close" data-close-popup="ccs-login-modal">✕</button></div><div class="ccs-panel" id="ccs-auth">
-<div class="ccs-auth-head"><div><span class="ccs-kicker">CCS BAHRI · SECURE PUBLISHING</span><h3>المنصة مفتوحة للجميع</h3><p class="muted">تصفح النشرات والأنشطة والكتاب المقدس دون إنشاء حساب. تسجيل الدخول مخصص للناشرين المعتمدين فقط.</p></div><span class="ccs-open-badge">تصفح عام</span></div>
+<div class="ccs-auth-head"><div><span class="ccs-kicker">SCOC BAHRI · SECURE PUBLISHING</span><h3>المنصة مفتوحة للجميع</h3><p class="muted">تصفح النشرات والأنشطة والكتاب المقدس دون إنشاء حساب. تسجيل الدخول مخصص للناشرين المعتمدين فقط.</p></div><span class="ccs-open-badge">تصفح عام</span></div>
 <div class="ccs-auth-grid"><input id="ccs-phone" type="tel" inputmode="tel" placeholder="رقم الهاتف الدولي مثال +2499XXXXXXXX"><input id="ccs-otp" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="رمز التحقق SMS"></div>
 <div class="ccs-auth-actions"><button id="ccs-send-otp">إرسال رمز الدخول</button><button id="ccs-verify-otp">تأكيد الرمز والدخول</button><button id="ccs-logout" style="display:none">تسجيل الخروج</button></div>
 <div class="ccs-admin-access" style="margin-top:14px;padding:12px;border:1px solid #d6ad5570;border-radius:14px"><b style="color:#f2d48d">دخول مسؤول المنصة</b><input id="ccs-admin-email" type="email" autocomplete="username" placeholder="البريد الإلكتروني للمسؤول"><button id="ccs-forgot-password" type="button" style="background:transparent;color:#f2d48d;text-decoration:underline">نسيت كلمة المرور؟ استعادة عبر البريد</button><details style="margin-top:8px"><summary style="cursor:pointer;color:#f2d48d;font-weight:700">إدخال كلمة المرور وتسجيل الدخول</summary><input id="ccs-admin-pass" type="password" autocomplete="current-password" placeholder="كلمة المرور"><button id="ccs-admin-login">دخول الإدارة</button></details><div id="ccs-reset-box" style="display:none;margin-top:12px;padding:12px;border:1px solid #45627d;border-radius:12px"><b>تعيين كلمة مرور جديدة</b><p class="muted">أدخل كلمة المرور الجديدة مرتين ثم احفظها.</p><input id="ccs-new-pass" type="password" autocomplete="new-password" placeholder="كلمة المرور الجديدة (8 أحرف على الأقل)"><input id="ccs-new-pass2" type="password" autocomplete="new-password" placeholder="أعد كتابة كلمة المرور"><button id="ccs-save-new-pass" type="button">حفظ كلمة المرور الجديدة</button></div></div>
@@ -372,7 +372,7 @@ const KEY='sb_publishable_ub2QRb5QWDodPjeJQz4_Mg_6xKN-ULZ';
 const el=id=>document.getElementById(id);
 const client=window.supabase?.createClient(URL,KEY);
 if(!client){el('ccs-msg').textContent='تعذر تحميل مكتبة الاتصال. تحقق من الإنترنت.';return;}
-let user=null,isAdmin=false,isPublisher=false,tab='activities',books=[];
+let user=null,isAdmin=false,isPublisher=false,isDailyLeader=false,tab='activities',books=[];
 const msg=t=>el('ccs-msg').textContent=t;
 window.openCCSLogin=()=>{el('ccs-login-modal').classList.add('show');};
 window.closeCCSLogin=()=>el('ccs-login-modal').classList.remove('show');
@@ -406,11 +406,12 @@ async function session(){
  el('ccs-user').textContent=user?'دخول معتمد: '+(user.phone||user.email||'عضو'):'أنت تتصفح كزائر';
  el('ccs-logout').style.display=user?'inline-block':'none';
  const p=user?await client.from('ccs_profiles').select('role').eq('id',user.id).maybeSingle():{data:null};
- isAdmin=p.data?.role==='admin';
+ isAdmin=p.data?.role==='admin';isDailyLeader=p.data?.role==='daily_leader';
  let access=null;
  if(user&&!isAdmin){const a=await client.from('ccs_publisher_access').select('permissions,is_active').eq('phone_e164',user.phone||'').maybeSingle();access=a.data;}
  isPublisher=!!(access?.is_active&&Array.isArray(access.permissions)&&access.permissions.length);
  el('ccs-admin-tab').style.display=(isAdmin||isPublisher)?'inline-block':'none';
+ el('ccs-leader-channel-tab').style.display=(isAdmin||isDailyLeader)?'inline-block':'none';
  el('ccs-publishers-tab').style.display=isAdmin?'inline-block':'none';
 }
 function normalizePhone(v){let n=(v||'').replace(/[\s()-]/g,'');if(n.startsWith('00'))n='+'+n.slice(2);return n}
@@ -439,6 +440,58 @@ client.auth.onAuthStateChange((event)=>{if(event==='PASSWORD_RECOVERY')showPassw
 if(window.location.hash.includes('type=recovery'))setTimeout(showPasswordRecovery,700);
 function renderRows(rows,fields){return rows.length?rows.map(r=>'<div class="ccs-item"><b>'+esc(r.title||r.name_ar||'')+'</b><p>'+esc(r.description||r.summary||r.body||r.verse_text||'')+'</p>'+(r.starts_at?'<small>'+esc(new Date(r.starts_at).toLocaleString())+' · '+esc(r.venue||'')+'</small>':'')+(r.image_url?'<p><img loading="lazy" style="max-width:100%;max-height:260px;border-radius:12px" src="'+esc(r.image_url)+'" alt="مرفق النشاط"></p>':'')+(r.media_url?'<p><a target="_blank" rel="noopener" href="'+esc(r.media_url)+'">فتح المادة الصوتية/المرئية</a></p>':'')+(r.registration_url?'<p><a target="_blank" rel="noopener" href="'+esc(r.registration_url)+'">التسجيل في النشاط ↗</a></p>':'')+'</div>').join(''):'<p class="muted">لا يوجد محتوى منشور بعد.</p>'}
 async function read(table,query=q=>q.select('*')){const {data,error}=await query(client.from(table));if(error)throw error;return data||[]}
+let leaderRealtime=null;
+async function renderLeaderMessages(channelId){
+ const box=el('leader-message-list');
+ const {data,error}=await client.from('ccs_leader_messages').select('id,sender_id,body,created_at,read_at').eq('channel_id',channelId).order('created_at',{ascending:true});
+ if(error){box.innerHTML='<p class="muted">تعذر تحميل الرسائل: '+esc(error.message)+'</p>';return}
+ const rows=data||[];
+ box.innerHTML=rows.length?rows.map(m=>'<div class="ccs-item" style="max-width:88%;margin:8px 0 8px '+(m.sender_id===user.id?'auto':'0')+';background:'+(m.sender_id===user.id?'#173d62':'#0b1c30')+';border:1px solid #315879;border-radius:13px"><p style="white-space:pre-wrap;margin:0;color:#fff">'+esc(m.body)+'</p><small class="muted">'+esc(new Date(m.created_at).toLocaleString())+(m.sender_id===user.id?(m.read_at?' · تمت القراءة':' · أُرسلت'):'')+'</small></div>').join(''):'<p class="muted">لا توجد رسائل بعد. ابدأ التواصل مع الإدارة.</p>';
+ const unread=rows.filter(m=>m.sender_id!==user.id&&!m.read_at).map(m=>m.id);
+ if(unread.length)await client.from('ccs_leader_messages').update({read_at:new Date().toISOString(),read_by:user.id}).in('id',unread);
+ box.scrollTop=box.scrollHeight;
+}
+async function renderLeaderChannel(){
+ if(!user){content.innerHTML='<h3>قناة الإدارة وقائد اليوم</h3><p class="muted">سجّل الدخول بحساب مخوّل للوصول إلى هذه القناة الخاصة.</p><button id="leader-login-prompt">تسجيل الدخول</button>';el('leader-login-prompt').onclick=openCCSLogin;return}
+ if(!isAdmin&&!isDailyLeader){content.innerHTML='<h3>الوصول غير متاح</h3><p class="muted">هذه القناة مخصصة للإدارة وقائد اليوم المعيّن فقط.</p>';return}
+ const today=new Date().toISOString().slice(0,10);
+ let channels=[];
+ if(isAdmin){
+  const {data,error}=await client.from('ccs_leader_channels').select('id,leader_id,service_date,channel_title,is_active').order('service_date',{ascending:false}).limit(60);
+  if(error){content.innerHTML='<p>تعذر تحميل القنوات: '+esc(error.message)+'</p><p class="muted">تحقق من تشغيل ترحيل قاعدة البيانات الجديد.</p>';return}
+  channels=data||[];
+ }else{
+  const {data,error}=await client.from('ccs_leader_channels').select('id,leader_id,service_date,channel_title,is_active').eq('leader_id',user.id).eq('service_date',today).eq('is_active',true).limit(1);
+  if(error){content.innerHTML='<p>تعذر تحميل القناة: '+esc(error.message)+'</p>';return}
+  channels=data||[];
+ }
+ const channelOptions=channels.map(c=>'<option value="'+c.id+'">'+esc(c.channel_title)+' · '+esc(c.service_date)+'</option>').join('');
+ content.innerHTML='<h3>🔒 قناة الإدارة وقائد اليوم</h3><p class="muted">محادثة خاصة لا يراها أعضاء الكنيسة الآخرون. تُحفظ الرسائل في سجل آمن وتظهر حالة القراءة.</p>'+
+ (isAdmin?'<div class="ccs-panel"><b>تعيين قائد اليوم وفتح قناة</b><div class="ccs-grid"><input id="leader-user-id" placeholder="معرّف حساب قائد اليوم (User UUID)"><input id="leader-service-date" type="date" value="'+today+'"></div><input id="leader-channel-title" value="الإدارة وقائد اليوم" aria-label="اسم القناة"><button id="leader-create-channel" type="button">إنشاء القناة</button><p class="muted">يجب أن يكون حساب القائد موجوداً في ccs_profiles وأن يكون دوره daily_leader.</p></div>':'')+
+ (channels.length?'<label>القناة</label><select id="leader-channel-select">'+channelOptions+'</select><div id="leader-message-list" class="ccs-panel" style="height:320px;overflow:auto"></div><form id="leader-message-form"><textarea id="leader-message-body" rows="3" maxlength="5000" placeholder="اكتب رسالة للإدارة..." required></textarea><button type="submit">إرسال الرسالة</button></form><p class="muted" id="leader-channel-status" aria-live="polite"></p>':'<div class="ccs-panel"><p class="muted">'+(isAdmin?'لا توجد قنوات حتى الآن. أدخل معرّف حساب قائد اليوم وأنشئ القناة.':'لا توجد قناة معيّنة لك بتاريخ اليوم. تواصل مع الإدارة لتعيينك وفتح القناة.')+'</p></div>');
+ if(isAdmin&&el('leader-create-channel'))el('leader-create-channel').onclick=async()=>{
+  const leader_id=el('leader-user-id').value.trim(),service_date=el('leader-service-date').value,channel_title=el('leader-channel-title').value.trim()||'الإدارة وقائد اليوم';
+  if(!leader_id||!service_date){toast('أدخل معرّف القائد وتاريخ الخدمة.');return}
+  const {error}=await client.from('ccs_leader_channels').insert({leader_id,service_date,channel_title,created_by:user.id});
+  toast(error?'تعذر إنشاء القناة: '+error.message:'تم إنشاء قناة قائد اليوم.');if(!error)renderLeaderChannel();
+ };
+ if(channels.length){
+  const select=el('leader-channel-select');
+  const open=async id=>{
+   if(leaderRealtime){await client.removeChannel(leaderRealtime);leaderRealtime=null}
+   await renderLeaderMessages(id);
+   leaderRealtime=client.channel('scoc-leader-'+id).on('postgres_changes',{event:'INSERT',schema:'public',table:'ccs_leader_messages',filter:'channel_id=eq.'+id},()=>renderLeaderMessages(id)).subscribe();
+  };
+  select.onchange=()=>open(select.value);
+  await open(select.value);
+  el('leader-message-form').onsubmit=async ev=>{
+   ev.preventDefault();const body=el('leader-message-body').value.trim();if(!body)return;
+   const {error}=await client.from('ccs_leader_messages').insert({channel_id:select.value,sender_id:user.id,body});
+   if(error){el('leader-channel-status').textContent='تعذر إرسال الرسالة: '+error.message;return}
+   el('leader-message-body').value='';el('leader-channel-status').textContent='تم إرسال الرسالة.';await renderLeaderMessages(select.value);
+  };
+ }
+}
 async function load(t){
  tab=t;content.innerHTML='<p>جارٍ تحميل البيانات...</p>';
  try{
@@ -457,6 +510,7 @@ async function load(t){
  const book=el('b-book'),chapter=el('b-chapter');async function chapters(){const b=books.find(x=>x.id==book.value);chapter.innerHTML=Array.from({length:b.chapter_count},(_,i)=>'<option value="'+(i+1)+'">الإصحاح '+(i+1)+'</option>').join('');await verses()}async function verses(){const {data,error}=await client.from('ccs_bible_verses').select('verse_number,verse_text').eq('book_id',book.value).eq('chapter_number',chapter.value).order('verse_number');el('b-verses').innerHTML=error?'<p>'+esc(error.message)+'</p>':data?.length?data.map(v=>'<p>'+v.verse_number+'. '+esc(v.verse_text)+'</p>').join(''):'<p class="muted">فهرس الإصحاح جاهز، لكن نص الآيات لم يُحمّل بعد.</p>'}book.onchange=chapters;chapter.onchange=verses;await chapters();
  }
  if(t==='memory'){const d=await read('ccs_memory_challenges',q=>q.select('*').eq('status','published').order('created_at',{ascending:false}));content.innerHTML='<h3>تحديات حفظ الآيات</h3>'+d.map(r=>'<div class="ccs-item"><b>'+esc(r.title)+'</b><p>'+esc(r.verse_reference)+'</p><p>'+esc(r.verse_text)+'</p><button class="memory-hide">اختبر حفظي</button><p class="muted" style="display:none">أخفِ النص وحاول استرجاع الآية من ذاكرتك.</p></div>').join('');content.querySelectorAll('.memory-hide').forEach(b=>b.onclick=()=>{const p=b.nextElementSibling;p.style.display=p.style.display==='none'?'block':'none';b.textContent=p.style.display==='none'?'اختبر حفظي':'إخفاء التلميح'})}
+ if(t==='leader-channel'){await renderLeaderChannel()}
  if(t==='admin'){
  if(!isAdmin&&!isPublisher){content.innerHTML='<p>هذه الصفحة للناشرين المعتمدين فقط.</p>';return}
  const perms=isAdmin?['activities','bulletins','hymns','guides','knowledge','memory','sermons','library','ministries','announcements']:((await client.from('ccs_publisher_access').select('permissions').eq('phone_e164',user.phone).maybeSingle()).data?.permissions||[]);
