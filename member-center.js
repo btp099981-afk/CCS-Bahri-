@@ -58,7 +58,7 @@
       panel.setAttribute('aria-label','صندوق رسائل الكنيسة');
       panel.innerHTML = `
         <div class="scoc-actions" style="justify-content:space-between"><h3>رسائل SCOC Bahri</h3><button class="secondary" id="scoc-inbox-close" type="button">إغلاق</button></div>
-        <p class="scoc-muted" id="scoc-inbox-state">جارٍ التحقق من الحساب...</p>
+        <p class="scoc-muted" id="scoc-inbox-state">جارٍ التحقق من الحساب...</p><div class="scoc-actions"><button class="secondary" id="scoc-notification-permission" type="button">تفعيل تنبيهات هذا الجهاز</button></div>
         <div id="scoc-inbox-list"></div>
         <div id="scoc-broadcast-area" hidden>
           <hr><h3>إرسال رسالة للأعضاء</h3>
@@ -77,6 +77,11 @@
       document.body.append(btn,panel);
       btn.onclick = async () => { panel.hidden = !panel.hidden; if (!panel.hidden) await refreshInbox(); };
       $('scoc-inbox-close').onclick = () => { panel.hidden = true; };
+      $('scoc-notification-permission').onclick = async()=>{
+        if(!('Notification' in window)){ $('scoc-inbox-state').textContent='إشعارات النظام غير متاحة في هذه النسخة. ستجد الرسائل داخل صندوق رسائلي عند فتح التطبيق.';return; }
+        try{const permission=await Notification.requestPermission();$('scoc-inbox-state').textContent=permission==='granted'?'تم السماح بتنبيهات هذا الجهاز أثناء اتصال التطبيق.':'لم يتم السماح بالتنبيهات؛ ستبقى الرسائل محفوظة في صندوقك.';}
+        catch(error){$('scoc-inbox-state').textContent='تعذر طلب الإذن: '+(error.message||error);}
+      };
       $('scoc-broadcast-form').onsubmit = sendBroadcast;
     }
 
