@@ -34,9 +34,9 @@ jobs:
           grep -q 'schedulePrayerReminder' android-native/app/src/main/java/org/scocbahri/church/ScocWidgetsPlugin.java
           grep -q 'ScocPrayerReminderReceiver' android-native/app/src/main/java/org/scocbahri/church/ScocPrayerReminderReceiver.java
           grep -q 'BOOT_COMPLETED' android-native/app/src/main/java/org/scocbahri/church/ScocPrayerBootReceiver.java
-          grep -q 'supabase.min.js' www/index.html
+          grep -q 'supabase.js' www/index.html
           ! grep -q 'cdn.jsdelivr.net/npm/@supabase/supabase-js' www/index.html
-          grep -q 'supabase.min.js' www/sw.js
+          grep -q 'supabase.js' www/sw.js
           grep -q 'RECEIVE_BOOT_COMPLETED' android-native/install-native-widgets.sh
           grep -q 'POST_NOTIFICATIONS' android-native/install-native-widgets.sh
           python3 - <<'PY'
