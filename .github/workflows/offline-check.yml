@@ -43,3 +43,4 @@ jobs:
           grep -q 'src="./offline.js"' index.html
           grep -q 'src="./bible-offline.js"' index.html
           grep -q "'./offline.js'" sw.js
+          grep -q "'./bible-offline.js'" sw.js
