@@ -1045,8 +1045,16 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
         : "افتح SCOC Bahri لقراءة كلمة اليوم";
       let churchNotice = "مواعيد الكنيسة للأعضاء المعتمدين — افتح التطبيق";
       let journeyNotice = "ابدأ رحلتك اليومية بتأمل وصلاة وملاحظة شخصية";
+      let gospelNotice = "كلمة رجاء وتشجيع متاحة لك اليوم";
       try {
         if (typeof supabaseClient !== "undefined" && supabaseClient) {
+          const wisdom = await supabaseClient.from("ccs_bible_wisdom")
+            .select("title,body,scripture_reference").eq("is_published",true)
+            .order("created_at",{ascending:false}).limit(1);
+          if (wisdom.data && wisdom.data[0]) {
+            const item=wisdom.data[0];
+            gospelNotice=[item.title,item.body,item.scripture_reference].filter(Boolean).join(" — ").replace(/<[^>]*>/g," ").slice(0,220);
+          }
           const {data} = await supabaseClient.from("ccs_activities")
             .select("title,starts_at,venue").eq("status","published")
             .gte("starts_at",new Date().toISOString())
@@ -1067,7 +1075,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
         verse: verse.slice(0, 240),
         prayer: "تذكيرك بالصلاة — افتح التطبيق",
         hymns: "افتح التطبيق لاختيار ترنيمة محفوظة وتشغيلها",
-        gospel: "كلمة رجاء وتشجيع متاحة لك اليوم",
+        gospel: gospelNotice,
         church: churchNotice,
         journey: journeyNotice,
         shortcuts: "الكتاب المقدس • الصلاة • الترانيم • رسالة الرجاء"
