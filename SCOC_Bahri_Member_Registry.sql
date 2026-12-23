@@ -32,7 +32,7 @@ grant usage on schema private to authenticated;
 -- it does not reveal whether a number belongs to a church member or publisher.
 create or replace function public.ccs_phone_is_approved(p_phone text)
 returns boolean language sql immutable security invoker set search_path = ''
-as $$ select coalesce(p_phone ~ '^\\+[1-9][0-9]{7,14}$', false); $$;
+as $$ select coalesce(p_phone ~ '^[+][1-9][0-9]{7,14}$', false); $$;
 revoke all on function public.ccs_phone_is_approved(text) from public;
 grant execute on function public.ccs_phone_is_approved(text) to anon, authenticated;
 
