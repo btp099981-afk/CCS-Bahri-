@@ -289,16 +289,8 @@ html[dir="ltr"] .reveal{transform:translate(-14px,16px)}
 <script>
 const CONFIG_DEFAULT={url:"https://nlppdubxifkoniucbdkw.supabase.co",key:"sb_publishable_ub2QRb5QWDodPjeJQz4_Mg_6xKN-ULZ"};
 let supabaseClient=null,currentUser=null,currentProfile=null;
-let sermons=[
- {title:"اثبتوا في المحبة",category:"عظات",desc:"تأمل كتابي حول المحبة باعتبارها رباط الكمال في حياة المؤمن.",date:"مادة نموذجية",url:""},
- {title:"مدخل إلى دراسة إنجيل يوحنا",category:"دراسة كتابية",desc:"مقدمة تساعد على قراءة الإنجيل وفهم محاوره الرئيسية.",date:"مادة نموذجية",url:""},
- {title:"الصلاة في حياة المؤمن",category:"تأملات",desc:"تأمل حول أهمية الصلاة والشركة مع الله في الحياة اليومية.",date:"مادة نموذجية",url:""}
-];
-let library=[
- {title:"نشرة الكنيسة الأسبوعية — نموذج",type:"نشرة",url:"",desc:"مثال لعنصر في المكتبة الرقمية."},
- {title:"دليل الدراسة الكتابية — نموذج",type:"دراسة",url:"",desc:"مثال لملف تعليمي قابل للاستبدال."},
- {title:"مواد تعليمية PDF — نموذج",type:"PDF",url:"",desc:"تضاف الملفات الرسمية بعد اعتمادها."}
-];
+let sermons=[];
+let library=[];
 let events=[];
 let prayers=JSON.parse(localStorage.getItem("ccs_demo_prayers")||"[]");
 function showWelcomeVerse(){const verses=[
@@ -337,8 +329,30 @@ function toggleTheme(){const dark=document.documentElement.dataset.theme!=="dark
 function toggleLang(){const en=document.body.classList.toggle("en"),language=en?"en":"ar";document.documentElement.lang=language;document.documentElement.dir=en?"ltr":"rtl";document.getElementById("langBtn").textContent=en?"AR":"EN";localStorage.setItem("scoc_language",language);window.dispatchEvent(new CustomEvent("scoc:language-change",{detail:{language}}));toast(en?"English interface enabled.":"تم الرجوع إلى العربية")}
 function setupReveal(){const els=document.querySelectorAll(".card,.stat,.quote");if(!("IntersectionObserver"in window)){els.forEach(e=>e.classList.add("visible"));return}const io=new IntersectionObserver(entries=>entries.forEach(x=>{if(x.isIntersecting){x.target.classList.add("visible");io.unobserve(x.target)}}),{threshold:.08});els.forEach(e=>{e.classList.add("reveal");io.observe(e)})}
 function renderAll(){renderSermons();renderLibrary();renderEvents();renderHomeEvents();updateAdminCounts()}
-function renderSermons(){const q=(document.getElementById("sermonSearch")?.value||"").toLowerCase(),cat=document.getElementById("sermonCategory")?.value||"";const list=sermons.filter(s=>(s.title+s.desc).toLowerCase().includes(q)&&(!cat||s.category===cat));document.getElementById("sermonGrid").innerHTML=list.map(s=>`<article class="card"><div class="card-icon">📖</div><span class="pill">${esc(s.category)}</span><h3 style="margin-top:12px">${esc(s.title)}</h3><p>${esc(s.desc)}</p><div class="meta"><span>${esc(s.date||"")}</span></div>${s.url?`<a class="btn soft" style="margin-top:14px" href="${safeUrl(s.url)}" target="_blank" rel="noopener">فتح المادة ↗</a>`:""}</article>`).join("")||'<div class="empty">لا توجد نتائج مطابقة.</div>'}
-function renderLibrary(){const q=(document.getElementById("librarySearch")?.value||"").toLowerCase(),type=document.getElementById("libraryType")?.value||"";const list=library.filter(x=>(x.title+x.desc).toLowerCase().includes(q)&&(!type||x.type===type));document.getElementById("libraryGrid").innerHTML=list.map(x=>`<article class="card"><div class="library-item"><div class="file-icon">PDF</div><div><h3>${esc(x.title)}</h3><p>${esc(x.type)} • ${esc(x.desc)}</p></div></div>${x.url?`<a class="btn soft" style="margin-top:16px" href="${safeUrl(x.url)}" target="_blank" rel="noopener">فتح الملف ↗</a>`:'<span class="pill" style="display:inline-block;margin-top:14px">عنصر تجريبي</span>'}</article>`).join("")||'<div class="empty">لا توجد ملفات مطابقة.</div>'}
+async function renderSermons(){
+ const box=document.getElementById("sermonGrid");if(!box)return;
+ const {data,error}=await supabaseClient.from("ccs_sermons").select("id,title,category,description,media_url,published_at").eq("status","published").order("published_at",{ascending:false}).limit(100);
+ if(error){box.innerHTML='<div class="empty">تعذر تحميل العظات حالياً.</div>';return}
+ sermons=(data||[]).map(s=>({title:s.title,category:s.category,desc:s.description||"",date:s.published_at,url:s.media_url||""}));
+ const q=(document.getElementById("sermonSearch")?.value||"").toLowerCase(),cat=document.getElementById("sermonCategory")?.value||"";
+ const list=sermons.filter(s=>(s.title+" "+s.desc).toLowerCase().includes(q)&&(!cat||s.category===cat));
+ box.innerHTML=list.map(s=>{
+  const url=s.url?safeUrl(s.url):"";
+  const audio=url&&/\\.(mp3|m4a|ogg|oga|wav|aac|opus)(?:[?#].*)?$/i.test(url);
+  const video=url&&/\\.(mp4|webm|mov)(?:[?#].*)?$/i.test(url);
+  const media=audio?`<audio controls preload="none" style="width:100%;margin-top:14px" src="${url}"></audio>`:video?`<video controls preload="none" style="width:100%;margin-top:14px" src="${url}"></video>`:url?`<a class="btn soft" style="margin-top:14px" href="${url}" target="_blank" rel="noopener">فتح المادة ↗</a>`:"";
+  return `<article class="card"><div class="card-icon">📖</div><span class="pill">${esc(s.category)}</span><h3 style="margin-top:12px">${esc(s.title)}</h3><p>${esc(s.desc)}</p><div class="meta"><span>${esc(fmtDate(s.date))}</span></div>${media}</article>`;
+ }).join("")||'<div class="empty">لا توجد عظات منشورة حالياً.</div>';
+}
+async function renderLibrary(){
+ const box=document.getElementById("libraryGrid");if(!box)return;
+ const {data,error}=await supabaseClient.from("ccs_library_items").select("id,title,item_type,description,file_url,created_at").eq("status","published").order("created_at",{ascending:false}).limit(200);
+ if(error){box.innerHTML='<div class="empty">تعذر تحميل المكتبة الرقمية حالياً.</div>';return}
+ library=(data||[]).map(x=>({title:x.title,type:x.item_type,desc:x.description||"",url:x.file_url||"",created_at:x.created_at}));
+ const q=(document.getElementById("librarySearch")?.value||"").toLowerCase(),type=document.getElementById("libraryType")?.value||"";
+ const list=library.filter(x=>(x.title+" "+x.desc).toLowerCase().includes(q)&&(!type||x.type===type));
+ box.innerHTML=list.map(x=>`<article class="card"><div class="library-item"><div class="file-icon">${esc((x.type||"FILE").slice(0,4))}</div><div><h3>${esc(x.title)}</h3><p>${esc(x.type)} • ${esc(x.desc)}</p></div></div><a class="btn soft" style="margin-top:16px" href="${safeUrl(x.url)}" target="_blank" rel="noopener">فتح / تنزيل الملف ↗</a></article>`).join("")||'<div class="empty">لا توجد ملفات منشورة حالياً.</div>';
+}
 async function refreshEventsFromCloud(){
  if(!supabaseClient){events=[];return}
  const {data,error}=await supabaseClient.from("ccs_activities")
@@ -358,8 +372,8 @@ async function renderHomeEvents(){
  const box=document.getElementById("homeEvents");if(!box)return;
  await refreshEventsFromCloud();
  box.innerHTML=events.length?events.slice(0,3).map(e=>{const date=e.starts_at?new Date(e.starts_at):null;return `<div class="event-row"><div class="datebox"><b>${date?esc(date.toLocaleDateString("ar",{day:"numeric"})):"—"}</b><small>${date?esc(date.toLocaleDateString("ar",{month:"short"})):"لاحقاً"}</small></div><div><h4>${esc(e.title)}</h4><p>${date?esc(date.toLocaleString("ar")):"يحدد لاحقاً"} · ${esc(e.venue)}</p></div></div>`}).join(""):'<div class="empty">لا توجد مواعيد قادمة منشورة.</div>'}
-function addSermon(ev){ev.preventDefault();sermons.unshift({title:val("newSermonTitle"),category:val("newSermonCategory"),desc:val("newSermonDesc"),url:val("newSermonUrl"),date:"أضيف الآن"});ev.target.reset();renderSermons();updateAdminCounts();toast("أضيف المحتوى محلياً في هذا المتصفح. لم يُنشر على الخادم.");}
-function addLibrary(ev){ev.preventDefault();library.unshift({title:val("newFileTitle"),type:val("newFileType"),url:val("newFileUrl"),desc:"أضيف من لوحة الإدارة"});ev.target.reset();renderLibrary();updateAdminCounts();toast("أضيف رابط الملف محلياً. لم يُرفع الملف إلى الخادم.");}
+async function addSermon(ev){ev.preventDefault();if(!supabaseClient||currentProfile?.role!=="admin"){toast("يلزم دخول مسؤول الكنيسة للنشر.");return}const row={title:val("newSermonTitle").trim(),category:val("newSermonCategory"),description:val("newSermonDesc").trim(),media_url:val("newSermonUrl").trim()||null,status:"published",created_by:currentUser?.id||null};const {error}=await supabaseClient.from("ccs_sermons").insert(row);if(error){toast("تعذر نشر العظة: "+error.message);return}ev.target.reset();await renderSermons();updateAdminCounts();toast("تم نشر العظة على المنصة.");}
+async function addLibrary(ev){ev.preventDefault();if(!supabaseClient||currentProfile?.role!=="admin"){toast("يلزم دخول مسؤول الكنيسة لإضافة ملف.");return}const row={title:val("newFileTitle").trim(),item_type:val("newFileType"),description:"ملف منشور من مكتبة SCOC Bahri",file_url:val("newFileUrl").trim(),status:"published",created_by:currentUser?.id||null};const {error}=await supabaseClient.from("ccs_library_items").insert(row);if(error){toast("تعذر إضافة الملف: "+error.message);return}ev.target.reset();await renderLibrary();updateAdminCounts();toast("تمت إضافة الملف إلى المكتبة.");}
 async function addEvent(ev){ev.preventDefault();if(!supabaseClient||currentProfile?.role!=="admin"){toast("يلزم دخول مسؤول الكنيسة لإضافة موعد.");return}const date=val("newEventDate"),time=val("newEventTime")||"12:00";const startsAt=date?new Date(date+"T"+time).toISOString():null;const row={title:val("newEventTitle").trim(),description:val("newEventDesc").trim()||null,venue:val("newEventPlace").trim()||"يحدد لاحقاً",category:"church_event",starts_at:startsAt,status:"published",audience:val("newEventAudience")||"all",created_by:currentUser?.id||null};const {error}=await supabaseClient.from("ccs_activities").insert(row);if(error){toast("تعذر حفظ الموعد: "+error.message);return}ev.target.reset();await renderEvents();await renderHomeEvents();updateAdminCounts();toast("تم نشر الموعد على المنصة.");}
 // --- Public Bible reader, community feed, and service signup ---
 async function renderPublicBible(){
