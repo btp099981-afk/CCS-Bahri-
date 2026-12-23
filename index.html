@@ -407,7 +407,7 @@ const KEY='sb_publishable_ub2QRb5QWDodPjeJQz4_Mg_6xKN-ULZ';
 const el=id=>document.getElementById(id);
 const client=window.supabase?.createClient(URL,KEY);
 if(!client){el('ccs-msg').textContent='تعذر تحميل مكتبة الاتصال. تحقق من الإنترنت.';return;}
-let user=null,isAdmin=false,isPublisher=false,isDailyLeader=false,tab='activities',books=[];
+let user=null,isAdmin=false,isPublisher=false,isDailyLeader=false,isChannelParticipant=false,tab='activities',books=[];
 const msg=t=>el('ccs-msg').textContent=t;
 window.openCCSLogin=()=>{el('ccs-login-modal').classList.add('show');};
 window.closeCCSLogin=()=>el('ccs-login-modal').classList.remove('show');
@@ -442,11 +442,13 @@ async function session(){
  el('ccs-logout').style.display=user?'inline-block':'none';
  const p=user?await client.from('ccs_profiles').select('role').eq('id',user.id).maybeSingle():{data:null};
  isAdmin=p.data?.role==='admin';isDailyLeader=p.data?.role==='daily_leader';
+ const channelAccess=user?await client.from('ccs_leader_channels').select('id').limit(1):{data:[]};
+ isChannelParticipant=!!(channelAccess.data?.length);
  let access=null;
  if(user&&!isAdmin){const a=await client.from('ccs_publisher_access').select('permissions,is_active').eq('phone_e164',user.phone||'').maybeSingle();access=a.data;}
  isPublisher=!!(access?.is_active&&Array.isArray(access.permissions)&&access.permissions.length);
  el('ccs-admin-tab').style.display=(isAdmin||isPublisher)?'inline-block':'none';
- el('ccs-leader-channel-tab').style.display=(isAdmin||isDailyLeader)?'inline-block':'none';
+ el('ccs-leader-channel-tab').style.display=(isAdmin||isChannelParticipant)?'inline-block':'none';
  el('ccs-publishers-tab').style.display=isAdmin?'inline-block':'none';
 }
 function normalizePhone(v){let n=(v||'').replace(/[\s()-]/g,'');if(n.startsWith('00'))n='+'+n.slice(2);return n}
@@ -487,61 +489,57 @@ async function renderLeaderMessages(channelId){
  box.scrollTop=box.scrollHeight;
 }
 async function renderLeaderChannel(){
- if(!user){content.innerHTML='<h3>قناة الإدارة وقائد اليوم</h3><p class="muted">سجّل الدخول بحساب مخوّل للوصول إلى هذه القناة الخاصة.</p><button id="leader-login-prompt">تسجيل الدخول</button>';el('leader-login-prompt').onclick=openCCSLogin;return}
- if(!isAdmin&&!isDailyLeader){content.innerHTML='<h3>الوصول غير متاح</h3><p class="muted">هذه القناة مخصصة للإدارة وقائد اليوم المعيّن فقط.</p>';return}
- const now=new Date();const today=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
+ if(!user){content.innerHTML='<h3>القناة الخاصة</h3><p class="muted">سجّل الدخول بحساب معتمد للوصول إلى قناتك الخاصة.</p><button id="leader-login-prompt">تسجيل الدخول</button>';el('leader-login-prompt').onclick=openCCSLogin;return}
  let channels=[],profiles=[];
  if(isAdmin){
   const pr=await client.from('ccs_profiles').select('id,display_name,role').order('display_name');
   if(pr.error){content.innerHTML='<p>تعذر تحميل قائمة الحسابات: '+esc(pr.error.message)+'</p>';return}
   profiles=pr.data||[];
-  const {data,error}=await client.from('ccs_leader_channels').select('id,leader_id,service_date,channel_title,is_active').order('service_date',{ascending:false}).limit(60);
+  const {data,error}=await client.from('ccs_leader_channels').select('id,secretary_id,leader_id,service_date,channel_title').order('created_at',{ascending:false}).limit(100);
   if(error){content.innerHTML='<p>تعذر تحميل القنوات: '+esc(error.message)+'</p>';return}
   channels=data||[];
  }else{
-  const {data,error}=await client.from('ccs_leader_channels').select('id,leader_id,service_date,channel_title,is_active').eq('leader_id',user.id).eq('service_date',today).eq('is_active',true).limit(1);
-  if(error){content.innerHTML='<p>تعذر تحميل القناة: '+esc(error.message)+'</p>';return}
+  const {data,error}=await client.from('ccs_leader_channels').select('id,secretary_id,leader_id,service_date,channel_title').order('created_at',{ascending:false});
+  if(error){content.innerHTML='<p>تعذر تحميل قنواتك: '+esc(error.message)+'</p>';return}
   channels=data||[];
  }
- const profileOptions=profiles.map(p=>'<option value="'+p.id+'" '+(p.role==='daily_leader'?'selected':'')+'>'+esc(p.display_name||'عضو')+' · '+esc(p.role)+'</option>').join('');
+ const profileOptions=profiles.map(p=>'<option value="'+p.id+'">'+esc(p.display_name||'عضو')+' · '+esc(p.role)+'</option>').join('');
  const channelOptions=channels.map(c=>'<option value="'+c.id+'">'+esc(c.channel_title)+' · '+esc(c.service_date)+'</option>').join('');
- content.innerHTML='<h3>🔒 قناة الإدارة وقائد اليوم</h3><p class="muted">محادثة خاصة بين الإدارة وقائد اليوم المعيّن. الرسائل محفوظة مع حالة القراءة، ولا تظهر للأعضاء الآخرين.</p>'+
- (isAdmin?'<div class="ccs-panel"><b>تجهيز حساب قائد اليوم</b><p class="muted">أضف رقم هاتف القائد أولاً من قسم اعتماد الناشرين مع تفعيل خيار «قائد اليوم فقط». بعد تسجيله برمز SMS لأول مرة سيظهر حسابه هنا.</p><label>حساب العضو</label><select id="leader-user-id">'+profileOptions+'</select><button id="leader-promote" type="button">تعيين الحساب كقائد اليوم</button><div class="ccs-grid"><input id="leader-service-date" type="date" value="'+today+'"><input id="leader-channel-title" value="الإدارة وقائد اليوم" aria-label="اسم القناة"></div><button id="leader-create-channel" type="button">إنشاء قناة لهذا اليوم</button><p class="muted" id="leader-admin-status" aria-live="polite"></p></div>':'')+
- (channels.length?'<label>القناة</label><select id="leader-channel-select">'+channelOptions+'</select><div id="leader-message-list" class="ccs-panel" style="height:320px;overflow:auto"></div><form id="leader-message-form"><textarea id="leader-message-body" rows="3" maxlength="5000" placeholder="اكتب رسالة للإدارة..." required></textarea><button type="submit">إرسال الرسالة</button></form><p class="muted" id="leader-channel-status" aria-live="polite"></p>':'<div class="ccs-panel"><p class="muted">'+(isAdmin?'لا توجد قنوات حتى الآن. اختر حساباً بدور قائد اليوم ثم أنشئ القناة.':'لا توجد قناة معيّنة لك بتاريخ اليوم. تواصل مع الإدارة لتعيينك وفتح القناة.')+'</p></div>');
- if(isAdmin&&el('leader-promote'))el('leader-promote').onclick=async()=>{
-  const leader_id=el('leader-user-id').value;
-  const selected=profiles.find(p=>p.id===leader_id);
-  if(!selected){el('leader-admin-status').textContent='لا توجد حسابات مسجلة بعد. أضف القائد واعتمده من قسم الناشرين أولاً.';return}
-  if(selected.role==='admin'){el('leader-admin-status').textContent='لا يمكن تغيير حساب المسؤول الرئيسي إلى قائد اليوم.';return}
-  const {error}=await client.from('ccs_profiles').update({role:'daily_leader'}).eq('id',leader_id);
-  el('leader-admin-status').textContent=error?'تعذر تعيين القائد: '+error.message:'تم تعيين '+(selected.display_name||'العضو')+' قائداً لليوم. يمكنك الآن إنشاء القناة.';
-  if(!error)await renderLeaderChannel();
- };
- if(isAdmin&&el('leader-create-channel'))el('leader-create-channel').onclick=async()=>{
-  const leader_id=el('leader-user-id').value,service_date=el('leader-service-date').value,channel_title=el('leader-channel-title').value.trim()||'الإدارة وقائد اليوم';
-  const selected=profiles.find(p=>p.id===leader_id);
-  if(!selected||selected.role!=='daily_leader'){el('leader-admin-status').textContent='عيّن الحساب كقائد اليوم أولاً.';return}
-  if(!service_date){el('leader-admin-status').textContent='اختر تاريخ الخدمة.';return}
-  const {error}=await client.from('ccs_leader_channels').insert({leader_id,service_date,channel_title,created_by:user.id});
-  el('leader-admin-status').textContent=error?'تعذر إنشاء القناة: '+error.message:'تم إنشاء القناة بنجاح.';
-  if(!error)await renderLeaderChannel();
- };
- if(channels.length){
-  const select=el('leader-channel-select');
-  const open=async id=>{
-   if(leaderRealtime){await client.removeChannel(leaderRealtime);leaderRealtime=null}
-   await renderLeaderMessages(id);
-   leaderRealtime=client.channel('scoc-leader-'+id).on('postgres_changes',{event:'INSERT',schema:'public',table:'ccs_leader_messages',filter:'channel_id=eq.'+id},()=>renderLeaderMessages(id)).subscribe();
+ if(isAdmin){
+  content.innerHTML='<h3>إدارة القنوات الخاصة</h3><p class="muted">أنشئ قناة مستقلة تربط شخصين فقط: السكرتير وقائد اليوم. الإدارة تنشئ القناة وتديرها، لكنها ليست طرفاً في المحادثة ولا تقرأ رسائلها. لا توجد حالة فتح أو إغلاق تلقائية.</p>'+
+   '<div class="ccs-panel"><b>إنشاء قناة جديدة</b><div class="ccs-grid"><div><label>السكرتير</label><select id="leader-secretary-id">'+profileOptions+'</select></div><div><label>قائد اليوم</label><select id="leader-user-id">'+profileOptions+'</select></div><div><label>تاريخ الخدمة</label><input id="leader-service-date" type="date" value="'+new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Khartoum'})+'"></div><div><label>اسم القناة</label><input id="leader-channel-title" value="قناة السكرتير وقائد اليوم"></div></div><button id="leader-create-channel" type="button">＋ إضافة قناة</button><p class="muted" id="leader-admin-status" aria-live="polite"></p></div>'+
+   '<div class="ccs-panel"><b>القنوات التي أنشأتها</b>'+(channels.length?channels.map(c=>{const sec=profiles.find(p=>p.id===c.secretary_id),lead=profiles.find(p=>p.id===c.leader_id);return '<div class="ccs-item"><b>'+esc(c.channel_title)+'</b><p class="muted">السكرتير: '+esc(sec?.display_name||'عضو')+' · القائد: '+esc(lead?.display_name||'عضو')+' · '+esc(c.service_date)+'</p></div>'}).join(''):'<p class="muted">لم تُنشأ أي قناة بعد. القنوات لا تُنشأ تلقائياً.</p>')+'</div>';
+  if(el('leader-create-channel'))el('leader-create-channel').onclick=async()=>{
+   const secretary_id=el('leader-secretary-id').value,leader_id=el('leader-user-id').value,service_date=el('leader-service-date').value,channel_title=el('leader-channel-title').value.trim()||'قناة السكرتير وقائد اليوم';
+   const status=el('leader-admin-status');
+   if(!secretary_id||!leader_id){status.textContent='يجب أن يكون حساب السكرتير والقائد مسجلين أولاً.';return}
+   if(secretary_id===leader_id){status.textContent='اختر شخصين مختلفين؛ القناة مخصصة لعضوين فقط.';return}
+   if(!service_date){status.textContent='اختر تاريخ الخدمة.';return}
+   const {error}=await client.from('ccs_leader_channels').insert({secretary_id,leader_id,service_date,channel_title,created_by:user.id,is_active:true});
+   status.textContent=error?'تعذر إنشاء القناة: '+error.message:'تم إنشاء القناة وربط السكرتير بالقائد المحدد فقط.';
+   if(!error)await renderLeaderChannel();
   };
-  select.onchange=()=>open(select.value);
-  await open(select.value);
-  el('leader-message-form').onsubmit=async ev=>{
-   ev.preventDefault();const body=el('leader-message-body').value.trim();if(!body)return;
-   const {error}=await client.from('ccs_leader_messages').insert({channel_id:select.value,sender_id:user.id,body});
-   if(error){el('leader-channel-status').textContent='تعذر إرسال الرسالة: '+error.message;return}
-   el('leader-message-body').value='';el('leader-channel-status').textContent='تم إرسال الرسالة.';await renderLeaderMessages(select.value);
-  };
+  return;
  }
+ if(!channels.length){
+  content.innerHTML='<h3>قناتي الخاصة</h3><p class="muted">لا توجد قناة مرتبطة بحسابك حالياً. عندما يضيفك المدير مع قائد اليوم أو السكرتير ستظهر القناة هنا تلقائياً.</p>';
+  return;
+ }
+ content.innerHTML='<h3>قناتي الخاصة</h3><p class="muted">هذه المحادثة خاصة بين السكرتير وقائد اليوم المحددين فقط.</p><label>القناة</label><select id="leader-channel-select">'+channelOptions+'</select><div id="leader-message-list" class="ccs-panel" style="height:320px;overflow:auto"></div><form id="leader-message-form"><textarea id="leader-message-body" rows="3" maxlength="5000" placeholder="اكتب رسالة..." required></textarea><button type="submit">إرسال الرسالة</button></form><p class="muted" id="leader-channel-status" aria-live="polite"></p>';
+ const select=el('leader-channel-select');
+ const open=async id=>{
+  if(leaderRealtime){await client.removeChannel(leaderRealtime);leaderRealtime=null}
+  await renderLeaderMessages(id);
+  leaderRealtime=client.channel('scoc-private-channel-'+id).on('postgres_changes',{event:'INSERT',schema:'public',table:'ccs_leader_messages',filter:'channel_id=eq.'+id},()=>renderLeaderMessages(id)).subscribe();
+ };
+ select.onchange=()=>open(select.value);
+ await open(select.value);
+ el('leader-message-form').onsubmit=async ev=>{
+  ev.preventDefault();const body=el('leader-message-body').value.trim();if(!body)return;
+  const {error}=await client.from('ccs_leader_messages').insert({channel_id:select.value,sender_id:user.id,body});
+  if(error){el('leader-channel-status').textContent='تعذر إرسال الرسالة: '+error.message;return}
+  el('leader-message-body').value='';el('leader-channel-status').textContent='تم إرسال الرسالة.';await renderLeaderMessages(select.value);
+ };
 }
 
 async function load(t){
@@ -651,8 +649,8 @@ async function load(t){
  if(isAdmin){const q=await client.from('ccs_activities').select('id,title').eq('status','draft').order('created_at',{ascending:false}).limit(20);const an=await client.from('ccs_announcements').select('id,title').eq('status','draft').order('created_at',{ascending:false}).limit(20);const ac=await client.from('ccs_support_accounts').select('id,bank_name,account_number,is_active').order('created_at',{ascending:false});el('a-review').innerHTML='<b>مراجعة الأنشطة والإعلانات</b>'+(q.error?'<p>'+esc(q.error.message)+'</p>':(q.data||[]).map(x=>'<p>'+esc(x.title)+' <button data-approve="'+x.id+'">نشر النشاط</button></p>').join(''))+(an.error?'<p>'+esc(an.error.message)+'</p>':(an.data||[]).map(x=>'<p>'+esc(x.title)+' <button data-approve-ann="'+x.id+'">نشر الإعلان</button></p>').join(''))+'<hr><b>إدارة حسابات الدعم البنكي</b>'+(ac.error?'<p>'+esc(ac.error.message)+'</p>':(ac.data||[]).map(x=>'<p>'+esc(x.bank_name)+' · '+esc(x.account_number)+' · '+(x.is_active?'نشط':'موقوف')+' <button data-toggle-account="'+x.id+'" data-active="'+x.is_active+'">'+(x.is_active?'إيقاف':'تفعيل')+'</button></p>').join('')||'<p class="muted">لا توجد حسابات مضافة.</p>');el('a-review').querySelectorAll('[data-approve]').forEach(btn=>btn.onclick=async()=>{const {error}=await client.from('ccs_activities').update({status:'published'}).eq('id',btn.dataset.approve);msg(error?error.message:'تم نشر النشاط.');load('admin')});el('a-review').querySelectorAll('[data-approve-ann]').forEach(btn=>btn.onclick=async()=>{const {error}=await client.from('ccs_announcements').update({status:'published',published_at:new Date().toISOString()}).eq('id',btn.dataset.approveAnn);msg(error?error.message:'تم نشر الإعلان.');load('admin')});el('a-review').querySelectorAll('[data-toggle-account]').forEach(btn=>btn.onclick=async()=>{const {error}=await client.from('ccs_support_accounts').update({is_active:btn.dataset.active!=='true'}).eq('id',btn.dataset.toggleAccount);msg(error?error.message:'تم تحديث حالة الحساب.');load('admin')})}
  }
 if(t==='publishers'){if(!isAdmin){content.innerHTML='<p>هذه الصفحة للمسؤول فقط.</p>';return}
- content.innerHTML='<h3>اعتماد الناشرين وقائد اليوم</h3><p class="muted">أضف رقم الهاتف الدولي. يمكن منح صلاحيات نشر محددة، أو اعتماد قائد اليوم للدخول إلى القناة الخاصة دون صلاحيات نشر.</p><div class="ccs-grid"><input id="p-name" placeholder="الاسم"><input id="p-phone" placeholder="رقم الهاتف مثال +2499XXXXXXXX"></div><div class="ccs-grid">'+[['activities','الأنشطة'],['announcements','الإعلانات'],['bulletins','النشرة الأسبوعية'],['hymns','الترانيم'],['guides','الأدلة'],['knowledge','المعرفة'],['memory','حفظ الآيات'],['sermons','العظات'],['library','المكتبة']].map(([v,l])=>'<label style="display:flex;align-items:center;gap:8px;color:#fff"><input type="checkbox" class="p-perm" value="'+v+'" style="width:auto;min-height:auto">'+l+'</label>').join('')+'</div><label style="display:flex;align-items:center;gap:8px;color:#fff"><input type="checkbox" id="p-leader-only" style="width:auto;min-height:auto"> قائد اليوم فقط (دخول SMS دون صلاحيات نشر)</label><button id="p-add">حفظ الاعتماد</button><div id="p-list"></div>';
- const refresh=async()=>{const {data,error}=await client.from('ccs_publisher_access').select('*').order('created_at',{ascending:false});el('p-list').innerHTML=error?'<p>'+esc(error.message)+'</p>':(data||[]).map(x=>'<div class="ccs-item"><b>'+esc(x.display_name)+'</b> · '+esc(x.phone_e164)+'<p>'+esc((x.permissions||[]).length?(x.permissions||[]).join('، '):'قائد اليوم فقط')+' · '+(x.is_active?'نشط':'موقوف')+'</p><button class="p-toggle" data-phone="'+esc(x.phone_e164)+'" data-active="'+x.is_active+'">'+(x.is_active?'تعطيل الحساب':'إعادة التفعيل')+'</button></div>').join('');el('p-list').querySelectorAll('.p-toggle').forEach(b=>b.onclick=async()=>{const {error}=await client.from('ccs_publisher_access').update({is_active:b.dataset.active!=='true'}).eq('phone_e164',b.dataset.phone);msg(error?error.message:'تم تحديث حالة الناشر.');refresh()})};
+ content.innerHTML='<h3>اعتماد الناشرين وقائد اليوم</h3><p class="muted">أضف رقم الهاتف الدولي. يمكن منح صلاحيات نشر محددة، أو اعتماد قائد اليوم للدخول إلى القناة الخاصة دون صلاحيات نشر.</p><div class="ccs-grid"><input id="p-name" placeholder="الاسم"><input id="p-phone" placeholder="رقم الهاتف مثال +2499XXXXXXXX"></div><div class="ccs-grid">'+[['activities','الأنشطة'],['announcements','الإعلانات'],['bulletins','النشرة الأسبوعية'],['hymns','الترانيم'],['guides','الأدلة'],['knowledge','المعرفة'],['memory','حفظ الآيات'],['sermons','العظات'],['library','المكتبة']].map(([v,l])=>'<label style="display:flex;align-items:center;gap:8px;color:#fff"><input type="checkbox" class="p-perm" value="'+v+'" style="width:auto;min-height:auto">'+l+'</label>').join('')+'</div><label style="display:flex;align-items:center;gap:8px;color:#fff"><input type="checkbox" id="p-leader-only" style="width:auto;min-height:auto"> عضو قناة خاصة فقط (دخول SMS دون صلاحيات نشر)</label><button id="p-add">حفظ الاعتماد</button><div id="p-list"></div>';
+ const refresh=async()=>{const {data,error}=await client.from('ccs_publisher_access').select('*').order('created_at',{ascending:false});el('p-list').innerHTML=error?'<p>'+esc(error.message)+'</p>':(data||[]).map(x=>'<div class="ccs-item"><b>'+esc(x.display_name)+'</b> · '+esc(x.phone_e164)+'<p>'+esc((x.permissions||[]).length?(x.permissions||[]).join('، '):'عضو قناة خاصة فقط')+' · '+(x.is_active?'نشط':'موقوف')+'</p><button class="p-toggle" data-phone="'+esc(x.phone_e164)+'" data-active="'+x.is_active+'">'+(x.is_active?'تعطيل الحساب':'إعادة التفعيل')+'</button></div>').join('');el('p-list').querySelectorAll('.p-toggle').forEach(b=>b.onclick=async()=>{const {error}=await client.from('ccs_publisher_access').update({is_active:b.dataset.active!=='true'}).eq('phone_e164',b.dataset.phone);msg(error?error.message:'تم تحديث حالة الناشر.');refresh()})};
  el('p-add').onclick=async()=>{const display_name=el('p-name').value.trim(),phone_e164=normalizePhone(el('p-phone').value),permissions=[...content.querySelectorAll('.p-perm:checked')].map(x=>x.value),leaderOnly=el('p-leader-only').checked;if(!display_name||!/^\+[1-9][0-9]{7,14}$/.test(phone_e164)||(!permissions.length&&!leaderOnly)){msg('أكمل الاسم والرقم الدولي واختر صلاحية نشر أو فعّل خيار قائد اليوم فقط.');return}const {error}=await client.from('ccs_publisher_access').upsert({display_name,phone_e164,permissions,is_active:true,created_by:user.id});msg(error?'تعذر الحفظ: '+error.message:'تم اعتماد الناشر.');if(!error)refresh()};
  await refresh();
 }
