@@ -26,7 +26,7 @@ using (exists(select 1 from public.ccs_profiles p where p.id=(select auth.uid())
 with check (exists(select 1 from public.ccs_profiles p where p.id=(select auth.uid()) and p.role='admin'));
 
 create schema if not exists private;
-grant usage on schema private to anon, authenticated;
+grant usage on schema private to authenticated;
 
 -- Keep the legacy pre-OTP RPC name for compatibility. It validates phone syntax only;
 -- it does not reveal whether a number belongs to a church member or publisher.
@@ -51,7 +51,6 @@ declare
   v_phone text;
   v_name text;
   v_registry_id uuid;
-declare
   v_attempts integer;
   v_window timestamptz;
   v_locked timestamptz;
