@@ -2,11 +2,11 @@
   "name": "scoc-bahri-android",
   "version": "1.0.0",
   "private": true,
-  "description": "Android wrapper for SCOC Bahri church platform",
+  "description": "SCOC Bahri Android application shell",
   "scripts": {
     "android": "cap open android",
     "sync": "cap sync android",
-    "build": "echo 'Static web assets are served from the SCOC Bahri web deployment; see ANDROID_BUILD_GUIDE_AR.md'"
+    "build": "cap sync android"
   },
   "dependencies": {
     "@capacitor/android": "^7.4.3",
