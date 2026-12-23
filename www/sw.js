@@ -1,4 +1,4 @@
-const CACHE='scoc-bahri-v20';
+const CACHE='scoc-bahri-v21';
 const CORE=['./','./index.html','./mini.html','./manifest.webmanifest','./mini.webmanifest','./app-icon.svg','./hero-banner.svg','./qr-card.svg','./offline.js','./bible-offline.js'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('scoc-bahri-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
