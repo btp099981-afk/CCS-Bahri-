@@ -126,7 +126,7 @@
     const players=root.querySelectorAll('article.ccs-item audio[src]');
     for(const audio of players){
       const url=audio.getAttribute('src');
-      if(!url || audio.dataset.scocOfflineReady)return;
+      if(!url || audio.dataset.scocOfflineReady)continue;
       audio.dataset.scocOfflineReady='1';
       const card=audio.closest('article.ccs-item')||audio.parentElement;
       const title=card?.querySelector('b')?.textContent?.trim()||'ترنيمة SCOC Bahri';
