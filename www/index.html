@@ -346,6 +346,7 @@ async function refreshEventsFromCloud(){
   .eq("status","published").order("starts_at",{ascending:true}).limit(30);
  if(error){console.warn("SCOC events load:",error.message);events=[];return}
  events=(data||[]).map(e=>({id:e.id,title:e.title,desc:e.description||"",starts_at:e.starts_at,venue:e.venue||"",audience:e.audience||"all"}));
+ if(typeof updateAdminCounts==="function")updateAdminCounts();
 }
 function fmtDate(d){if(!d)return "موعد يحدد لاحقاً";try{return new Date(d).toLocaleDateString("ar",{day:"numeric",month:"short",year:"numeric"})}catch(e){return d}}
 async function renderEvents(){
