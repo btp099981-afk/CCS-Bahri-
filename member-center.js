@@ -112,7 +112,7 @@
   }
 
   function parseCsv(text) {
-    const firstLine=String(text).split(/\\r?\\n/,1)[0]||'';
+    const firstLine=String(text).split(/\r?\n/,1)[0]||'';
     const delimiter=(firstLine.split(';').length>firstLine.split(',').length)?';':',';
     const rows=[]; let row=[],cell='',quoted=false;
     for(let i=0;i<text.length;i++){
@@ -120,8 +120,8 @@
       if(quoted){if(ch==='"'&&text[i+1]==='"'){cell+='"';i++;}else if(ch==='"')quoted=false;else cell+=ch;}
       else if(ch==='"')quoted=true;
       else if(ch===delimiter){row.push(cell.trim());cell='';}
-      else if(ch==='\\n'){row.push(cell.trim());rows.push(row);row=[];cell='';}
-      else if(ch!=='\\r')cell+=ch;
+      else if(ch==='\n'){row.push(cell.trim());rows.push(row);row=[];cell='';}
+      else if(ch!=='\r')cell+=ch;
     }
     if(cell.length||row.length){row.push(cell.trim());rows.push(row);}
     return rows.filter(r=>r.some(v=>v!==''));
@@ -191,12 +191,12 @@
       const {data,error}=await db.from('ccs_member_registry').select('full_name,phone_e164,membership_number,is_active,user_id').order('full_name');
       if(error){$('scoc-member-import-status').textContent='تعذر التصدير: '+error.message;return;}
       const rows=[['full_name','phone_e164','membership_number','is_active','account_linked'],...(data||[]).map(x=>[x.full_name,x.phone_e164,x.membership_number,x.is_active?'true':'false',x.user_id?'true':'false'])];
-      const csv=rows.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\\r\\n');
-      const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download='scoc-member-registry-export.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+      const csv=rows.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');
+      const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download='scoc-member-registry-export.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
     };
     $('scoc-member-template').onclick=()=>{
-      const csv='full_name,phone_e164,membership_number\\nمحمد أحمد علي حسن,+249900000000,SC-0001\\n';
-      const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download='scoc-member-registry-template.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+      const csv='full_name,phone_e164,membership_number\nمحمد أحمد علي حسن,+249900000000,SC-0001\n';
+      const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download='scoc-member-registry-template.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
     };
     $('scoc-member-csv').onchange=async e=>{
       const file=e.target.files?.[0]; if(!file)return;
@@ -204,15 +204,15 @@
       try{
         const matrix=parseCsv(await file.text());
         if(matrix.length<2)throw new Error('الملف لا يحتوي على سجلات.');
-        const header=matrix.shift().map(x=>x.toLowerCase().replace(/[\\s_-]/g,''));
+        const header=matrix.shift().map(x=>x.toLowerCase().replace(/[\s_-]/g,''));
         const find=aliases=>header.findIndex(h=>aliases.includes(h));
         const ni=find(['fullname','name','الاسم','الاسم الرباعي','الاسم الرباعي'.replace(/ /g,'')]);
         const pi=find(['phonee164','phone','mobile','الهاتف','رقمالهاتف','رقم الهاتف'.replace(/ /g,'')]);
         const mi=find(['membershipnumber','membernumber','membershipid','رقمالعضوية','رقم العضوية'.replace(/ /g,'')]);
         if(ni<0||pi<0||mi<0)throw new Error('عناوين الأعمدة المطلوبة: full_name, phone_e164, membership_number.');
         const records=matrix.map((r,i)=>{
-          const full_name=(r[ni]||'').trim(),phone_e164=(r[pi]||'').replace(/[\\s()\\-]/g,'').replace(/^00/,'+'),membership_number=(r[mi]||'').trim();
-          if(full_name.split(/\\s+/).filter(Boolean).length<4||!/^\\+[1-9][0-9]{7,14}$/.test(phone_e164)||membership_number.length<2)throw new Error('بيانات غير صالحة في الصف '+(i+2)+'. تحقق من الاسم والهاتف الدولي ورقم العضوية.');
+          const full_name=(r[ni]||'').trim(),phone_e164=(r[pi]||'').replace(/[\s()\-]/g,'').replace(/^00/,'+'),membership_number=(r[mi]||'').trim();
+          if(full_name.split(/\s+/).filter(Boolean).length<4||!/^\+[1-9][0-9]{7,14}$/.test(phone_e164)||membership_number.length<2)throw new Error('بيانات غير صالحة في الصف '+(i+2)+'. تحقق من الاسم والهاتف الدولي ورقم العضوية.');
           return {full_name,phone_e164,membership_number,is_active:true};
         });
         if(new Set(records.map(x=>x.membership_number)).size!==records.length)throw new Error('يوجد رقم عضوية مكرر داخل الملف.');
