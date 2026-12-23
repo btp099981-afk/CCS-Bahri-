@@ -17,6 +17,8 @@ jobs:
       - name: Check JavaScript syntax in app and offline modules
         run: |
           node --check offline.js
+          node --check bible-offline.js
+          node --check www/bible-offline.js
           node --check sw.js
           node --check www/offline.js
           node --check www/sw.js
@@ -36,6 +38,8 @@ jobs:
         run: |
           cmp -s index.html www/index.html
           cmp -s offline.js www/offline.js
+          cmp -s bible-offline.js www/bible-offline.js
           cmp -s sw.js www/sw.js
           grep -q 'src="./offline.js"' index.html
+          grep -q 'src="./bible-offline.js"' index.html
           grep -q "'./offline.js'" sw.js
