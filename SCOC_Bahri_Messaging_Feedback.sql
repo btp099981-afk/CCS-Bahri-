@@ -85,7 +85,8 @@ with check (
 );
 
 grant select on public.ccs_broadcasts to authenticated;
-grant select, update on public.ccs_notifications to authenticated;
+grant select on public.ccs_notifications to authenticated;
+grant update (read_at) on public.ccs_notifications to authenticated;
 grant select, insert, update on public.ccs_app_feedback to anon, authenticated;
 revoke insert, update, delete on public.ccs_broadcasts from anon, authenticated;
 revoke insert, delete on public.ccs_notifications from anon, authenticated;
