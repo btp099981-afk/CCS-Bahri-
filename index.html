@@ -533,8 +533,8 @@ async function session(){
  const {data}=await client.auth.getSession();user=data.session?.user||null;
  el('ccs-user').textContent=user?'دخول معتمد: '+(user.phone||user.email||'عضو'):'أنت تتصفح كزائر';
  el('ccs-logout').style.display=user?'inline-block':'none';
- const p=user?await client.from('ccs_profiles').select('role').eq('id',user.id).maybeSingle():{data:null};
- isAdmin=p.data?.role==='admin';isDailyLeader=p.data?.role==='daily_leader';
+ const p=user?await client.from('ccs_profiles').select('role,is_active').eq('id',user.id).maybeSingle():{data:null};
+ if(user&&p.data?.is_active===false){await client.auth.signOut();user=null;msg('تم إيقاف هذا الحساب من الإدارة. تواصل مع مسؤول المنصة.')}isAdmin=p.data?.role==='admin'&&p.data?.is_active!==false;isDailyLeader=p.data?.role==='daily_leader'&&p.data?.is_active!==false;
  el('ccs-dashboard-tab').style.display=isAdmin?'inline-block':'none';el('ccs-members-tab').style.display=isAdmin?'inline-block':'none';
  ['ccs-content-manager-tab','ccs-bible-admin-tab','ccs-settings-tab','ccs-audit-tab'].forEach(id=>el(id).style.display=isAdmin?'inline-block':'none');
  const channelAccess=user?await client.from('ccs_leader_channels').select('id').eq('is_active',true).limit(1):{data:[]};
@@ -656,10 +656,10 @@ async function load(t){
  }
  if(t==='members'){
   if(!isAdmin){content.innerHTML='<p>هذه الصفحة للمسؤول فقط.</p>';return}
-  const {data,error}=await client.from('ccs_profiles').select('id,display_name,role,created_at').order('created_at',{ascending:false}).limit(300);
+  const {data,error}=await client.from('ccs_profiles').select('id,display_name,role,is_active,created_at').order('created_at',{ascending:false}).limit(300);
   if(error){content.innerHTML='<p>تعذر تحميل الأعضاء: '+esc(error.message)+'</p>';return}
-  content.innerHTML='<h3>إدارة الأعضاء والأدوار</h3><p class="muted">إدارة الأدوار للحسابات المسجلة مسبقاً. لا تنشئ هذه الصفحة حسابات دخول جديدة ولا تغيّر بيانات المصادقة.</p>'+(data||[]).map(p=>'<div class="ccs-item"><b>'+esc(p.display_name||'عضو بلا اسم')+'</b><p class="muted">'+esc(p.id)+' · '+esc(p.role)+' · '+esc(new Date(p.created_at).toLocaleDateString())+'</p><div class="ccs-grid"><select data-member-role="'+p.id+'"><option value="member" '+(p.role==='member'?'selected':'')+'>عضو</option><option value="daily_leader" '+(p.role==='daily_leader'?'selected':'')+'>قائد اليوم</option><option value="admin" '+(p.role==='admin'?'selected':'')+'>مسؤول</option></select><button type="button" data-save-member="'+p.id+'">حفظ الدور</button></div></div>').join('')||'<p>لا توجد حسابات مسجلة.</p>';
-  content.querySelectorAll('[data-save-member]').forEach(b=>b.onclick=async()=>{const id=b.dataset.saveMember,role=content.querySelector('[data-member-role="'+id+'"]').value;if(id===user.id&&role!=='admin'){msg('لا يمكنك إزالة صلاحية الإدارة من حسابك الحالي.');return}const {error}=await client.from('ccs_profiles').update({role}).eq('id',id);msg(error?'تعذر تحديث الدور: '+error.message:'تم تحديث دور العضو.');if(!error)load('members')});return;
+  content.innerHTML='<h3>إدارة الأعضاء والأدوار</h3><p class="muted">إدارة الأدوار للحسابات المسجلة مسبقاً. لا تنشئ هذه الصفحة حسابات دخول جديدة ولا تغيّر بيانات المصادقة.</p>'+(data||[]).map(p=>'<div class="ccs-item"><b>'+esc(p.display_name||'عضو بلا اسم')+'</b><p class="muted">'+esc(p.id)+' · '+esc(p.role)+' · '+esc(new Date(p.created_at).toLocaleDateString())+'</p><div class="ccs-grid"><select data-member-role="'+p.id+'"><option value="member" '+(p.role==='member'?'selected':'')+'>عضو</option><option value="daily_leader" '+(p.role==='daily_leader'?'selected':'')+'>قائد اليوم</option><option value="admin" '+(p.role==='admin'?'selected':'')+'>مسؤول</option></select><label><input type="checkbox" data-member-active="'+p.id+'" '+(p.is_active?'checked':'')+'> الحساب نشط</label><button type="button" data-save-member="'+p.id+'">حفظ الصلاحيات</button></div></div>').join('')||'<p>لا توجد حسابات مسجلة.</p>';
+  content.querySelectorAll('[data-save-member]').forEach(b=>b.onclick=async()=>{const id=b.dataset.saveMember,role=content.querySelector('[data-member-role="'+id+'"]').value,is_active=content.querySelector('[data-member-active="'+id+'"]').checked;if(id===user.id&&(role!=='admin'||!is_active)){msg('لا يمكنك إزالة صلاحية الإدارة أو إيقاف حسابك الحالي.');return}const {error}=await client.from('ccs_profiles').update({role,is_active}).eq('id',id);msg(error?'تعذر تحديث الدور: '+error.message:'تم تحديث دور العضو.');if(!error)load('members')});return;
  }
  if(t==='content-manager'){
   if(!isAdmin){content.innerHTML='<p>هذه الصفحة للمسؤول فقط.</p>';return}
