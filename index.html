@@ -586,7 +586,7 @@ async function renderLeaderChannel(){
   if(error){content.innerHTML='<p>تعذر تحميل القنوات: '+esc(error.message)+'</p>';return}
   channels=data||[];
  }else{
-  const {data,error}=await client.from('ccs_leader_channels').select('id,secretary_id,leader_id,service_date,channel_title,access_code_hash,is_active').eq('is_active',true).order('created_at',{ascending:false});
+  const {data,error}=await client.from('ccs_leader_channels').select('id,secretary_id,leader_id,service_date,channel_title,is_active').eq('is_active',true).order('created_at',{ascending:false});
   if(error){content.innerHTML='<p>تعذر تحميل قنواتك: '+esc(error.message)+'</p>';return}
   channels=data||[];
  }
@@ -604,8 +604,8 @@ async function renderLeaderChannel(){
    if(!service_date){status.textContent='اختر تاريخ الخدمة.';return}
    const accessCode=makeChannelCode(),access_code_hash=await hashChannelCode(accessCode);
    const {error}=await client.from('ccs_leader_channels').insert({secretary_id,leader_id,service_date,channel_title,created_by:user.id,is_active:true,access_code_hash});
-   status.textContent=error?'تعذر إنشاء القناة: '+error.message:'تم إنشاء القناة. رمز الدخول الخاص بها (اعرضه للطرفين فقط): '+accessCode+' — احتفظ به الآن؛ لن يظهر كاملاً مرة أخرى.';
-   if(!error)await renderLeaderChannel();
+   status.textContent=error?'تعذر إنشاء القناة: '+error.message:'تم إنشاء القناة.';
+   if(!error){await renderLeaderChannel();const notice=document.createElement('div');notice.className='ccs-panel';notice.textContent='رمز القناة الجديدة (شاركه مع السكرتير وقائد اليوم فقط): '+accessCode+' — انسخه الآن، ولن يظهر كاملاً مرة أخرى.';content.insertBefore(notice,content.firstChild)}
   };
   content.querySelectorAll('[data-rotate-channel]').forEach(b=>b.onclick=async()=>{const code=makeChannelCode(),hash=await hashChannelCode(code),id=b.dataset.rotateChannel;const {error}=await client.from('ccs_leader_channels').update({access_code_hash:hash}).eq('id',id);const out=content.querySelector('[data-code-output="'+id+'"]');if(out)out.textContent=error?'تعذر تغيير الرمز: '+error.message:'الرمز الجديد: '+code+' — انسخه وشاركه مع السكرتير والقائد فقط.'});
   content.querySelectorAll('[data-toggle-channel]').forEach(b=>b.onclick=async()=>{const active=b.dataset.active==='true';const {error}=await client.from('ccs_leader_channels').update({is_active:!active}).eq('id',b.dataset.toggleChannel);if(error)msg(error.message);else await renderLeaderChannel()});
@@ -623,7 +623,7 @@ async function renderLeaderChannel(){
   leaderRealtime=client.channel('scoc-private-channel-'+id).on('postgres_changes',{event:'INSERT',schema:'public',table:'ccs_leader_messages',filter:'channel_id=eq.'+id},()=>renderLeaderMessages(id)).subscribe();
  };
  let unlockedChannel=null;
- el('leader-unlock-channel').onclick=async()=>{const chosen=channels.find(x=>x.id===select.value),entered=el('leader-channel-code').value.trim().toUpperCase(),status=el('leader-code-status');if(!chosen||!entered){status.textContent='اختر القناة وأدخل رمز الدخول.';return}if(!chosen.access_code_hash){status.textContent='لم تُعيّن الإدارة رمزاً لهذه القناة بعد. اطلب من الإدارة إصدار رمز.';return}const digest=await hashChannelCode(entered);if(digest!==chosen.access_code_hash){status.textContent='الرمز غير صحيح. تحقق من الرمز الذي استلمته.';el('leader-chat-area').style.display='none';return}unlockedChannel=chosen.id;status.textContent='تم التحقق من الرمز.';el('leader-chat-area').style.display='block';await open(chosen.id)};
+ el('leader-unlock-channel').onclick=async()=>{const chosen=channels.find(x=>x.id===select.value),entered=el('leader-channel-code').value.trim().toUpperCase(),status=el('leader-code-status');if(!chosen||!entered){status.textContent='اختر القناة وأدخل رمز الدخول.';return}if(!chosen.access_code_hash){status.textContent='لم تُعيّن الإدارة رمزاً لهذه القناة بعد. اطلب من الإدارة إصدار رمز.';return}const result=await client.rpc('ccs_unlock_leader_channel',{p_channel_id:chosen.id,p_code:entered});if(result.error||result.data!==true){status.textContent=result.error?'تعذر التحقق من الرمز: '+result.error.message:'الرمز غير صحيح أو انتهت صلاحيته.';el('leader-chat-area').style.display='none';return}unlockedChannel=chosen.id;status.textContent='تم التحقق من الرمز. صلاحية الدخول لمدة 12 ساعة.';el('leader-chat-area').style.display='block';await open(chosen.id)};
  select.onchange=()=>{unlockedChannel=null;el('leader-chat-area').style.display='none';el('leader-code-status').textContent='أدخل رمز هذه القناة لفتحها.'};
  el('leader-message-form').onsubmit=async ev=>{
   ev.preventDefault();const body=el('leader-message-body').value.trim();if(!body||!unlockedChannel)return;
