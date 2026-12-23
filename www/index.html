@@ -913,6 +913,25 @@ session().then(()=>load(allowedTabs.includes(requestedTab)?requestedTab:'activit
     }catch(e){console.error("SCOC section render:",e);}
   }
   window.showPage=activatePage;
+  document.addEventListener("scoc:widget-open",function(event){
+    var destination=event.detail&&event.detail.destination;
+    if(destination==="offline"){
+      var launcher=document.getElementById("scocOfflineLauncher");
+      if(launcher)launcher.click();
+      return;
+    }
+    if(destination==="hymns"||destination==="knowledge"){
+      var opener=document.getElementById("ccs-open");
+      if(opener)opener.click();
+      window.setTimeout(function(){
+        var tab=document.querySelector('#ccs-cloud [data-tab="'+destination+'"]');
+        if(tab)tab.click();
+      },250);
+      return;
+    }
+    if(["home","bible","prayer","events"].indexOf(destination)>=0)activatePage(destination);
+  });
+
   document.addEventListener("click",function(event){
     var button=event.target.closest("[data-page]");
     if(button){event.preventDefault();activatePage(button.getAttribute("data-page"));}
