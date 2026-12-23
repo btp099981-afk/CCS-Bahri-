@@ -50,35 +50,37 @@ create table if not exists public.ccs_leader_messages (
 create index if not exists ccs_leader_messages_channel_created_idx
   on public.ccs_leader_messages (channel_id, created_at);
 
-create or replace function public.scoc_is_channel_admin()
+create schema if not exists private;
+
+create or replace function private.scoc_is_channel_admin()
 returns boolean
-language sql stable security invoker
-set search_path = public
+language sql stable security definer
+set search_path = ''
 as $$
   select exists (
     select 1 from public.ccs_profiles
-    where id = auth.uid() and role = 'admin'
+    where id = (select auth.uid()) and role = 'admin'
   );
 $$;
 
-create or replace function public.scoc_is_assigned_daily_leader(p_channel_id uuid)
+create or replace function private.scoc_is_assigned_daily_leader(p_channel_id uuid)
 returns boolean
-language sql stable security invoker
-set search_path = public
-as $
+language sql stable security definer
+set search_path = ''
+as $$
   select exists (
     select 1 from public.ccs_leader_channels
     where id = p_channel_id
-      and leader_id = auth.uid()
+      and leader_id = (select auth.uid())
       and is_active = true
   );
-$;
+$$;
 
--- Authorization helpers use invoker rights and are callable only by authenticated users.
-revoke all on function public.scoc_is_channel_admin() from public;
-revoke all on function public.scoc_is_assigned_daily_leader(uuid) from public;
-grant execute on function public.scoc_is_channel_admin() to authenticated;
-grant execute on function public.scoc_is_assigned_daily_leader(uuid) to authenticated;
+revoke all on function private.scoc_is_channel_admin() from public;
+revoke all on function private.scoc_is_assigned_daily_leader(uuid) from public;
+grant usage on schema private to authenticated;
+grant execute on function private.scoc_is_channel_admin() to authenticated;
+grant execute on function private.scoc_is_assigned_daily_leader(uuid) to authenticated;
 
 alter table public.ccs_leader_channels enable row level security;
 alter table public.ccs_leader_messages enable row level security;
@@ -89,9 +91,9 @@ grant select, insert, update on public.ccs_leader_messages to authenticated;
 drop policy if exists "scoc admin manages leader channels" on public.ccs_leader_channels;
 create policy "scoc admin manages leader channels"
 on public.ccs_leader_channels for all to authenticated
-using (public.scoc_is_channel_admin())
+using (private.scoc_is_channel_admin())
 with check (
-  public.scoc_is_channel_admin()
+  private.scoc_is_channel_admin()
   and exists (
     select 1 from public.ccs_profiles p
     where p.id = leader_id and p.role = 'daily_leader'
@@ -107,8 +109,8 @@ drop policy if exists "scoc participants read messages" on public.ccs_leader_mes
 create policy "scoc participants read messages"
 on public.ccs_leader_messages for select to authenticated
 using (
-  public.scoc_is_channel_admin()
-  or public.scoc_is_assigned_daily_leader(channel_id)
+  private.scoc_is_channel_admin()
+  or private.scoc_is_assigned_daily_leader(channel_id)
 );
 
 drop policy if exists "scoc participants send messages" on public.ccs_leader_messages;
@@ -117,8 +119,8 @@ on public.ccs_leader_messages for insert to authenticated
 with check (
   sender_id = auth.uid()
   and (
-    public.scoc_is_channel_admin()
-    or public.scoc_is_assigned_daily_leader(channel_id)
+    private.scoc_is_channel_admin()
+    or private.scoc_is_assigned_daily_leader(channel_id)
   )
 );
 
@@ -126,17 +128,17 @@ drop policy if exists "scoc recipients mark messages read" on public.ccs_leader_
 create policy "scoc recipients mark messages read"
 on public.ccs_leader_messages for update to authenticated
 using (
-  public.scoc_is_channel_admin()
+  private.scoc_is_channel_admin()
   or (
-    public.scoc_is_assigned_daily_leader(channel_id)
+    private.scoc_is_assigned_daily_leader(channel_id)
     and sender_id <> auth.uid()
     and read_at is null
   )
 )
 with check (
-  public.scoc_is_channel_admin()
+  private.scoc_is_channel_admin()
   or (
-    public.scoc_is_assigned_daily_leader(channel_id)
+    private.scoc_is_assigned_daily_leader(channel_id)
     and sender_id <> auth.uid()
     and read_by = auth.uid()
     and read_at is not null
