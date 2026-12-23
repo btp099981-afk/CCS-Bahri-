@@ -338,8 +338,8 @@ async function renderSermons(){
  const list=sermons.filter(s=>(s.title+" "+s.desc).toLowerCase().includes(q)&&(!cat||s.category===cat));
  box.innerHTML=list.map(s=>{
   const url=s.url?safeUrl(s.url):"";
-  const audio=url&&/\\.(mp3|m4a|ogg|oga|wav|aac|opus)(?:[?#].*)?$/i.test(url);
-  const video=url&&/\\.(mp4|webm|mov)(?:[?#].*)?$/i.test(url);
+  const audio=url&&/\.(mp3|m4a|ogg|oga|wav|aac|opus)(?:[?#].*)?$/i.test(url);
+  const video=url&&/\.(mp4|webm|mov)(?:[?#].*)?$/i.test(url);
   const media=audio?`<audio controls preload="none" style="width:100%;margin-top:14px" src="${url}"></audio>`:video?`<video controls preload="none" style="width:100%;margin-top:14px" src="${url}"></video>`:url?`<a class="btn soft" style="margin-top:14px" href="${url}" target="_blank" rel="noopener">فتح المادة ↗</a>`:"";
   return `<article class="card"><div class="card-icon">📖</div><span class="pill">${esc(s.category)}</span><h3 style="margin-top:12px">${esc(s.title)}</h3><p>${esc(s.desc)}</p><div class="meta"><span>${esc(fmtDate(s.date))}</span></div>${media}</article>`;
  }).join("")||'<div class="empty">لا توجد عظات منشورة حالياً.</div>';
