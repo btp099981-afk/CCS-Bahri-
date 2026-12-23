@@ -171,6 +171,24 @@ $$;
 revoke all on function public.ccs_send_broadcast(text,text,text) from public, anon;
 grant execute on function public.ccs_send_broadcast(text,text,text) to authenticated;
 
+create or replace function private.ccs_feedback_set_display_name()
+returns trigger language plpgsql security definer set search_path = ''
+as $
+begin
+  new.display_name := coalesce(
+    (select nullif(trim(p.display_name),'') from public.ccs_profiles p where p.id=(select auth.uid())),
+    'عضو'
+  );
+  return new;
+end;
+$;
+revoke all on function private.ccs_feedback_set_display_name() from public, anon, authenticated;
+
+drop trigger if exists ccs_app_feedback_set_display_name on public.ccs_app_feedback;
+create trigger ccs_app_feedback_set_display_name
+before insert or update on public.ccs_app_feedback
+for each row execute function private.ccs_feedback_set_display_name();
+
 create or replace function public.ccs_feedback_touch_updated_at()
 returns trigger language plpgsql set search_path = ''
 as $$
