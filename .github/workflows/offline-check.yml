@@ -1,0 +1,24 @@
+name: Offline foundation checks
+on:
+  pull_request:
+    branches:
+      - feature/scoc-bahri-daily-leader-channel
+  push:
+    branches:
+      - feature/scoc-bahri-offline-android
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check offline JavaScript syntax
+        run: |
+          node --check offline.js
+          node --check sw.js
+      - name: Verify offline assets are wired
+        run: |
+          grep -q 'src="./offline.js"' index.html
+          grep -q "'./offline.js'" sw.js
