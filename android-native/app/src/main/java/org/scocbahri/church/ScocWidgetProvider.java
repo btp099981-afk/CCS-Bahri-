@@ -27,6 +27,7 @@ public class ScocWidgetProvider extends AppWidgetProvider {
         Intent launch = context.getPackageManager().getLaunchIntentForPackage(context.getPackageName());
         if (launch != null) {
             launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            launch.putExtra("scoc_widget_destination", destinationForType(type));
             PendingIntent pending = PendingIntent.getActivity(context, id, launch,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
             views.setOnClickPendingIntent(R.id.scoc_widget_root, pending);
@@ -35,6 +36,18 @@ public class ScocWidgetProvider extends AppWidgetProvider {
     }
 
     protected String getType() { return "verse"; }
+
+    private String destinationForType(String type) {
+        switch (type) {
+            case "prayer": return "prayer";
+            case "hymns": return "hymns";
+            case "gospel": return "knowledge";
+            case "church": return "events";
+            case "journey": return "offline";
+            case "shortcuts": return "home";
+            default: return "bible";
+        }
+    }
 
     public static void updateAll(Context context) {
         Class<?>[] providers = {
