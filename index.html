@@ -1043,12 +1043,25 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       const verse = verseNode && verseNode.textContent.trim()
         ? (verseNode.textContent.trim() + (refNode && refNode.textContent.trim() ? " — " + refNode.textContent.trim() : ""))
         : "افتح SCOC Bahri لقراءة كلمة اليوم";
+      let churchNotice = "مواعيد الكنيسة للأعضاء المعتمدين — افتح التطبيق";
+      try {
+        if (typeof supabaseClient !== "undefined" && supabaseClient) {
+          const {data} = await supabaseClient.from("ccs_activities")
+            .select("title,starts_at,venue").eq("status","published")
+            .gte("starts_at",new Date().toISOString())
+            .order("starts_at",{ascending:true}).limit(1);
+          if (data && data[0]) {
+            const event=data[0], date=event.starts_at?new Date(event.starts_at).toLocaleString():"";
+            churchNotice=[event.title,date,event.venue].filter(Boolean).join(" • ").slice(0,220);
+          }
+        }
+      } catch (_) {}
       await native.updateWidgets({
         verse: verse.slice(0, 240),
         prayer: "تذكيرك بالصلاة — افتح التطبيق",
         hymns: "افتح التطبيق لاختيار ترنيمة محفوظة وتشغيلها",
         gospel: "كلمة رجاء وتشجيع متاحة لك اليوم",
-        church: "تحديثات ومواعيد الكنيسة للأعضاء المعتمدين — افتح التطبيق",
+        church: churchNotice,
         journey: "تابع قراءتك وتأملك وصلواتك اليومية",
         shortcuts: "الكتاب المقدس • الصلاة • الترانيم • رسالة الرجاء"
       });
