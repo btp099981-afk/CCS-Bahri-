@@ -922,6 +922,8 @@ session().then(()=>load(allowedTabs.includes(requestedTab)?requestedTab:'activit
     if(typeof window.scrollTo==="function") window.scrollTo(0,0);
     try{
       if(name==="bible" && typeof window.renderPublicBible==="function") window.renderPublicBible();
+      if(name==="events" && typeof window.renderEvents==="function") window.renderEvents();
+      if(name==="home" && typeof window.renderHomeEvents==="function") window.renderHomeEvents();
       if(name==="community" && typeof window.renderCommunity==="function") window.renderCommunity();
       if(name==="service" && typeof window.renderPublicService==="function") window.renderPublicService();
     }catch(e){console.error("SCOC section render:",e);}
