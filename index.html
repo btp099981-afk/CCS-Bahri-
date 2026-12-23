@@ -455,25 +455,41 @@ async function renderLeaderChannel(){
  if(!user){content.innerHTML='<h3>قناة الإدارة وقائد اليوم</h3><p class="muted">سجّل الدخول بحساب مخوّل للوصول إلى هذه القناة الخاصة.</p><button id="leader-login-prompt">تسجيل الدخول</button>';el('leader-login-prompt').onclick=openCCSLogin;return}
  if(!isAdmin&&!isDailyLeader){content.innerHTML='<h3>الوصول غير متاح</h3><p class="muted">هذه القناة مخصصة للإدارة وقائد اليوم المعيّن فقط.</p>';return}
  const now=new Date();const today=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
- let channels=[];
+ let channels=[],profiles=[];
  if(isAdmin){
+  const pr=await client.from('ccs_profiles').select('id,display_name,role').order('display_name');
+  if(pr.error){content.innerHTML='<p>تعذر تحميل قائمة الحسابات: '+esc(pr.error.message)+'</p>';return}
+  profiles=pr.data||[];
   const {data,error}=await client.from('ccs_leader_channels').select('id,leader_id,service_date,channel_title,is_active').order('service_date',{ascending:false}).limit(60);
-  if(error){content.innerHTML='<p>تعذر تحميل القنوات: '+esc(error.message)+'</p><p class="muted">تحقق من تشغيل ترحيل قاعدة البيانات الجديد.</p>';return}
+  if(error){content.innerHTML='<p>تعذر تحميل القنوات: '+esc(error.message)+'</p>';return}
   channels=data||[];
  }else{
   const {data,error}=await client.from('ccs_leader_channels').select('id,leader_id,service_date,channel_title,is_active').eq('leader_id',user.id).eq('service_date',today).eq('is_active',true).limit(1);
   if(error){content.innerHTML='<p>تعذر تحميل القناة: '+esc(error.message)+'</p>';return}
   channels=data||[];
  }
+ const profileOptions=profiles.map(p=>'<option value="'+p.id+'" '+(p.role==='daily_leader'?'':'')+'>'+esc(p.display_name||'عضو')+' · '+esc(p.role)+'</option>').join('');
  const channelOptions=channels.map(c=>'<option value="'+c.id+'">'+esc(c.channel_title)+' · '+esc(c.service_date)+'</option>').join('');
- content.innerHTML='<h3>🔒 قناة الإدارة وقائد اليوم</h3><p class="muted">محادثة خاصة لا يراها أعضاء الكنيسة الآخرون. تُحفظ الرسائل في سجل آمن وتظهر حالة القراءة.</p>'+
- (isAdmin?'<div class="ccs-panel"><b>تعيين قائد اليوم وفتح قناة</b><div class="ccs-grid"><input id="leader-user-id" placeholder="معرّف حساب قائد اليوم (User UUID)"><input id="leader-service-date" type="date" value="'+today+'"></div><input id="leader-channel-title" value="الإدارة وقائد اليوم" aria-label="اسم القناة"><button id="leader-create-channel" type="button">إنشاء القناة</button><p class="muted">يجب أن يكون حساب القائد موجوداً في ccs_profiles وأن يكون دوره daily_leader.</p></div>':'')+
- (channels.length?'<label>القناة</label><select id="leader-channel-select">'+channelOptions+'</select><div id="leader-message-list" class="ccs-panel" style="height:320px;overflow:auto"></div><form id="leader-message-form"><textarea id="leader-message-body" rows="3" maxlength="5000" placeholder="اكتب رسالة للإدارة..." required></textarea><button type="submit">إرسال الرسالة</button></form><p class="muted" id="leader-channel-status" aria-live="polite"></p>':'<div class="ccs-panel"><p class="muted">'+(isAdmin?'لا توجد قنوات حتى الآن. أدخل معرّف حساب قائد اليوم وأنشئ القناة.':'لا توجد قناة معيّنة لك بتاريخ اليوم. تواصل مع الإدارة لتعيينك وفتح القناة.')+'</p></div>');
+ content.innerHTML='<h3>🔒 قناة الإدارة وقائد اليوم</h3><p class="muted">محادثة خاصة بين الإدارة وقائد اليوم المعيّن. الرسائل محفوظة مع حالة القراءة، ولا تظهر للأعضاء الآخرين.</p>'+
+ (isAdmin?'<div class="ccs-panel"><b>تجهيز حساب قائد اليوم</b><p class="muted">أضف رقم هاتف القائد أولاً من قسم اعتماد الناشرين مع تفعيل خيار «قائد اليوم فقط». بعد تسجيله برمز SMS لأول مرة سيظهر حسابه هنا.</p><label>حساب العضو</label><select id="leader-user-id">'+profileOptions+'</select><button id="leader-promote" type="button">تعيين الحساب كقائد اليوم</button><div class="ccs-grid"><input id="leader-service-date" type="date" value="'+today+'"><input id="leader-channel-title" value="الإدارة وقائد اليوم" aria-label="اسم القناة"></div><button id="leader-create-channel" type="button">إنشاء قناة لهذا اليوم</button><p class="muted" id="leader-admin-status" aria-live="polite"></p></div>':'')+
+ (channels.length?'<label>القناة</label><select id="leader-channel-select">'+channelOptions+'</select><div id="leader-message-list" class="ccs-panel" style="height:320px;overflow:auto"></div><form id="leader-message-form"><textarea id="leader-message-body" rows="3" maxlength="5000" placeholder="اكتب رسالة للإدارة..." required></textarea><button type="submit">إرسال الرسالة</button></form><p class="muted" id="leader-channel-status" aria-live="polite"></p>':'<div class="ccs-panel"><p class="muted">'+(isAdmin?'لا توجد قنوات حتى الآن. اختر حساباً بدور قائد اليوم ثم أنشئ القناة.':'لا توجد قناة معيّنة لك بتاريخ اليوم. تواصل مع الإدارة لتعيينك وفتح القناة.')+'</p></div>');
+ if(isAdmin&&el('leader-promote'))el('leader-promote').onclick=async()=>{
+  const leader_id=el('leader-user-id').value;
+  const selected=profiles.find(p=>p.id===leader_id);
+  if(!selected){el('leader-admin-status').textContent='لا توجد حسابات مسجلة بعد. أضف القائد واعتمده من قسم الناشرين أولاً.';return}
+  if(selected.role==='admin'){el('leader-admin-status').textContent='لا يمكن تغيير حساب المسؤول الرئيسي إلى قائد اليوم.';return}
+  const {error}=await client.from('ccs_profiles').update({role:'daily_leader'}).eq('id',leader_id);
+  el('leader-admin-status').textContent=error?'تعذر تعيين القائد: '+error.message:'تم تعيين '+(selected.display_name||'العضو')+' قائداً لليوم. يمكنك الآن إنشاء القناة.';
+  if(!error)await renderLeaderChannel();
+ };
  if(isAdmin&&el('leader-create-channel'))el('leader-create-channel').onclick=async()=>{
-  const leader_id=el('leader-user-id').value.trim(),service_date=el('leader-service-date').value,channel_title=el('leader-channel-title').value.trim()||'الإدارة وقائد اليوم';
-  if(!leader_id||!service_date){toast('أدخل معرّف القائد وتاريخ الخدمة.');return}
+  const leader_id=el('leader-user-id').value,service_date=el('leader-service-date').value,channel_title=el('leader-channel-title').value.trim()||'الإدارة وقائد اليوم';
+  const selected=profiles.find(p=>p.id===leader_id);
+  if(!selected||selected.role!=='daily_leader'){el('leader-admin-status').textContent='عيّن الحساب كقائد اليوم أولاً.';return}
+  if(!service_date){el('leader-admin-status').textContent='اختر تاريخ الخدمة.';return}
   const {error}=await client.from('ccs_leader_channels').insert({leader_id,service_date,channel_title,created_by:user.id});
-  toast(error?'تعذر إنشاء القناة: '+error.message:'تم إنشاء قناة قائد اليوم.');if(!error)renderLeaderChannel();
+  el('leader-admin-status').textContent=error?'تعذر إنشاء القناة: '+error.message:'تم إنشاء القناة بنجاح.';
+  if(!error)await renderLeaderChannel();
  };
  if(channels.length){
   const select=el('leader-channel-select');
@@ -492,6 +508,7 @@ async function renderLeaderChannel(){
   };
  }
 }
+
 async function load(t){
  tab=t;content.innerHTML='<p>جارٍ تحميل البيانات...</p>';
  try{
