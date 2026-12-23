@@ -24,7 +24,7 @@ jobs:
           import re, pathlib
           for html in ('index.html', 'www/index.html'):
               source = pathlib.Path(html).read_text(encoding='utf-8')
-              scripts = re.findall(r'<script\\b([^>]*)>(.*?)</script\\s*>', source, re.I | re.S)
+              scripts = re.findall(r'<script\b([^>]*)>(.*?)</script\s*>', source, re.I | re.S)
               inline = [body for attrs, body in scripts if 'src=' not in attrs.lower() and body.strip()]
               if not inline:
                   raise SystemExit(f'No inline scripts found in {html}')
