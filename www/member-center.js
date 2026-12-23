@@ -323,10 +323,15 @@
     const rating=Number($('scoc-feedback').dataset.rating||0);
     if(rating<1||rating>5){$('scoc-feedback-status').textContent='اختر عدد النجوم أولاً.';return;}
     const displayName=profile?.display_name||user.user_metadata?.display_name||'عضو';
-    const {error}=await db.from('ccs_app_feedback').upsert({
-      user_id:user.id,rating,comment:$('scoc-feedback-comment').value.trim(),
-      display_name:displayName,moderation_status:'pending'
-    },{onConflict:'user_id'});
+    const feedback={rating,comment:$('scoc-feedback-comment').value.trim(),moderation_status:'pending'};
+    const existing=await db.from('ccs_app_feedback').select('id').eq('user_id',user.id).maybeSingle();
+    let error=existing.error;
+    if(!error){
+      const result=existing.data
+        ? await db.from('ccs_app_feedback').update(feedback).eq('user_id',user.id)
+        : await db.from('ccs_app_feedback').insert({...feedback,user_id:user.id,display_name:displayName});
+      error=result.error;
+    }
     $('scoc-feedback-status').textContent=error?'تعذر حفظ التقييم: '+error.message:'وصل تقييمك للإدارة للمراجعة قبل النشر. شكراً لك.';
     if(!error){$('scoc-feedback-comment').value='';await loadFeedback();}
   }
