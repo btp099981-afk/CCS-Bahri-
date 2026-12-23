@@ -275,6 +275,7 @@
     if ($('scoc-broadcast-area')) $('scoc-broadcast-area').hidden = !admin;
     if ($('scoc-feedback-moderation')) $('scoc-feedback-moderation').hidden = !admin;
     if(admin) loadBroadcastLog();
+    if(admin && typeof updateAdminCounts==='function') updateAdminCounts();
     if ($('scoc-inbox-state')) $('scoc-inbox-state').textContent = user ? 'صندوق الرسائل المرتبط بحسابك' : 'للاستلام وحفظ الرسائل على حسابك، سجّل الدخول أولاً.';
   }
 
