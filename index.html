@@ -587,7 +587,7 @@ async function renderLeaderChannel(){
  if(!user){content.innerHTML='<h3>القناة الخاصة</h3><p class="muted">سجّل الدخول بحساب معتمد للوصول إلى قناتك الخاصة.</p><button id="leader-login-prompt">تسجيل الدخول</button>';el('leader-login-prompt').onclick=openCCSLogin;return}
  let channels=[],profiles=[];
  if(isAdmin){
-  const pr=await client.from('ccs_profiles').select('id,display_name,role').order('display_name');
+  const pr=await client.from('ccs_profiles').select('id,display_name,role,is_active').order('display_name');
   if(pr.error){content.innerHTML='<p>تعذر تحميل قائمة الحسابات: '+esc(pr.error.message)+'</p>';return}
   profiles=pr.data||[];
   const {data,error}=await client.from('ccs_leader_channels').select('id,secretary_id,leader_id,service_date,channel_title,is_active').order('created_at',{ascending:false}).limit(100);
@@ -598,7 +598,7 @@ async function renderLeaderChannel(){
   if(error){content.innerHTML='<p>تعذر تحميل قنواتك: '+esc(error.message)+'</p>';return}
   channels=data||[];
  }
- const profileOptions=profiles.filter(p=>p.role!=='admin').map(p=>'<option value="'+p.id+'">'+esc(p.display_name||'عضو')+' · '+esc(p.role)+'</option>').join('');
+ const profileOptions=profiles.filter(p=>p.role!=='admin'&&p.is_active!==false).map(p=>'<option value="'+p.id+'">'+esc(p.display_name||'عضو')+' · '+esc(p.role)+'</option>').join('');
  const channelOptions=channels.map(c=>'<option value="'+c.id+'">'+esc(c.channel_title)+' · '+esc(c.service_date)+'</option>').join('');
  if(isAdmin){
   content.innerHTML='<h3>إدارة القنوات الخاصة</h3><p class="muted">أنشئ قناة مستقلة تربط شخصين فقط: السكرتير وقائد اليوم. الإدارة تنشئ القناة وتديرها، لكنها ليست طرفاً في المحادثة ولا تقرأ رسائلها. لا توجد حالة فتح أو إغلاق تلقائية. اعتمد حسابي السكرتير والقائد أولاً من «اعتماد الناشرين» مع اختيار «عضو قناة خاصة فقط» لكليهما.</p>'+
@@ -658,7 +658,7 @@ async function load(t){
   if(!isAdmin){content.innerHTML='<p>هذه الصفحة للمسؤول فقط.</p>';return}
   const {data,error}=await client.from('ccs_profiles').select('id,display_name,role,is_active,created_at').order('created_at',{ascending:false}).limit(300);
   if(error){content.innerHTML='<p>تعذر تحميل الأعضاء: '+esc(error.message)+'</p>';return}
-  content.innerHTML='<h3>إدارة الأعضاء والأدوار</h3><p class="muted">إدارة الأدوار للحسابات المسجلة مسبقاً. لا تنشئ هذه الصفحة حسابات دخول جديدة ولا تغيّر بيانات المصادقة.</p>'+(data||[]).map(p=>'<div class="ccs-item"><b>'+esc(p.display_name||'عضو بلا اسم')+'</b><p class="muted">'+esc(p.id)+' · '+esc(p.role)+' · '+esc(new Date(p.created_at).toLocaleDateString())+'</p><div class="ccs-grid"><select data-member-role="'+p.id+'"><option value="member" '+(p.role==='member'?'selected':'')+'>عضو</option><option value="daily_leader" '+(p.role==='daily_leader'?'selected':'')+'>قائد اليوم</option><option value="admin" '+(p.role==='admin'?'selected':'')+'>مسؤول</option></select><label><input type="checkbox" data-member-active="'+p.id+'" '+(p.is_active?'checked':'')+'> الحساب نشط</label><button type="button" data-save-member="'+p.id+'">حفظ الصلاحيات</button></div></div>').join('')||'<p>لا توجد حسابات مسجلة.</p>';
+  content.innerHTML='<h3>إدارة الأعضاء والأدوار</h3><p class="muted">غيّر دور العضو أو أوقف حسابه. إيقاف الحساب يمنع صلاحياته الإدارية والنشر والقناة الخاصة.</p>'+(data||[]).map(p=>'<div class="ccs-item"><b>'+esc(p.display_name||'عضو بلا اسم')+'</b><p class="muted">'+esc(p.id)+' · '+esc(p.role)+' · '+esc(new Date(p.created_at).toLocaleDateString())+'</p><div class="ccs-grid"><select data-member-role="'+p.id+'"><option value="member" '+(p.role==='member'?'selected':'')+'>عضو</option><option value="daily_leader" '+(p.role==='daily_leader'?'selected':'')+'>قائد اليوم</option><option value="admin" '+(p.role==='admin'?'selected':'')+'>مسؤول</option></select><label><input type="checkbox" data-member-active="'+p.id+'" '+(p.is_active?'checked':'')+'> الحساب نشط</label><button type="button" data-save-member="'+p.id+'">حفظ الصلاحيات</button></div></div>').join('')||'<p>لا توجد حسابات مسجلة.</p>';
   content.querySelectorAll('[data-save-member]').forEach(b=>b.onclick=async()=>{const id=b.dataset.saveMember,role=content.querySelector('[data-member-role="'+id+'"]').value,is_active=content.querySelector('[data-member-active="'+id+'"]').checked;if(id===user.id&&(role!=='admin'||!is_active)){msg('لا يمكنك إزالة صلاحية الإدارة أو إيقاف حسابك الحالي.');return}const {error}=await client.from('ccs_profiles').update({role,is_active}).eq('id',id);msg(error?'تعذر تحديث الدور: '+error.message:'تم تحديث دور العضو.');if(!error)load('members')});return;
  }
  if(t==='content-manager'){
