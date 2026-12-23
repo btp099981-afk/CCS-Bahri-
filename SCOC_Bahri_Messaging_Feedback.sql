@@ -27,6 +27,19 @@ create index if not exists ccs_notifications_user_created_idx
 create index if not exists ccs_notifications_unread_idx
   on public.ccs_notifications(user_id, read_at) where read_at is null;
 
+-- Enable realtime delivery to members while their app is open.
+do $
+begin
+  if exists (select 1 from pg_publication where pubname='supabase_realtime')
+     and not exists (
+       select 1 from pg_publication_tables
+       where pubname='supabase_realtime' and schemaname='public'
+         and tablename='ccs_notifications'
+     ) then
+    alter publication supabase_realtime add table public.ccs_notifications;
+  end if;
+end $;
+
 create table if not exists public.ccs_app_feedback (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null unique references auth.users(id) on delete cascade,
@@ -134,7 +147,8 @@ begin
   select v_broadcast,u.id,trim(p_title),trim(p_body)
   from auth.users u
   join public.ccs_profiles p on p.id=u.id
-  where coalesce(p_audience,'all')='all' or p.role=coalesce(p_audience,'all');
+  where p.is_active is distinct from false
+    and (coalesce(p_audience,'all')='all' or p.role=coalesce(p_audience,'all'));
 
   get diagnostics v_count = row_count;
   return v_count;
