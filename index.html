@@ -135,10 +135,10 @@ html[dir="ltr"] .reveal{transform:translate(-14px,16px)}
  </div></div>
  <div class="container">
   <div class="stats">
-   <div class="stat"><div class="stat-icon">👥</div><div><b>مجتمعنا</b><small>عائلة كنسية واحدة</small></div></div>
-   <div class="stat"><div class="stat-icon">📖</div><div><b>الكلمة</b><small>تعلم ونمو روحي</small></div></div>
-   <div class="stat"><div class="stat-icon">🤝</div><div><b>الخدمة</b><small>محبة وعطاء</small></div></div>
-   <div class="stat"><div class="stat-icon">🙏</div><div><b>الصلاة</b><small>نحمل بعضنا بعضاً</small></div></div>
+   <div class="stat" role="button" tabindex="0" onclick="showPage('community')"><div class="stat-icon">👥</div><div><b>مجتمعنا</b><small>ادخل إلى المجتمع ←</small></div></div>
+   <div class="stat" role="button" tabindex="0" onclick="showPage('bible')"><div class="stat-icon">📖</div><div><b>الكلمة</b><small>افتح الكتاب المقدس ←</small></div></div>
+   <div class="stat" role="button" tabindex="0" onclick="showPage('service')"><div class="stat-icon">🤝</div><div><b>الخدمة</b><small>اكتشف فرص الخدمة ←</small></div></div>
+   <div class="stat" role="button" tabindex="0" onclick="showPage('prayer')"><div class="stat-icon">🙏</div><div><b>الصلاة</b><small>أرسل طلب صلاة ←</small></div></div>
   </div>
   <div class="section-head"><div><h2>مساحات كنيستنا</h2><p>كل ما تحتاجه لتبقى على تواصل وتنمو في الإيمان.</p></div><button class="textlink" onclick="showPage('about')">اعرف المزيد ←</button></div>
   <div class="grid grid-4">
@@ -697,7 +697,7 @@ async function load(t){
  if(t==='knowledge'){const d=await read('ccs_knowledge_posts',q=>q.select('*').eq('status','published').order('created_at',{ascending:false}));content.innerHTML='<h3>المعرفة والمهن والتوعية الصحية</h3>'+renderRows(d)}
  if(t==='bible'){
  if(!books.length)books=await read('ccs_bible_books',q=>q.select('*').order('canonical_order'));
- content.innerHTML='<h3>الكتاب المقدس — القانون البروتستانتي (66 سفراً)</h3><p class="muted">اختر السفر والإصحاح. نصوص الترجمة تُضاف بعد التحقق من الترخيص والمصدر.</p><select id="b-book">'+books.map(b=>'<option value="'+b.id+'">'+esc(b.name_ar)+' — '+esc(b.name_en)+'</option>').join('')+'</select><select id="b-chapter"></select><div id="b-verses"></div>';
+ content.innerHTML='<h3>الكتاب المقدس — القانون البروتستانتي (66 سفراً)</h3><p class="muted">اختر السفر والإصحاح. النص العربي متاح الآن بترجمة فان دايك (AVD) المسجلة كمصدر ملكية عامة.</p><select id="b-book">'+books.map(b=>'<option value="'+b.id+'">'+esc(b.name_ar)+' — '+esc(b.name_en)+'</option>').join('')+'</select><select id="b-chapter"></select><div id="b-verses"></div>';
  const book=el('b-book'),chapter=el('b-chapter');async function chapters(){const b=books.find(x=>x.id==book.value);chapter.innerHTML=Array.from({length:b.chapter_count},(_,i)=>'<option value="'+(i+1)+'">الإصحاح '+(i+1)+'</option>').join('');await verses()}async function verses(){const {data,error}=await client.from('ccs_bible_verses').select('verse_number,verse_text').eq('book_id',book.value).eq('chapter_number',chapter.value).order('verse_number');el('b-verses').innerHTML=error?'<p>'+esc(error.message)+'</p>':data?.length?data.map(v=>'<p>'+v.verse_number+'. '+esc(v.verse_text)+'</p>').join(''):'<p class="muted">فهرس الإصحاح جاهز، لكن نص الآيات لم يُحمّل بعد.</p>'}book.onchange=chapters;chapter.onchange=verses;await chapters();
  }
  if(t==='memory'){const d=await read('ccs_memory_challenges',q=>q.select('*').eq('status','published').order('created_at',{ascending:false}));content.innerHTML='<h3>تحديات حفظ الآيات</h3>'+d.map(r=>'<div class="ccs-item"><b>'+esc(r.title)+'</b><p>'+esc(r.verse_reference)+'</p><p>'+esc(r.verse_text)+'</p><button class="memory-hide">اختبر حفظي</button><p class="muted" style="display:none">أخفِ النص وحاول استرجاع الآية من ذاكرتك.</p></div>').join('');content.querySelectorAll('.memory-hide').forEach(b=>b.onclick=()=>{const p=b.nextElementSibling;p.style.display=p.style.display==='none'?'block':'none';b.textContent=p.style.display==='none'?'اختبر حفظي':'إخفاء التلميح'})}
