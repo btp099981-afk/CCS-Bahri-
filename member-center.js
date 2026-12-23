@@ -72,7 +72,7 @@
             </select>
             <button id="scoc-broadcast-submit" type="submit">إرسال وحفظ في صندوق الرسائل</button>
           </form>
-          <p class="scoc-muted" id="scoc-broadcast-status" aria-live="polite"></p>
+          <p class="scoc-muted" id="scoc-broadcast-status" aria-live="polite"></p><div id="scoc-broadcast-log"></div>
         </div>`;
       document.body.append(btn,panel);
       btn.onclick = async () => { panel.hidden = !panel.hidden; if (!panel.hidden) await refreshInbox(); };
@@ -273,6 +273,7 @@
     const admin = profile?.role === 'admin';
     if ($('scoc-broadcast-area')) $('scoc-broadcast-area').hidden = !admin;
     if ($('scoc-feedback-moderation')) $('scoc-feedback-moderation').hidden = !admin;
+    if(admin) loadBroadcastLog();
     if ($('scoc-inbox-state')) $('scoc-inbox-state').textContent = user ? 'صندوق الرسائل المرتبط بحسابك' : 'للاستلام وحفظ الرسائل على حسابك، سجّل الدخول أولاً.';
   }
 
@@ -314,6 +315,17 @@
     });
   }
 
+  async function loadBroadcastLog() {
+    const box=$('scoc-broadcast-log');
+    if(!box||!db||profile?.role!=='admin')return;
+    const {data,error}=await db.rpc('ccs_list_broadcasts');
+    if(error){box.innerHTML='<p class="scoc-muted">سجل الإرسال سيظهر بعد تطبيق ترحيل الرسائل.</p>';return;}
+    box.innerHTML='<h3>سجل الرسائل وقراءات الأعضاء</h3>'+((data||[]).length?(data||[]).map(x=>{
+      const audience={all:'كل الأعضاء المسجلين',member:'الأعضاء',daily_leader:'قادة اليوم',ministry_leader:'قادة الخدمة',pastor:'الرعاة',publisher:'الناشرون',admin:'الإدارة'}[x.audience]||x.audience;
+      return '<article class="scoc-msg"><b>'+esc(x.title)+'</b><p class="scoc-muted">'+esc(audience)+' · '+new Date(x.created_at).toLocaleString()+'</p><p>استلمها في الصندوق: '+Number(x.recipient_count||0)+' · قرأها: '+Number(x.read_count||0)+' · لم يقرأها: '+(Number(x.recipient_count||0)-Number(x.read_count||0))+'</p></article>';
+    }).join(''):'<p class="scoc-muted">لا توجد رسائل جماعية مرسلة بعد.</p>');
+  }
+
   async function sendBroadcast(event) {
     event.preventDefault();
     if (!user || profile?.role !== 'admin' || busy) return;
@@ -328,6 +340,7 @@
       if(error) throw error;
       $('scoc-broadcast-status').textContent='تم حفظ الرسالة في صناديق '+data+' حساباً. الإشعار الفوري للهاتف يتطلب إعداد خدمة Push مستقلة.';
       $('scoc-broadcast-form').reset();
+      await loadBroadcastLog();
     } catch(error) { $('scoc-broadcast-status').textContent='لم يتم الإرسال: '+(error.message||error); }
     finally {busy=false;button.disabled=false;}
   }
