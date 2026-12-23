@@ -91,7 +91,12 @@ grant select, insert, update on public.ccs_app_feedback to anon, authenticated;
 revoke insert, update, delete on public.ccs_broadcasts from anon, authenticated;
 revoke insert, delete on public.ccs_notifications from anon, authenticated;
 
-create or replace function public.ccs_send_broadcast(
+create schema if not exists private;
+grant usage on schema private to authenticated;
+
+-- The privileged fan-out stays in a non-exposed schema and checks the caller's
+-- database role. The public RPC below is SECURITY INVOKER only.
+create or replace function private.ccs_send_broadcast_internal(
   p_title text,
   p_body text,
   p_audience text default 'all'
@@ -133,7 +138,20 @@ begin
   return v_count;
 end;
 $$;
+revoke all on function private.ccs_send_broadcast_internal(text,text,text) from public, anon;
+grant execute on function private.ccs_send_broadcast_internal(text,text,text) to authenticated;
 
+create or replace function public.ccs_send_broadcast(
+  p_title text,
+  p_body text,
+  p_audience text default 'all'
+) returns integer
+language sql
+security invoker
+set search_path = ''
+as $$
+  select private.ccs_send_broadcast_internal(p_title,p_body,p_audience);
+$$;
 revoke all on function public.ccs_send_broadcast(text,text,text) from public, anon;
 grant execute on function public.ccs_send_broadcast(text,text,text) to authenticated;
 
