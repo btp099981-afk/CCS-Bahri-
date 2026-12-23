@@ -71,7 +71,6 @@ as $$
     where id = p_channel_id
       and leader_id = auth.uid()
       and is_active = true
-      and service_date = current_date
   );
 $$;
 
@@ -93,7 +92,7 @@ with check (
 drop policy if exists "scoc daily leader reads assigned channel" on public.ccs_leader_channels;
 create policy "scoc daily leader reads assigned channel"
 on public.ccs_leader_channels for select
-using (leader_id = auth.uid() and is_active = true and service_date = current_date);
+using (leader_id = auth.uid() and is_active = true);
 
 drop policy if exists "scoc participants read messages" on public.ccs_leader_messages;
 create policy "scoc participants read messages"
@@ -136,8 +135,19 @@ with check (
 );
 
 -- No DELETE policy: messages remain available for administrative follow-up.
--- Enable Realtime for public.ccs_leader_messages in Supabase if it is not already
--- in the project's Realtime publication. The frontend falls back to manual refresh.
+-- Add messages to Supabase Realtime when the standard publication exists.
+do $
+begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime')
+     and not exists (
+       select 1 from pg_publication_tables
+       where pubname = 'supabase_realtime'
+         and schemaname = 'public'
+         and tablename = 'ccs_leader_messages'
+     ) then
+    alter publication supabase_realtime add table public.ccs_leader_messages;
+  end if;
+end $;
 
 commit;
 
