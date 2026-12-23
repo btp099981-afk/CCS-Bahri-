@@ -104,7 +104,8 @@ grant select on public.ccs_broadcasts to authenticated;
 grant select on public.ccs_notifications to authenticated;
 grant update (read_at) on public.ccs_notifications to authenticated;
 grant select on public.ccs_app_feedback to anon, authenticated;
-grant insert, update on public.ccs_app_feedback to authenticated;
+grant insert on public.ccs_app_feedback to authenticated;
+grant update (rating, comment, moderation_status) on public.ccs_app_feedback to authenticated;
 
 create schema if not exists private;
 grant usage on schema private to authenticated;
@@ -186,7 +187,7 @@ revoke all on function private.ccs_feedback_set_display_name() from public, anon
 
 drop trigger if exists ccs_app_feedback_set_display_name on public.ccs_app_feedback;
 create trigger ccs_app_feedback_set_display_name
-before insert or update on public.ccs_app_feedback
+before insert on public.ccs_app_feedback
 for each row execute function private.ccs_feedback_set_display_name();
 
 create or replace function public.ccs_feedback_touch_updated_at()
