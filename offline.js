@@ -1,0 +1,92 @@
+/* SCOC Bahri Offline Core v1 - IndexedDB storage, downloads, notes and retry queue. */
+(function(){
+'use strict';
+const DB='scoc-bahri-offline', VERSION=1;
+const stores=['downloads','notes','outbox','meta'];
+let dbPromise;
+function openDB(){
+ if(dbPromise)return dbPromise;
+ dbPromise=new Promise((resolve,reject)=>{
+  if(!('indexedDB' in window)){reject(new Error('التخزين المحلي غير مدعوم في هذا المتصفح'));return;}
+  const req=indexedDB.open(DB,VERSION);
+  req.onupgradeneeded=()=>{const d=req.result;
+   if(!d.objectStoreNames.contains('downloads')){const s=d.createObjectStore('downloads',{keyPath:'id'});s.createIndex('savedAt','savedAt');}
+   if(!d.objectStoreNames.contains('notes')){const s=d.createObjectStore('notes',{keyPath:'id'});s.createIndex('updatedAt','updatedAt');}
+   if(!d.objectStoreNames.contains('outbox')){const s=d.createObjectStore('outbox',{keyPath:'id'});s.createIndex('createdAt','createdAt');}
+   if(!d.objectStoreNames.contains('meta'))d.createObjectStore('meta',{keyPath:'key'});
+  };
+  req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error||new Error('تعذر فتح التخزين المحلي'));
+ });
+ return dbPromise;
+}
+async function tx(store,mode,fn){const d=await openDB();return new Promise((resolve,reject)=>{const t=d.transaction(store,mode),s=t.objectStore(store);let result;try{result=fn(s)}catch(e){reject(e);return}t.oncomplete=()=>resolve(result&&result.result!==undefined?result.result:result);t.onerror=()=>reject(t.error);t.onabort=()=>reject(t.error||new Error('تم إلغاء العملية'))})}
+function all(store){return tx(store,'readonly',s=>{const r=s.getAll();return new Promise((res,rej)=>{r.onsuccess=()=>res(r.result||[]);r.onerror=()=>rej(r.error)})})}
+function id(){return (crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+'-'+Math.random().toString(36).slice(2))}
+async function saveNote(title,body){const item={id:id(),title:(title||'ملاحظة').slice(0,120),body:String(body||''),updatedAt:Date.now()};await tx('notes','readwrite',s=>s.put(item));emit();return item}
+async function deleteNote(key){await tx('notes','readwrite',s=>s.delete(key));emit()}
+async function download(url,label){
+ const u=new URL(url,location.href);if(!/^https?:$/.test(u.protocol))throw new Error('الرابط غير صالح');
+ const response=await fetch(u.href,{mode:'cors',credentials:u.origin===location.origin?'same-origin':'omit'});
+ if(!response.ok)throw new Error('فشل التنزيل: '+response.status);
+ const blob=await response.blob();if(!blob.size)throw new Error('الملف فارغ');
+ const item={id:id(),url:u.href,label:(label||u.pathname.split('/').pop()||'محتوى').slice(0,180),type:blob.type||'application/octet-stream',size:blob.size,blob,savedAt:Date.now()};
+ await tx('downloads','readwrite',s=>s.put(item));emit();return item;
+}
+async function removeDownload(key){await tx('downloads','readwrite',s=>s.delete(key));emit()}
+async function queue(type,payload){
+ if(!type||typeof type!=='string')throw new Error('نوع العملية مطلوب');
+ const item={id:id(),type,payload,createdAt:Date.now(),attempts:0,status:'pending'};
+ await tx('outbox','readwrite',s=>s.put(item));emit();
+ try{if('serviceWorker'in navigator){const reg=await navigator.serviceWorker.ready;if(reg.sync)await reg.sync.register('scoc-outbox');}}catch(_){}
+ return item;
+}
+async function processQueue(){
+ if(!navigator.onLine)return {sent:0,pending:(await all('outbox')).length};
+ const items=(await all('outbox')).sort((a,b)=>a.createdAt-b.createdAt);let sent=0;
+ for(const item of items){
+  const handler=window.SCOC_OFFLINE_HANDLERS&&window.SCOC_OFFLINE_HANDLERS[item.type];
+  if(typeof handler!=='function')continue;
+  try{const ok=await handler(item.payload,item);if(ok===true){await tx('outbox','readwrite',s=>s.delete(item.id));sent++}else{item.attempts++;item.lastError='لم يؤكد المعالج نجاح المزامنة';await tx('outbox','readwrite',s=>s.put(item));}}
+  catch(e){item.attempts++;item.lastError=String(e&&e.message||e).slice(0,300);await tx('outbox','readwrite',s=>s.put(item));}
+ }
+ emit();return {sent,pending:(await all('outbox')).length};
+}
+async function stats(){const [d,n,o]=await Promise.all([all('downloads'),all('notes'),all('outbox')]);return {downloads:d.length,notes:n.length,pending:o.length,bytes:d.reduce((a,x)=>a+(x.size||0),0)}}
+function emit(){window.dispatchEvent(new CustomEvent('scoc-offline-change'))}
+async function render(){
+ const panel=document.getElementById('scocOfflinePanel');if(!panel)return;
+ const [d,n,o,st]=await Promise.all([all('downloads'),all('notes'),all('outbox'),stats()]);
+ const fmt=b=>b<1048576?(b/1024).toFixed(0)+' KB':(b/1048576).toFixed(1)+' MB';
+ panel.innerHTML='<div class="scoc-offline-head"><b>مركز العمل دون إنترنت</b><button type="button" id="scocOfflineClose" aria-label="إغلاق">×</button></div>'+
+ '<p class="scoc-offline-state"><span class="'+(navigator.onLine?'online':'offline')+'"></span>'+(navigator.onLine?'متصل بالإنترنت':'غير متصل — تعمل المواد المحفوظة محلياً')+'</p>'+
+ '<div class="scoc-offline-stats"><span>التنزيلات: <b>'+st.downloads+'</b></span><span>الملاحظات: <b>'+st.notes+'</b></span><span>بانتظار المزامنة: <b>'+st.pending+'</b></span><span>المساحة: <b>'+fmt(st.bytes)+'</b></span></div>'+
+ '<h4>حفظ محتوى للاستخدام دون إنترنت</h4><form id="scocDownloadForm"><input id="scocDownloadUrl" type="url" placeholder="رابط ملف صوتي أو PDF أو صورة" required><input id="scocDownloadLabel" placeholder="اسم المحتوى (اختياري)"><button>تنزيل وحفظ</button></form><small>قد تمنع بعض المواقع الخارجية التنزيل بسبب إعدادات CORS. استخدم روابط الملفات المباشرة المصرح بها.</small>'+
+ '<h4>ملاحظات محلية</h4><form id="scocNoteForm"><input id="scocNoteTitle" placeholder="عنوان الملاحظة"><textarea id="scocNoteBody" placeholder="اكتب ملاحظة أو طلباً للاحتفاظ به على هذا الجهاز" required></textarea><button>حفظ على الجهاز</button></form>'+
+ '<h4>المحتوى المحفوظ</h4><div class="scoc-offline-list">'+d.map(x=>'<div class="scoc-offline-item"><a href="#" data-open-download="'+x.id+'">'+esc(x.label)+'</a> <small>'+fmt(x.size)+'</small><button data-delete-download="'+x.id+'">حذف</button></div>').join('')+(d.length?'':'<p>لا توجد تنزيلات بعد.</p>')+'</div>'+
+ '<h4>الملاحظات</h4><div class="scoc-offline-list">'+n.map(x=>'<div class="scoc-offline-item"><b>'+esc(x.title)+'</b><p>'+esc(x.body).replace(/\n/g,'<br>')+'</p><button data-delete-note="'+x.id+'">حذف</button></div>').join('')+(n.length?'':'<p>لا توجد ملاحظات بعد.</p>')+'</div>'+
+ '<div class="scoc-offline-actions"><button type="button" id="scocSyncNow">محاولة مزامنة العمليات المدعومة</button><button type="button" id="scocExport">تصدير الملاحظات</button><label class="scoc-import">استيراد ملاحظات<input type="file" id="scocImportFile" accept="application/json,.json"></label></div>'+
+ '<p class="scoc-offline-foot">الملاحظات والتنزيلات تبقى على هذا الجهاز. لا تُرسل العمليات المعلقة تلقائياً ما لم تُسجّل المنصة معالج مزامنة آمن لنوع العملية.</p>';
+ document.getElementById('scocOfflineClose').onclick=()=>panel.hidden=true;
+ document.getElementById('scocDownloadForm').onsubmit=async e=>{e.preventDefault();const b=e.currentTarget.querySelector('button');b.disabled=true;try{await download(document.getElementById('scocDownloadUrl').value,document.getElementById('scocDownloadLabel').value);await render()}catch(err){alert(err.message)}finally{b.disabled=false}};
+ document.getElementById('scocNoteForm').onsubmit=async e=>{e.preventDefault();await saveNote(document.getElementById('scocNoteTitle').value,document.getElementById('scocNoteBody').value);await render()};
+ panel.querySelectorAll('[data-delete-download]').forEach(b=>b.onclick=async()=>{await removeDownload(b.dataset.deleteDownload);render()});
+ panel.querySelectorAll('[data-delete-note]').forEach(b=>b.onclick=async()=>{await deleteNote(b.dataset.deleteNote);render()});
+ panel.querySelectorAll('[data-open-download]').forEach(a=>a.onclick=async e=>{e.preventDefault();const item=d.find(x=>x.id===a.dataset.openDownload);if(!item)return;const u=URL.createObjectURL(item.blob);const w=window.open(u,'_blank');if(!w){const link=document.createElement('a');link.href=u;link.download=item.label;link.click()}setTimeout(()=>URL.revokeObjectURL(u),60000)});
+ document.getElementById('scocSyncNow').onclick=async()=>{const r=await processQueue();alert('تمت مزامنة '+r.sent+' عملية. المتبقي: '+r.pending);render()};
+ document.getElementById('scocExport').onclick=async()=>{const data=JSON.stringify(await all('notes'),null,2);const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download='scoc-notes-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+ document.getElementById('scocImportFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const arr=JSON.parse(await f.text());if(!Array.isArray(arr))throw Error('ملف غير صالح');for(const x of arr)if(x&&typeof x.body==='string')await tx('notes','readwrite',s=>s.put({id:x.id||id(),title:String(x.title||'ملاحظة'),body:x.body,updatedAt:Date.now()}));await render()}catch(err){alert('تعذر الاستيراد: '+err.message)}};
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function setup(){
+ if(document.getElementById('scocOfflineLauncher'))return;
+ const style=document.createElement('style');style.textContent='.scoc-offline-launcher{position:fixed;z-index:70;bottom:18px;left:16px;border:0;border-radius:30px;background:#102D56;color:#fff;padding:11px 16px;font:700 12px Cairo, sans-serif;box-shadow:0 8px 24px #102d5650}.scoc-offline-panel{position:fixed;z-index:90;left:12px;bottom:72px;width:min(440px,calc(100vw - 24px));max-height:78vh;overflow:auto;background:var(--surface,#fff);color:var(--text,#17233c);border:1px solid var(--line,#ddd);border-radius:18px;padding:16px;box-shadow:0 18px 60px #07132955;direction:rtl;font:13px Cairo,sans-serif}.scoc-offline-panel[hidden]{display:none}.scoc-offline-head,.scoc-offline-item,.scoc-offline-actions{display:flex;align-items:center;justify-content:space-between;gap:8px}.scoc-offline-head{font-size:16px}.scoc-offline-head button,.scoc-offline-item button{border:0;border-radius:8px;padding:5px 9px;background:#e9eef7;color:#102d56}.scoc-offline-state{padding:9px;background:#edf2fa;border-radius:10px}.scoc-offline-state span{display:inline-block;width:8px;height:8px;border-radius:50%;margin-left:7px;background:#c44}.scoc-offline-state .online{background:#18845d}.scoc-offline-stats{display:grid;grid-template-columns:1fr 1fr;gap:7px;font-size:11px}.scoc-offline-panel h4{margin:16px 0 7px}.scoc-offline-panel form{display:grid;gap:7px;margin-bottom:6px}.scoc-offline-panel input,.scoc-offline-panel textarea{width:100%;padding:10px;border:1px solid #ccd5e3;border-radius:9px;box-sizing:border-box;background:transparent;color:inherit}.scoc-offline-panel textarea{min-height:70px}.scoc-offline-panel form button,.scoc-offline-actions button,.scoc-import{border:0;border-radius:9px;padding:9px;background:#246bb5;color:white;font-weight:700}.scoc-offline-panel small,.scoc-offline-foot{font-size:10px;color:#77849a}.scoc-offline-list{display:grid;gap:8px}.scoc-offline-item{border-bottom:1px solid #ddd;padding:7px 0;flex-wrap:wrap}.scoc-offline-item p{width:100%;margin:0;font-size:11px}.scoc-import input{display:none}.scoc-offline-actions{flex-wrap:wrap;margin-top:12px}.scoc-offline-actions button,.scoc-import{font-size:10px}';
+ document.head.appendChild(style);
+ const launch=document.createElement('button');launch.id='scocOfflineLauncher';launch.className='scoc-offline-launcher';launch.type='button';launch.textContent='☁ العمل دون إنترنت';
+ const panel=document.createElement('section');panel.id='scocOfflinePanel';panel.className='scoc-offline-panel';panel.hidden=true;panel.setAttribute('aria-label','مركز العمل دون إنترنت');
+ document.body.append(launch,panel);launch.onclick=()=>{panel.hidden=!panel.hidden;if(!panel.hidden)render()};
+ window.addEventListener('online',()=>{if(!panel.hidden)render();processQueue()});window.addEventListener('offline',()=>{if(!panel.hidden)render()});window.addEventListener('scoc-offline-change',()=>{if(!panel.hidden)render()});
+ if(navigator.onLine)processQueue();
+}
+window.SCOCOffline={saveNote,deleteNote,download,removeDownload,queue,processQueue,stats,listDownloads:()=>all('downloads'),listNotes:()=>all('notes'),listOutbox:()=>all('outbox')};
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup);else setup();
+})();
