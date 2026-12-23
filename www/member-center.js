@@ -267,7 +267,7 @@
   async function loadProfile() {
     profile = null;
     if (db && user) {
-      const {data} = await db.from('ccs_profiles').select('id,display_name,role').eq('id',user.id).maybeSingle();
+      const {data} = await db.from('ccs_profiles').select('id,display_name,role,is_active').eq('id',user.id).maybeSingle();
       profile = data || null;
     }
     const admin = profile?.role === 'admin';
