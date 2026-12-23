@@ -24,6 +24,8 @@ jobs:
           node --check www/sw.js
           node --check member-center.js
           node --check www/member-center.js
+          node --check language.js
+          node --check www/language.js
           bash -n android-native/install-native-widgets.sh
           grep -q 'schedulePrayerReminder' android-native/app/src/main/java/org/scocbahri/church/ScocWidgetsPlugin.java
           grep -q 'ScocPrayerReminderReceiver' android-native/app/src/main/java/org/scocbahri/church/ScocPrayerReminderReceiver.java
@@ -49,11 +51,13 @@ jobs:
           cmp -s bible-offline.js www/bible-offline.js
           cmp -s sw.js www/sw.js
           cmp -s member-center.js www/member-center.js
+          cmp -s language.js www/language.js
           grep -q 'src="./offline.js"' index.html
           grep -q 'src="./bible-offline.js"' index.html
           grep -q "'./offline.js'" sw.js
           grep -q "'./bible-offline.js'" sw.js
           grep -q "'./member-center.js'" sw.js
+          grep -q "'./language.js'" sw.js
           grep -q 'ccs_send_broadcast' SCOC_Bahri_Messaging_Feedback.sql
           grep -q 'ccs_app_feedback' SCOC_Bahri_Messaging_Feedback.sql
           grep -q 'moderation_status' SCOC_Bahri_Messaging_Feedback.sql
