@@ -534,7 +534,7 @@ init();
 </div></div>
 <div id="ccs-login-modal" class="ccs-popup" aria-modal="true" role="dialog" aria-label="تسجيل الدخول"><div class="ccs-popup-card"><div class="ccs-popup-head"><h3>الدخول الآمن</h3><button type="button" class="ccs-popup-close" data-close-popup="ccs-login-modal">✕</button></div><div class="ccs-panel" id="ccs-auth">
 <div class="ccs-auth-head"><div><span class="ccs-kicker">SCOC BAHRI · SECURE PUBLISHING</span><h3>المنصة مفتوحة للجميع</h3><p class="muted">تصفح النشرات والأنشطة والكتاب المقدس دون إنشاء حساب. تسجيل الدخول مخصص للناشرين المعتمدين فقط.</p></div><span class="ccs-open-badge">تصفح عام</span></div>
-<div class="ccs-auth-grid"><input id="ccs-phone" type="tel" inputmode="tel" placeholder="رقم الهاتف الدولي مثال +2499XXXXXXXX"><input id="ccs-otp" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="رمز التحقق SMS"></div>
+<div class="ccs-auth-grid"><input id="ccs-phone" type="tel" inputmode="tel" placeholder="رقم الهاتف الدولي مثال +2499XXXXXXXX"><input id="ccs-otp" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="رمز التحقق SMS"><input id="ccs-membership-number" type="text" autocomplete="off" placeholder="رقم العضوية (لربط حسابك بسجل الكنيسة)"></div>
 <div class="ccs-auth-actions"><button id="ccs-send-otp">إرسال رمز الدخول</button><button id="ccs-verify-otp">تأكيد الرمز والدخول</button><button id="ccs-logout" style="display:none">تسجيل الخروج</button></div>
 <div class="ccs-admin-access" style="margin-top:14px;padding:12px;border:1px solid #d6ad5570;border-radius:14px"><b style="color:#f2d48d">دخول الإدارة (للمسؤول فقط)</b><p class="muted">قائد اليوم والسكرتير لا يحتاجان إلى بريد إلكتروني؛ يستخدمان الدخول برقم الهاتف المعتمد ثم رمز القناة الذي تصدره الإدارة.</p><input id="ccs-admin-email" type="email" autocomplete="username" placeholder="البريد الإلكتروني للمسؤول"><button id="ccs-forgot-password" type="button" style="background:transparent;color:#f2d48d;text-decoration:underline">نسيت كلمة المرور؟ استعادة عبر البريد</button><details style="margin-top:8px"><summary style="cursor:pointer;color:#f2d48d;font-weight:700">إدخال كلمة المرور وتسجيل الدخول</summary><input id="ccs-admin-pass" type="password" autocomplete="current-password" placeholder="كلمة المرور"><button id="ccs-admin-login">دخول الإدارة</button></details><div id="ccs-reset-box" style="display:none;margin-top:12px;padding:12px;border:1px solid #45627d;border-radius:12px"><b>تعيين كلمة مرور جديدة</b><p class="muted">أدخل كلمة المرور الجديدة مرتين ثم احفظها.</p><input id="ccs-new-pass" type="password" autocomplete="new-password" placeholder="كلمة المرور الجديدة (8 أحرف على الأقل)"><input id="ccs-new-pass2" type="password" autocomplete="new-password" placeholder="أعد كتابة كلمة المرور"><button id="ccs-save-new-pass" type="button">حفظ كلمة المرور الجديدة</button></div></div>
 <span id="ccs-user" class="muted">أنت تتصفح كزائر</span><p id="ccs-msg" class="muted" role="status"></p>
@@ -612,7 +612,14 @@ el('ccs-verify-otp').onclick=async()=>{
  if(!phone||!token){msg('أدخل رقم الهاتف ورمز التحقق.');return}
  const {error}=await client.auth.verifyOtp({phone,token,type:'sms'});
  if(error){msg('رمز التحقق غير صحيح أو منتهي: '+error.message);return}
- await session();el('ccs-cloud').classList.add('open');closeCCSLogin();msg('تم الدخول. صلاحيات النشر مرتبطة بالرقم المعتمد.');load(tab);
+ const membershipNumber=el('ccs-membership-number')?.value.trim()||'';
+ await session();
+ let claimMessage='تم الدخول. إذا كنت عضواً مسجلاً، أدخل رقم عضويتك لربط الحساب بسجل الكنيسة.';
+ if(membershipNumber){
+  const claim=await client.rpc('ccs_claim_member_identity',{p_membership_number:membershipNumber});
+  claimMessage=claim.error?'تم الدخول، لكن تعذر ربط العضوية: '+claim.error.message:(claim.data?'تم ربط حسابك بسجل العضوية بنجاح.':'رقم العضوية لا يطابق رقم الهاتف المسجل لدى الكنيسة.');
+ }
+ el('ccs-cloud').classList.add('open');closeCCSLogin();msg(claimMessage);load(tab);
 };
 el('ccs-admin-login').onclick=async()=>{const email=el('ccs-admin-email').value.trim(),password=el('ccs-admin-pass').value;if(!email||!password){msg('أدخل بريد المسؤول وكلمة المرور.');return}const {error}=await client.auth.signInWithPassword({email,password});if(error){msg('تعذر تسجيل دخول المسؤول: '+error.message);return}await session();if(!isAdmin){await client.auth.signOut();await session();msg('هذا الدخول مخصص لحساب المسؤول فقط. استخدم دخول الهاتف ورمز القناة لقائد اليوم والسكرتير.');return}el('ccs-cloud').classList.add('open');closeCCSLogin();msg('تم تسجيل دخول الإدارة.');load('dashboard')};
 el('ccs-logout').onclick=async()=>{await client.auth.signOut();await session();load(tab)};
