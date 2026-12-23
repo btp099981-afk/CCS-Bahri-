@@ -120,6 +120,51 @@
     return rows.filter(r=>r.some(v=>v!==''));
   }
 
+  async function enhanceHymnsOffline() {
+    const root=$('ccs-content');
+    if(!root || !window.SCOCOffline)return;
+    const players=root.querySelectorAll('article.ccs-item audio[src]');
+    for(const audio of players){
+      const url=audio.getAttribute('src');
+      if(!url || audio.dataset.scocOfflineReady)return;
+      audio.dataset.scocOfflineReady='1';
+      const card=audio.closest('article.ccs-item')||audio.parentElement;
+      const title=card?.querySelector('b')?.textContent?.trim()||'ترنيمة SCOC Bahri';
+      const actions=document.createElement('div');
+      actions.className='scoc-actions';
+      const download=document.createElement('button');
+      download.type='button';download.textContent='تنزيل للاستماع دون إنترنت';
+      const play=document.createElement('button');
+      play.type='button';play.className='secondary';play.textContent='تشغيل النسخة المحفوظة';
+      actions.append(download,play);
+      audio.parentElement?.appendChild(actions);
+      download.onclick=async()=>{
+        download.disabled=true;
+        try{
+          await window.SCOCOffline.download(url,title);
+          download.textContent='تم الحفظ على الجهاز ✓';
+          play.disabled=false;
+        }catch(error){alert('تعذر تنزيل الترنيمة: '+(error.message||error));}
+        finally{download.disabled=false;}
+      };
+      play.onclick=async()=>{
+        try{
+          const items=await window.SCOCOffline.listDownloads();
+          const saved=items.find(x=>x.url===url);
+          if(!saved){alert('لم تُنزّل هذه الترنيمة بعد. اتصل بالإنترنت واضغط تنزيل أولاً.');return;}
+          if(audio.dataset.scocBlobUrl)URL.revokeObjectURL(audio.dataset.scocBlobUrl);
+          const localUrl=URL.createObjectURL(saved.blob);
+          audio.dataset.scocBlobUrl=localUrl;audio.src=localUrl;await audio.play();
+        }catch(error){alert('تعذر تشغيل النسخة المحفوظة: '+(error.message||error));}
+      };
+      try{
+        const items=await window.SCOCOffline.listDownloads();
+        if(items.some(x=>x.url===url)){download.textContent='الترنيمة محفوظة ✓';play.disabled=false;}
+        else play.disabled=true;
+      }catch(_){play.disabled=true;}
+    }
+  }
+
   function attachMemberRegistry() {
     const root=$('ccs-content');
     if(!root || $('scoc-member-registry') || !root.textContent.includes('إدارة الأعضاء والأدوار')) return;
@@ -193,8 +238,8 @@
     const memberRoot=$('ccs-content');
     if(memberRoot && !memberRoot.dataset.registryObserver){
       memberRoot.dataset.registryObserver='1';
-      new MutationObserver(()=>attachMemberRegistry()).observe(memberRoot,{childList:true,subtree:true});
-      attachMemberRegistry();
+      new MutationObserver(()=>{attachMemberRegistry();enhanceHymnsOffline();}).observe(memberRoot,{childList:true,subtree:true});
+      attachMemberRegistry(); enhanceHymnsOffline();
     }
     db.auth.onAuthStateChange((_event,session) => {
       user = session?.user || null;
