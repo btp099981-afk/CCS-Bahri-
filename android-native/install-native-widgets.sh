@@ -24,14 +24,14 @@ widgets = [
     ("ScocShortcutsWidget", "shortcuts"),
 ]
 if "ScocVerseWidget" not in s:
-    block = "\\n        <!-- SCOC Bahri home-screen widgets -->\\n"
+    block = "\n        <!-- SCOC Bahri home-screen widgets -->\n"
     for class_name, key in widgets:
         block += (
             f'        <receiver android:name=".{class_name}" android:exported="true" '
-            f'android:label="SCOC Bahri — {key}">\\n'
-            '            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>\\n'
-            f'            <meta-data android:name="android.appwidget.provider" android:resource="@xml/scoc_widget_{key}" />\\n'
-            '        </receiver>\\n'
+            f'android:label="SCOC Bahri — {key}">\n'
+            '            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>\n'
+            f'            <meta-data android:name="android.appwidget.provider" android:resource="@xml/scoc_widget_{key}" />\n'
+            '        </receiver>\n'
         )
     s = s.replace("</application>", block + "    </application>")
 p.write_text(s)
