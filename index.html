@@ -527,7 +527,8 @@ async function updateAdminCounts(){
  ];
  const results=await Promise.all(jobs);
  const values=[(results[0].count||0)+(results[1].count||0),results[2].count||0,results[3].count||0];
- ids.forEach((id,i)=>{const el=document.getElementById(id);if(el)el.textContent=results[[0,2,3][i]].error?"—":values[i]});
+ const errors=[results[0].error||results[1].error,results[2].error,results[3].error];
+ ids.forEach((id,i)=>{const el=document.getElementById(id);if(el)el.textContent=errors[i]?"—":values[i]});
 }
 function adminTab(tab,btn){document.querySelectorAll(".admin-panel").forEach(p=>p.classList.remove("active"));document.getElementById("admin-"+tab).classList.add("active");document.querySelectorAll(".admin-side button[data-admin]").forEach(b=>b.classList.remove("active"));btn.classList.add("active");if(tab==="prayers")renderPrayerAdmin()}
 function openLogin(){document.getElementById("loginModal").classList.add("show")}
