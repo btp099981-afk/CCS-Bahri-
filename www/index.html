@@ -334,6 +334,7 @@ async function renderSermons(){
  const {data,error}=await supabaseClient.from("ccs_sermons").select("id,title,category,description,media_url,published_at").eq("status","published").order("published_at",{ascending:false}).limit(100);
  if(error){box.innerHTML='<div class="empty">تعذر تحميل العظات حالياً.</div>';return}
  sermons=(data||[]).map(s=>({title:s.title,category:s.category,desc:s.description||"",date:s.published_at,url:s.media_url||""}));
+ updateAdminCounts();
  const q=(document.getElementById("sermonSearch")?.value||"").toLowerCase(),cat=document.getElementById("sermonCategory")?.value||"";
  const list=sermons.filter(s=>(s.title+" "+s.desc).toLowerCase().includes(q)&&(!cat||s.category===cat));
  box.innerHTML=list.map(s=>{
@@ -349,6 +350,7 @@ async function renderLibrary(){
  const {data,error}=await supabaseClient.from("ccs_library_items").select("id,title,item_type,description,file_url,created_at").eq("status","published").order("created_at",{ascending:false}).limit(200);
  if(error){box.innerHTML='<div class="empty">تعذر تحميل المكتبة الرقمية حالياً.</div>';return}
  library=(data||[]).map(x=>({title:x.title,type:x.item_type,desc:x.description||"",url:x.file_url||"",created_at:x.created_at}));
+ updateAdminCounts();
  const q=(document.getElementById("librarySearch")?.value||"").toLowerCase(),type=document.getElementById("libraryType")?.value||"";
  const list=library.filter(x=>(x.title+" "+x.desc).toLowerCase().includes(q)&&(!type||x.type===type));
  box.innerHTML=list.map(x=>`<article class="card"><div class="library-item"><div class="file-icon">${esc((x.type||"FILE").slice(0,4))}</div><div><h3>${esc(x.title)}</h3><p>${esc(x.type)} • ${esc(x.desc)}</p></div></div><a class="btn soft" style="margin-top:16px" href="${safeUrl(x.url)}" target="_blank" rel="noopener">فتح / تنزيل الملف ↗</a></article>`).join("")||'<div class="empty">لا توجد ملفات منشورة حالياً.</div>';
