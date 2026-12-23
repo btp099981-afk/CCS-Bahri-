@@ -73,6 +73,7 @@ as $$
     where id = p_channel_id
       and leader_id = (select auth.uid())
       and is_active = true
+      and service_date = (now() at time zone 'Africa/Khartoum')::date
   );
 $$;
 
@@ -103,7 +104,7 @@ with check (
 drop policy if exists "scoc daily leader reads assigned channel" on public.ccs_leader_channels;
 create policy "scoc daily leader reads assigned channel"
 on public.ccs_leader_channels for select to authenticated
-using (leader_id = auth.uid() and is_active = true);
+using (leader_id = auth.uid() and is_active = true and service_date = (now() at time zone 'Africa/Khartoum')::date);
 
 drop policy if exists "scoc participants read messages" on public.ccs_leader_messages;
 create policy "scoc participants read messages"
