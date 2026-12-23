@@ -106,12 +106,96 @@
     }
   }
 
+  function parseCsv(text) {
+    const rows=[]; let row=[],cell='',quoted=false;
+    for(let i=0;i<text.length;i++){
+      const ch=text[i];
+      if(quoted){if(ch==='"'&&text[i+1]==='"'){cell+='"';i++;}else if(ch==='"')quoted=false;else cell+=ch;}
+      else if(ch==='"')quoted=true;
+      else if(ch===','){row.push(cell.trim());cell='';}
+      else if(ch==='\\n'){row.push(cell.trim());rows.push(row);row=[];cell='';}
+      else if(ch!=='\\r')cell+=ch;
+    }
+    if(cell.length||row.length){row.push(cell.trim());rows.push(row);}
+    return rows.filter(r=>r.some(v=>v!==''));
+  }
+
+  function attachMemberRegistry() {
+    const root=$('ccs-content');
+    if(!root || $('scoc-member-registry') || !root.textContent.includes('إدارة الأعضاء والأدوار')) return;
+    if(profile?.role!=='admin') return;
+    const card=document.createElement('section');
+    card.id='scoc-member-registry';
+    card.className='ccs-panel';
+    card.innerHTML=`
+      <h3>سجل عضوية الكنيسة</h3>
+      <p class="muted">استورد قائمة الأعضاء من Excel بعد حفظها بصيغة CSV. الحقول المطلوبة: الاسم الرباعي، رقم الهاتف الدولي، رقم العضوية. لا تظهر هذه البيانات للأعضاء الآخرين.</p>
+      <div class="scoc-actions"><button type="button" id="scoc-member-template">تنزيل نموذج CSV</button><label style="display:inline-flex;align-items:center;gap:8px">اختر ملف CSV <input id="scoc-member-csv" type="file" accept=".csv,text/csv"></label></div>
+      <p id="scoc-member-import-status" class="muted" aria-live="polite"></p>
+      <input id="scoc-member-search" placeholder="ابحث بالاسم أو رقم العضوية أو الهاتف" aria-label="بحث في سجل الأعضاء">
+      <div id="scoc-member-registry-list" class="muted">جارٍ تحميل السجل...</div>`;
+    root.appendChild(card);
+    $('scoc-member-template').onclick=()=>{
+      const csv='full_name,phone_e164,membership_number\\nالاسم الرباعي,+249900000000,SC-0001\\n';
+      const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download='scoc-member-registry-template.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+    };
+    $('scoc-member-csv').onchange=async e=>{
+      const file=e.target.files?.[0]; if(!file)return;
+      const status=$('scoc-member-import-status'); status.textContent='جارٍ قراءة الملف والتحقق من البيانات...';
+      try{
+        const matrix=parseCsv(await file.text());
+        if(matrix.length<2)throw new Error('الملف لا يحتوي على سجلات.');
+        const header=matrix.shift().map(x=>x.toLowerCase().replace(/[\\s_-]/g,''));
+        const find=aliases=>header.findIndex(h=>aliases.includes(h));
+        const ni=find(['fullname','name','الاسم','الاسم الرباعي','الاسم الرباعي'.replace(/ /g,'')]);
+        const pi=find(['phonee164','phone','mobile','الهاتف','رقمالهاتف','رقم الهاتف'.replace(/ /g,'')]);
+        const mi=find(['membershipnumber','membernumber','membershipid','رقمالعضوية','رقم العضوية'.replace(/ /g,'')]);
+        if(ni<0||pi<0||mi<0)throw new Error('عناوين الأعمدة المطلوبة: full_name, phone_e164, membership_number.');
+        const records=matrix.map((r,i)=>{
+          const full_name=(r[ni]||'').trim(),phone_e164=(r[pi]||'').replace(/[\\s()\\-]/g,'').replace(/^00/,'+'),membership_number=(r[mi]||'').trim();
+          if(full_name.length<5||!/^\\+[1-9][0-9]{7,14}$/.test(phone_e164)||membership_number.length<2)throw new Error('بيانات غير صالحة في الصف '+(i+2)+'. تحقق من الاسم والهاتف الدولي ورقم العضوية.');
+          return {full_name,phone_e164,membership_number,is_active:true};
+        });
+        if(new Set(records.map(x=>x.membership_number)).size!==records.length)throw new Error('يوجد رقم عضوية مكرر داخل الملف.');
+        if(new Set(records.map(x=>x.phone_e164)).size!==records.length)throw new Error('يوجد رقم هاتف مكرر داخل الملف.');
+        const {error}=await db.from('ccs_member_registry').upsert(records,{onConflict:'membership_number'});
+        if(error)throw error;
+        status.textContent='تم استيراد/تحديث '+records.length+' سجل عضوية. لم تُرسل أي رسالة إلى الأعضاء بعد.';
+        await renderMemberRegistry();
+      }catch(error){status.textContent='لم يتم الاستيراد: '+(error.message||error);}
+      finally{e.target.value='';}
+    };
+    $('scoc-member-search').oninput=renderMemberRegistry;
+    renderMemberRegistry();
+  }
+
+  async function renderMemberRegistry() {
+    const box=$('scoc-member-registry-list'); if(!box||!db||profile?.role!=='admin')return;
+    const {data,error}=await db.from('ccs_member_registry').select('id,full_name,phone_e164,membership_number,is_active,user_id').order('full_name').limit(500);
+    if(error){box.textContent='تعذر تحميل سجل العضوية. تأكد من تطبيق ملف SCOC_Bahri_Member_Registry.sql.';return;}
+    const q=($('scoc-member-search')?.value||'').trim().toLowerCase();
+    const rows=(data||[]).filter(x=>(x.full_name+' '+x.phone_e164+' '+x.membership_number).toLowerCase().includes(q));
+    box.innerHTML=rows.length?rows.map(x=>`
+      <div class="ccs-item"><b>${esc(x.full_name)}</b><p class="muted">${esc(x.membership_number)} · ${esc(x.phone_e164)} · ${x.user_id?'مرتبط بحساب':'لم يُربط بعد'} · ${x.is_active?'نشط':'موقوف'}</p>
+      <button type="button" class="secondary" data-member-registry-toggle="${esc(x.id)}" data-active="${x.is_active}">${x.is_active?'إيقاف العضوية':'تفعيل العضوية'}</button></div>`).join(''):'<p>لا توجد سجلات مطابقة.</p>';
+    box.querySelectorAll('[data-member-registry-toggle]').forEach(b=>b.onclick=async()=>{
+      const {error:err}=await db.from('ccs_member_registry').update({is_active:b.dataset.active!=='true'}).eq('id',b.dataset.memberRegistryToggle);
+      if(err)alert('تعذر تحديث العضوية: '+err.message);else renderMemberRegistry();
+    });
+  }
+
   async function initClient() {
     if (!window.supabase?.createClient) return;
     db = (typeof supabaseClient !== 'undefined' && supabaseClient) || window.supabase.createClient(PROJECT_URL,PUBLIC_KEY);
     const {data} = await db.auth.getSession();
     user = data?.session?.user || null;
     await loadProfile();
+    const memberRoot=$('ccs-content');
+    if(memberRoot && !memberRoot.dataset.registryObserver){
+      memberRoot.dataset.registryObserver='1';
+      new MutationObserver(()=>attachMemberRegistry()).observe(memberRoot,{childList:true,subtree:true});
+      attachMemberRegistry();
+    }
     db.auth.onAuthStateChange((_event,session) => {
       user = session?.user || null;
       setTimeout(async()=>{await loadProfile(); await refreshInbox(); await loadFeedback(); subscribeInbox();},0);
