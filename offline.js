@@ -33,6 +33,22 @@ async function download(url,label){
  await tx('downloads','readwrite',s=>s.put(item));emit();return item;
 }
 async function removeDownload(key){await tx('downloads','readwrite',s=>s.delete(key));emit()}
+async function shareDownload(item){
+ if(!item)throw new Error('الملف غير موجود');
+ const safe=(item.label||'scoc-content').replace(/[^a-zA-Z0-9._-]+/g,'_').slice(0,90)||'scoc-content';
+ const cap=window.Capacitor, plugins=cap&&cap.Plugins;
+ if(plugins&&plugins.Filesystem&&plugins.Share){
+  const reader=new FileReader(),base64=await new Promise((resolve,reject)=>{reader.onload=()=>resolve(String(reader.result).split(',')[1]);reader.onerror=()=>reject(reader.error);reader.readAsDataURL(item.blob)});
+  const file=await plugins.Filesystem.writeFile({path:'scoc-offline/'+safe,data:base64,directory:plugins.Filesystem.Directory.Cache,recursive:true});
+  return plugins.Share.share({title:item.label,text:'محتوى من منصة SCOC Bahri',files:[file.uri],dialogTitle:'مشاركة المحتوى — اختر Bluetooth إن كان متاحاً'});
+ }
+ if(navigator.share&&typeof File!=='undefined'){
+  const f=new File([item.blob],safe,{type:item.type});
+  if(!navigator.canShare||navigator.canShare({files:[f]}))return navigator.share({files:[f],title:item.label});
+ }
+ const u=URL.createObjectURL(item.blob),a=document.createElement('a');a.href=u;a.download=safe;a.click();setTimeout(()=>URL.revokeObjectURL(u),30000);
+ return {downloaded:true};
+}
 async function queue(type,payload){
  if(!type||typeof type!=='string')throw new Error('نوع العملية مطلوب');
  const item={id:id(),type,payload,createdAt:Date.now(),attempts:0,status:'pending'};
@@ -62,7 +78,7 @@ async function render(){
  '<div class="scoc-offline-stats"><span>التنزيلات: <b>'+st.downloads+'</b></span><span>الملاحظات: <b>'+st.notes+'</b></span><span>بانتظار المزامنة: <b>'+st.pending+'</b></span><span>المساحة: <b>'+fmt(st.bytes)+'</b></span></div>'+
  '<h4>حفظ محتوى للاستخدام دون إنترنت</h4><form id="scocDownloadForm"><input id="scocDownloadUrl" type="url" placeholder="رابط ملف صوتي أو PDF أو صورة" required><input id="scocDownloadLabel" placeholder="اسم المحتوى (اختياري)"><button>تنزيل وحفظ</button></form><small>قد تمنع بعض المواقع الخارجية التنزيل بسبب إعدادات CORS. استخدم روابط الملفات المباشرة المصرح بها.</small>'+
  '<h4>ملاحظات محلية</h4><form id="scocNoteForm"><input id="scocNoteTitle" placeholder="عنوان الملاحظة"><textarea id="scocNoteBody" placeholder="اكتب ملاحظة أو طلباً للاحتفاظ به على هذا الجهاز" required></textarea><button>حفظ على الجهاز</button></form>'+
- '<h4>المحتوى المحفوظ</h4><div class="scoc-offline-list">'+d.map(x=>'<div class="scoc-offline-item"><a href="#" data-open-download="'+x.id+'">'+esc(x.label)+'</a> <small>'+fmt(x.size)+'</small><button data-delete-download="'+x.id+'">حذف</button></div>').join('')+(d.length?'':'<p>لا توجد تنزيلات بعد.</p>')+'</div>'+
+ '<h4>المحتوى المحفوظ</h4><div class="scoc-offline-list">'+d.map(x=>'<div class="scoc-offline-item"><a href="#" data-open-download="'+x.id+'">'+esc(x.label)+'</a> <small>'+fmt(x.size)+'</small><button data-share-download="'+x.id+'">مشاركة</button><button data-delete-download="'+x.id+'">حذف</button></div>').join('')+(d.length?'':'<p>لا توجد تنزيلات بعد.</p>')+'</div>'+
  '<h4>الملاحظات</h4><div class="scoc-offline-list">'+n.map(x=>'<div class="scoc-offline-item"><b>'+esc(x.title)+'</b><p>'+esc(x.body).replace(/\n/g,'<br>')+'</p><button data-delete-note="'+x.id+'">حذف</button></div>').join('')+(n.length?'':'<p>لا توجد ملاحظات بعد.</p>')+'</div>'+
  '<div class="scoc-offline-actions"><button type="button" id="scocSyncNow">محاولة مزامنة العمليات المدعومة</button><button type="button" id="scocExport">تصدير الملاحظات</button><label class="scoc-import">استيراد ملاحظات<input type="file" id="scocImportFile" accept="application/json,.json"></label></div>'+
  '<p class="scoc-offline-foot">الملاحظات والتنزيلات تبقى على هذا الجهاز. لا تُرسل العمليات المعلقة تلقائياً ما لم تُسجّل المنصة معالج مزامنة آمن لنوع العملية.</p>';
@@ -70,6 +86,7 @@ async function render(){
  document.getElementById('scocDownloadForm').onsubmit=async e=>{e.preventDefault();const b=e.currentTarget.querySelector('button');b.disabled=true;try{await download(document.getElementById('scocDownloadUrl').value,document.getElementById('scocDownloadLabel').value);await render()}catch(err){alert(err.message)}finally{b.disabled=false}};
  document.getElementById('scocNoteForm').onsubmit=async e=>{e.preventDefault();await saveNote(document.getElementById('scocNoteTitle').value,document.getElementById('scocNoteBody').value);await render()};
  panel.querySelectorAll('[data-delete-download]').forEach(b=>b.onclick=async()=>{await removeDownload(b.dataset.deleteDownload);render()});
+ panel.querySelectorAll('[data-share-download]').forEach(b=>b.onclick=async()=>{const item=d.find(x=>x.id===b.dataset.shareDownload);try{await shareDownload(item)}catch(err){alert('تعذرت المشاركة: '+err.message)}});
  panel.querySelectorAll('[data-delete-note]').forEach(b=>b.onclick=async()=>{await deleteNote(b.dataset.deleteNote);render()});
  panel.querySelectorAll('[data-open-download]').forEach(a=>a.onclick=async e=>{e.preventDefault();const item=d.find(x=>x.id===a.dataset.openDownload);if(!item)return;const u=URL.createObjectURL(item.blob);const w=window.open(u,'_blank');if(!w){const link=document.createElement('a');link.href=u;link.download=item.label;link.click()}setTimeout(()=>URL.revokeObjectURL(u),60000)});
  document.getElementById('scocSyncNow').onclick=async()=>{const r=await processQueue();alert('تمت مزامنة '+r.sent+' عملية. المتبقي: '+r.pending);render()};
