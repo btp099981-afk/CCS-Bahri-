@@ -6,7 +6,8 @@ returns boolean language sql stable security definer set search_path = ''
 as $$
   select exists (
     select 1 from public.ccs_member_registry m
-    where m.user_id=(select auth.uid()) and m.is_active=true
+    join public.ccs_profiles p on p.id=m.user_id
+    where m.user_id=(select auth.uid()) and m.is_active=true and p.is_active=true
   );
 $$;
 revoke all on function private.ccs_is_verified_member() from public, anon;
