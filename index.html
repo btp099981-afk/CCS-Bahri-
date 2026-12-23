@@ -517,6 +517,8 @@ function showBibleQuestion(){const q=gameOrder[gameIndex];el('ccs-game-question'
 el('ccs-game-start').onclick=startBibleGame;
 
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const makeChannelCode=()=>{const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';const b=new Uint8Array(12);crypto.getRandomValues(b);return Array.from(b,x=>a[x%a.length]).join('')};
+const hashChannelCode=async code=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(code.trim().toUpperCase())))).map(x=>x.toString(16).padStart(2,'0')).join('');
 const content=el('ccs-content');
 el('ccs-open').onclick=()=>{el('ccs-cloud').classList.add('open');load(tab)};
 el('ccs-close').onclick=()=>el('ccs-cloud').classList.remove('open');
@@ -580,11 +582,11 @@ async function renderLeaderChannel(){
   const pr=await client.from('ccs_profiles').select('id,display_name,role').order('display_name');
   if(pr.error){content.innerHTML='<p>تعذر تحميل قائمة الحسابات: '+esc(pr.error.message)+'</p>';return}
   profiles=pr.data||[];
-  const {data,error}=await client.from('ccs_leader_channels').select('id,secretary_id,leader_id,service_date,channel_title').order('created_at',{ascending:false}).limit(100);
+  const {data,error}=await client.from('ccs_leader_channels').select('id,secretary_id,leader_id,service_date,channel_title,access_code_hash,is_active').order('created_at',{ascending:false}).limit(100);
   if(error){content.innerHTML='<p>تعذر تحميل القنوات: '+esc(error.message)+'</p>';return}
   channels=data||[];
  }else{
-  const {data,error}=await client.from('ccs_leader_channels').select('id,secretary_id,leader_id,service_date,channel_title').order('created_at',{ascending:false});
+  const {data,error}=await client.from('ccs_leader_channels').select('id,secretary_id,leader_id,service_date,channel_title,access_code_hash,is_active').eq('is_active',true).order('created_at',{ascending:false});
   if(error){content.innerHTML='<p>تعذر تحميل قنواتك: '+esc(error.message)+'</p>';return}
   channels=data||[];
  }
@@ -593,37 +595,41 @@ async function renderLeaderChannel(){
  if(isAdmin){
   content.innerHTML='<h3>إدارة القنوات الخاصة</h3><p class="muted">أنشئ قناة مستقلة تربط شخصين فقط: السكرتير وقائد اليوم. الإدارة تنشئ القناة وتديرها، لكنها ليست طرفاً في المحادثة ولا تقرأ رسائلها. لا توجد حالة فتح أو إغلاق تلقائية. اعتمد حسابي السكرتير والقائد أولاً من «اعتماد الناشرين» مع اختيار «عضو قناة خاصة فقط» لكليهما.</p>'+
    '<div class="ccs-panel"><b>إنشاء قناة جديدة</b><div class="ccs-grid"><div><label>السكرتير</label><select id="leader-secretary-id">'+profileOptions+'</select></div><div><label>قائد اليوم</label><select id="leader-user-id">'+profileOptions+'</select></div><div><label>تاريخ الخدمة</label><input id="leader-service-date" type="date" value="'+new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Khartoum'})+'"></div><div><label>اسم القناة</label><input id="leader-channel-title" value="قناة السكرتير وقائد اليوم"></div></div><button id="leader-create-channel" type="button">＋ إضافة قناة</button><p class="muted" id="leader-admin-status" aria-live="polite"></p></div>'+
-   '<div class="ccs-panel"><b>القنوات التي أنشأتها</b>'+(channels.length?channels.map(c=>{const sec=profiles.find(p=>p.id===c.secretary_id),lead=profiles.find(p=>p.id===c.leader_id);return '<div class="ccs-item"><b>'+esc(c.channel_title)+'</b><p class="muted">السكرتير: '+esc(sec?.display_name||'عضو')+' · القائد: '+esc(lead?.display_name||'عضو')+' · '+esc(c.service_date)+'</p></div>'}).join(''):'<p class="muted">لم تُنشأ أي قناة بعد. القنوات لا تُنشأ تلقائياً.</p>')+'</div>';
+   '<div class="ccs-panel"><b>القنوات التي أنشأتها</b>'+(channels.length?channels.map(c=>{const sec=profiles.find(p=>p.id===c.secretary_id),lead=profiles.find(p=>p.id===c.leader_id);return '<div class="ccs-item"><b>'+esc(c.channel_title)+'</b><p class="muted">السكرتير: '+esc(sec?.display_name||'عضو')+' · القائد: '+esc(lead?.display_name||'عضو')+' · '+esc(c.service_date)+' · '+(c.is_active?'نشطة':'موقوفة')+'</p><button type="button" data-rotate-channel="'+c.id+'">إنشاء / تغيير رمز الدخول</button><button type="button" data-toggle-channel="'+c.id+'" data-active="'+c.is_active+'">'+(c.is_active?'إيقاف القناة':'تفعيل القناة')+'</button><p class="muted" data-code-output="'+c.id+'"></p></div>'}).join(''):'<p class="muted">لم تُنشأ أي قناة بعد. القنوات لا تُنشأ تلقائياً.</p>')+'</div>';
   if(el('leader-create-channel'))el('leader-create-channel').onclick=async()=>{
    const secretary_id=el('leader-secretary-id').value,leader_id=el('leader-user-id').value,service_date=el('leader-service-date').value,channel_title=el('leader-channel-title').value.trim()||'قناة السكرتير وقائد اليوم';
    const status=el('leader-admin-status');
    if(!secretary_id||!leader_id){status.textContent='يجب أن يكون حساب السكرتير والقائد مسجلين أولاً.';return}
    if(secretary_id===leader_id){status.textContent='اختر شخصين مختلفين؛ القناة مخصصة لعضوين فقط.';return}
    if(!service_date){status.textContent='اختر تاريخ الخدمة.';return}
-   const {error}=await client.from('ccs_leader_channels').insert({secretary_id,leader_id,service_date,channel_title,created_by:user.id,is_active:true});
-   status.textContent=error?'تعذر إنشاء القناة: '+error.message:'تم إنشاء القناة وربط السكرتير بالقائد المحدد فقط.';
+   const accessCode=makeChannelCode(),access_code_hash=await hashChannelCode(accessCode);
+   const {error}=await client.from('ccs_leader_channels').insert({secretary_id,leader_id,service_date,channel_title,created_by:user.id,is_active:true,access_code_hash});
+   status.textContent=error?'تعذر إنشاء القناة: '+error.message:'تم إنشاء القناة. رمز الدخول الخاص بها (اعرضه للطرفين فقط): '+accessCode+' — احتفظ به الآن؛ لن يظهر كاملاً مرة أخرى.';
    if(!error)await renderLeaderChannel();
   };
+  content.querySelectorAll('[data-rotate-channel]').forEach(b=>b.onclick=async()=>{const code=makeChannelCode(),hash=await hashChannelCode(code),id=b.dataset.rotateChannel;const {error}=await client.from('ccs_leader_channels').update({access_code_hash:hash}).eq('id',id);const out=content.querySelector('[data-code-output="'+id+'"]');if(out)out.textContent=error?'تعذر تغيير الرمز: '+error.message:'الرمز الجديد: '+code+' — انسخه وشاركه مع السكرتير والقائد فقط.'});
+  content.querySelectorAll('[data-toggle-channel]').forEach(b=>b.onclick=async()=>{const active=b.dataset.active==='true';const {error}=await client.from('ccs_leader_channels').update({is_active:!active}).eq('id',b.dataset.toggleChannel);if(error)msg(error.message);else await renderLeaderChannel()});
   return;
  }
  if(!channels.length){
   content.innerHTML='<h3>قناتي الخاصة</h3><p class="muted">لا توجد قناة مرتبطة بحسابك حالياً. عندما يضيفك المدير مع قائد اليوم أو السكرتير ستظهر القناة هنا تلقائياً.</p>';
   return;
  }
- content.innerHTML='<h3>قناتي الخاصة</h3><p class="muted">هذه المحادثة خاصة بين السكرتير وقائد اليوم المحددين فقط.</p><label>القناة</label><select id="leader-channel-select">'+channelOptions+'</select><div id="leader-message-list" class="ccs-panel" style="height:320px;overflow:auto"></div><form id="leader-message-form"><textarea id="leader-message-body" rows="3" maxlength="5000" placeholder="اكتب رسالة..." required></textarea><button type="submit">إرسال الرسالة</button></form><p class="muted" id="leader-channel-status" aria-live="polite"></p>';
+ content.innerHTML='<h3>قناتي الخاصة</h3><p class="muted">الدخول برمز خاص أنشأته الإدارة، وليس بالبريد الإلكتروني. سجّل الدخول أولاً برقم الهاتف المعتمد، ثم أدخل رمز القناة الذي استلمته من الإدارة.</p><label>القناة</label><select id="leader-channel-select">'+channelOptions+'</select><label>رمز دخول القناة</label><input id="leader-channel-code" autocomplete="off" autocapitalize="characters" placeholder="أدخل الرمز الذي أعطتك الإدارة إياه"><button id="leader-unlock-channel" type="button">فتح القناة</button><p id="leader-code-status" class="muted" aria-live="polite"></p><div id="leader-chat-area" style="display:none"><div id="leader-message-list" class="ccs-panel" style="height:320px;overflow:auto"></div><form id="leader-message-form"><textarea id="leader-message-body" rows="3" maxlength="5000" placeholder="اكتب رسالة..." required></textarea><button type="submit">إرسال الرسالة</button></form><p class="muted" id="leader-channel-status" aria-live="polite"></p></div>';
  const select=el('leader-channel-select');
  const open=async id=>{
   if(leaderRealtime){await client.removeChannel(leaderRealtime);leaderRealtime=null}
   await renderLeaderMessages(id);
   leaderRealtime=client.channel('scoc-private-channel-'+id).on('postgres_changes',{event:'INSERT',schema:'public',table:'ccs_leader_messages',filter:'channel_id=eq.'+id},()=>renderLeaderMessages(id)).subscribe();
  };
- select.onchange=()=>open(select.value);
- await open(select.value);
+ let unlockedChannel=null;
+ el('leader-unlock-channel').onclick=async()=>{const chosen=channels.find(x=>x.id===select.value),entered=el('leader-channel-code').value.trim().toUpperCase(),status=el('leader-code-status');if(!chosen||!entered){status.textContent='اختر القناة وأدخل رمز الدخول.';return}if(!chosen.access_code_hash){status.textContent='لم تُعيّن الإدارة رمزاً لهذه القناة بعد. اطلب من الإدارة إصدار رمز.';return}const digest=await hashChannelCode(entered);if(digest!==chosen.access_code_hash){status.textContent='الرمز غير صحيح. تحقق من الرمز الذي استلمته.';el('leader-chat-area').style.display='none';return}unlockedChannel=chosen.id;status.textContent='تم التحقق من الرمز.';el('leader-chat-area').style.display='block';await open(chosen.id)};
+ select.onchange=()=>{unlockedChannel=null;el('leader-chat-area').style.display='none';el('leader-code-status').textContent='أدخل رمز هذه القناة لفتحها.'};
  el('leader-message-form').onsubmit=async ev=>{
-  ev.preventDefault();const body=el('leader-message-body').value.trim();if(!body)return;
-  const {error}=await client.from('ccs_leader_messages').insert({channel_id:select.value,sender_id:user.id,body});
+  ev.preventDefault();const body=el('leader-message-body').value.trim();if(!body||!unlockedChannel)return;
+  const {error}=await client.from('ccs_leader_messages').insert({channel_id:unlockedChannel,sender_id:user.id,body});
   if(error){el('leader-channel-status').textContent='تعذر إرسال الرسالة: '+error.message;return}
-  el('leader-message-body').value='';el('leader-channel-status').textContent='تم إرسال الرسالة.';await renderLeaderMessages(select.value);
+  el('leader-message-body').value='';el('leader-channel-status').textContent='تم إرسال الرسالة.';await renderLeaderMessages(unlockedChannel);
  };
 }
 
