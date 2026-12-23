@@ -503,10 +503,10 @@ async function renderLeaderChannel(){
   if(error){content.innerHTML='<p>تعذر تحميل قنواتك: '+esc(error.message)+'</p>';return}
   channels=data||[];
  }
- const profileOptions=profiles.map(p=>'<option value="'+p.id+'">'+esc(p.display_name||'عضو')+' · '+esc(p.role)+'</option>').join('');
+ const profileOptions=profiles.filter(p=>p.role!=='admin').map(p=>'<option value="'+p.id+'">'+esc(p.display_name||'عضو')+' · '+esc(p.role)+'</option>').join('');
  const channelOptions=channels.map(c=>'<option value="'+c.id+'">'+esc(c.channel_title)+' · '+esc(c.service_date)+'</option>').join('');
  if(isAdmin){
-  content.innerHTML='<h3>إدارة القنوات الخاصة</h3><p class="muted">أنشئ قناة مستقلة تربط شخصين فقط: السكرتير وقائد اليوم. الإدارة تنشئ القناة وتديرها، لكنها ليست طرفاً في المحادثة ولا تقرأ رسائلها. لا توجد حالة فتح أو إغلاق تلقائية.</p>'+
+  content.innerHTML='<h3>إدارة القنوات الخاصة</h3><p class="muted">أنشئ قناة مستقلة تربط شخصين فقط: السكرتير وقائد اليوم. الإدارة تنشئ القناة وتديرها، لكنها ليست طرفاً في المحادثة ولا تقرأ رسائلها. لا توجد حالة فتح أو إغلاق تلقائية. اعتمد حسابي السكرتير والقائد أولاً من «اعتماد الناشرين» مع اختيار «عضو قناة خاصة فقط» لكليهما.</p>'+
    '<div class="ccs-panel"><b>إنشاء قناة جديدة</b><div class="ccs-grid"><div><label>السكرتير</label><select id="leader-secretary-id">'+profileOptions+'</select></div><div><label>قائد اليوم</label><select id="leader-user-id">'+profileOptions+'</select></div><div><label>تاريخ الخدمة</label><input id="leader-service-date" type="date" value="'+new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Khartoum'})+'"></div><div><label>اسم القناة</label><input id="leader-channel-title" value="قناة السكرتير وقائد اليوم"></div></div><button id="leader-create-channel" type="button">＋ إضافة قناة</button><p class="muted" id="leader-admin-status" aria-live="polite"></p></div>'+
    '<div class="ccs-panel"><b>القنوات التي أنشأتها</b>'+(channels.length?channels.map(c=>{const sec=profiles.find(p=>p.id===c.secretary_id),lead=profiles.find(p=>p.id===c.leader_id);return '<div class="ccs-item"><b>'+esc(c.channel_title)+'</b><p class="muted">السكرتير: '+esc(sec?.display_name||'عضو')+' · القائد: '+esc(lead?.display_name||'عضو')+' · '+esc(c.service_date)+'</p></div>'}).join(''):'<p class="muted">لم تُنشأ أي قناة بعد. القنوات لا تُنشأ تلقائياً.</p>')+'</div>';
   if(el('leader-create-channel'))el('leader-create-channel').onclick=async()=>{
