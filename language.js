@@ -61,6 +61,7 @@
   function translate(root,lang){
     if(!root)return;
     const map=lang==='en'?arToEn:enToAr;
+    if(root.nodeType===3){replaceText(root,map);return;}
     const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
     let node;while((node=walker.nextNode()))replaceText(node,map);
     const elements=root.nodeType===1?[root,...root.querySelectorAll('*')]:root.querySelectorAll('*');
@@ -73,6 +74,7 @@
     document.documentElement.lang=current;
     document.documentElement.dir=current==='en'?'ltr':'rtl';
     document.body.classList.toggle('en',current==='en');
+    const langButton=document.getElementById('langBtn');if(langButton)langButton.textContent=current==='en'?'AR':'EN';
     translate(document.body,current);
     localStorage.setItem('scoc_language',current);
   }
