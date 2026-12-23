@@ -84,12 +84,14 @@ with check (
   exists(select 1 from public.ccs_profiles p where p.id = (select auth.uid()) and p.role = 'admin')
 );
 
+revoke all on public.ccs_broadcasts from anon, authenticated;
+revoke all on public.ccs_notifications from anon, authenticated;
+revoke all on public.ccs_app_feedback from anon, authenticated;
 grant select on public.ccs_broadcasts to authenticated;
 grant select on public.ccs_notifications to authenticated;
 grant update (read_at) on public.ccs_notifications to authenticated;
-grant select, insert, update on public.ccs_app_feedback to anon, authenticated;
-revoke insert, update, delete on public.ccs_broadcasts from anon, authenticated;
-revoke insert, delete on public.ccs_notifications from anon, authenticated;
+grant select on public.ccs_app_feedback to anon, authenticated;
+grant insert, update on public.ccs_app_feedback to authenticated;
 
 create schema if not exists private;
 grant usage on schema private to authenticated;
