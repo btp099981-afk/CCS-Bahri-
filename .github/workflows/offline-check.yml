@@ -14,11 +14,28 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Check offline JavaScript syntax
+      - name: Check JavaScript syntax in app and offline modules
         run: |
           node --check offline.js
           node --check sw.js
-      - name: Verify offline assets are wired
+          node --check www/offline.js
+          node --check www/sw.js
+          python3 - <<'PY'
+          import re, pathlib
+          for html in ('index.html', 'www/index.html'):
+              source = pathlib.Path(html).read_text(encoding='utf-8')
+              scripts = re.findall(r'<script\\b([^>]*)>(.*?)</script\\s*>', source, re.I | re.S)
+              inline = [body for attrs, body in scripts if 'src=' not in attrs.lower() and body.strip()]
+              if not inline:
+                  raise SystemExit(f'No inline scripts found in {html}')
+              for i, body in enumerate(inline):
+                  pathlib.Path(f'/tmp/{pathlib.Path(html).parent.name or "root"}-{i}.js').write_text(body, encoding='utf-8')
+          PY
+          for f in /tmp/root-*.js /tmp/www-*.js; do [ -f "$f" ] && node --check "$f"; done
+      - name: Verify Android bundle matches web entry points
         run: |
+          cmp -s index.html www/index.html
+          cmp -s offline.js www/offline.js
+          cmp -s sw.js www/sw.js
           grep -q 'src="./offline.js"' index.html
           grep -q "'./offline.js'" sw.js
