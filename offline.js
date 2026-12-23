@@ -88,5 +88,6 @@ function setup(){
  if(navigator.onLine)processQueue();
 }
 window.SCOCOffline={saveNote,deleteNote,download,removeDownload,queue,processQueue,stats,listDownloads:()=>all('downloads'),listNotes:()=>all('notes'),listOutbox:()=>all('outbox')};
+if('serviceWorker'in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='SCOC_SYNC_REQUEST')processQueue()});
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup);else setup();
 })();
