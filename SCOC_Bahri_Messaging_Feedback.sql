@@ -61,7 +61,7 @@ alter table public.ccs_app_feedback enable row level security;
 drop policy if exists ccs_broadcasts_admin_read on public.ccs_broadcasts;
 create policy ccs_broadcasts_admin_read on public.ccs_broadcasts
 for select to authenticated using (
-  exists(select 1 from public.ccs_profiles p where p.id = (select auth.uid()) and p.role = 'admin')
+  exists(select 1 from public.ccs_profiles p where p.id = (select auth.uid()) and p.role = 'admin' and p.is_active is distinct from false)
 );
 
 drop policy if exists ccs_notifications_read_own on public.ccs_notifications;
@@ -77,7 +77,7 @@ create policy ccs_feedback_read_public_approved on public.ccs_app_feedback
 for select to anon, authenticated using (
   moderation_status = 'approved'
   or user_id = (select auth.uid())
-  or exists(select 1 from public.ccs_profiles p where p.id = (select auth.uid()) and p.role = 'admin')
+  or exists(select 1 from public.ccs_profiles p where p.id = (select auth.uid()) and p.role = 'admin' and p.is_active is distinct from false)
 );
 drop policy if exists ccs_feedback_insert_own on public.ccs_app_feedback;
 create policy ccs_feedback_insert_own on public.ccs_app_feedback
@@ -91,10 +91,10 @@ with check (user_id = (select auth.uid()) and moderation_status = 'pending');
 drop policy if exists ccs_feedback_admin_moderate on public.ccs_app_feedback;
 create policy ccs_feedback_admin_moderate on public.ccs_app_feedback
 for update to authenticated using (
-  exists(select 1 from public.ccs_profiles p where p.id = (select auth.uid()) and p.role = 'admin')
+  exists(select 1 from public.ccs_profiles p where p.id = (select auth.uid()) and p.role = 'admin' and p.is_active is distinct from false)
 )
 with check (
-  exists(select 1 from public.ccs_profiles p where p.id = (select auth.uid()) and p.role = 'admin')
+  exists(select 1 from public.ccs_profiles p where p.id = (select auth.uid()) and p.role = 'admin' and p.is_active is distinct from false)
 );
 
 revoke all on public.ccs_broadcasts from anon, authenticated;
@@ -127,7 +127,7 @@ declare
 begin
   if not exists (
     select 1 from public.ccs_profiles p
-    where p.id = (select auth.uid()) and p.role = 'admin'
+    where p.id = (select auth.uid()) and p.role = 'admin' and p.is_active is distinct from false
   ) then
     raise exception 'غير مصرح: الإرسال الجماعي للإدارة فقط';
   end if;
