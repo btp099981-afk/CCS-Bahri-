@@ -583,7 +583,7 @@ async function renderLeaderChannel(){
   const pr=await client.from('ccs_profiles').select('id,display_name,role').order('display_name');
   if(pr.error){content.innerHTML='<p>تعذر تحميل قائمة الحسابات: '+esc(pr.error.message)+'</p>';return}
   profiles=pr.data||[];
-  const {data,error}=await client.from('ccs_leader_channels').select('id,secretary_id,leader_id,service_date,channel_title,access_code_hash,is_active').order('created_at',{ascending:false}).limit(100);
+  const {data,error}=await client.from('ccs_leader_channels').select('id,secretary_id,leader_id,service_date,channel_title,is_active').order('created_at',{ascending:false}).limit(100);
   if(error){content.innerHTML='<p>تعذر تحميل القنوات: '+esc(error.message)+'</p>';return}
   channels=data||[];
  }else{
