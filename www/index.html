@@ -330,7 +330,7 @@ function toggleLang(){const en=document.body.classList.toggle("en"),language=en?
 function setupReveal(){const els=document.querySelectorAll(".card,.stat,.quote");if(!("IntersectionObserver"in window)){els.forEach(e=>e.classList.add("visible"));return}const io=new IntersectionObserver(entries=>entries.forEach(x=>{if(x.isIntersecting){x.target.classList.add("visible");io.unobserve(x.target)}}),{threshold:.08});els.forEach(e=>{e.classList.add("reveal");io.observe(e)})}
 function renderAll(){renderSermons();renderLibrary();renderEvents();renderHomeEvents();updateAdminCounts()}
 async function renderSermons(){
- const box=document.getElementById("sermonGrid");if(!box)return;
+ const box=document.getElementById("sermonGrid");if(!box)return;if(!supabaseClient){box.innerHTML='<div class="empty">اتصال المنصة غير متاح حالياً.</div>';return}
  const {data,error}=await supabaseClient.from("ccs_sermons").select("id,title,category,description,media_url,published_at").eq("status","published").order("published_at",{ascending:false}).limit(100);
  if(error){box.innerHTML='<div class="empty">تعذر تحميل العظات حالياً.</div>';return}
  sermons=(data||[]).map(s=>({title:s.title,category:s.category,desc:s.description||"",date:s.published_at,url:s.media_url||""}));
@@ -345,7 +345,7 @@ async function renderSermons(){
  }).join("")||'<div class="empty">لا توجد عظات منشورة حالياً.</div>';
 }
 async function renderLibrary(){
- const box=document.getElementById("libraryGrid");if(!box)return;
+ const box=document.getElementById("libraryGrid");if(!box)return;if(!supabaseClient){box.innerHTML='<div class="empty">اتصال المنصة غير متاح حالياً.</div>';return}
  const {data,error}=await supabaseClient.from("ccs_library_items").select("id,title,item_type,description,file_url,created_at").eq("status","published").order("created_at",{ascending:false}).limit(200);
  if(error){box.innerHTML='<div class="empty">تعذر تحميل المكتبة الرقمية حالياً.</div>';return}
  library=(data||[]).map(x=>({title:x.title,type:x.item_type,desc:x.description||"",url:x.file_url||"",created_at:x.created_at}));
