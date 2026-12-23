@@ -1086,7 +1086,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
         }
         if (window.SCOCOffline && window.SCOCOffline.listDownloads) {
           const downloads=await window.SCOCOffline.listDownloads();
-          const audioCount=downloads.filter(x=>(x.type||'').startsWith('audio/')||/\\.(mp3|m4a|ogg|oga|wav|aac|opus)$/i.test(x.url||'')).length;
+          const audioCount=downloads.filter(x=>(x.type||'').startsWith('audio/')||/(mp3|m4a|ogg|oga|wav|aac|opus)(?:[?#].*)?$/i.test(x.url||'')).length;
           if(audioCount)hymnsNotice="لديك "+audioCount+" تسجيلات صوتية محفوظة دون إنترنت";
         }
         if (window.SCOCOffline && window.SCOCOffline.listNotes) {
