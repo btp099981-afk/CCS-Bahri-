@@ -1,3 +1,12 @@
--- CCS Bahri access control + bulletin migrations: run order
+-- SCOC Bahri Supabase setup / migration reference
+-- The production project currently has the core phase tables and Bible catalogue.
+-- Apply new migrations in this order when provisioning a fresh project:
 -- 1) supabase_access_control.sql
 -- 2) supabase_bulletins.sql
+-- 3) supabase_phase3.sql
+-- 4) supabase_phase4.sql
+-- 5) SCOC_Bahri_Daily_Leader_Channel.sql
+-- 6) SCOC_Bahri_Functional_Sections.sql
+--
+-- Existing production project: steps 5 and 6 have already been applied through
+-- Supabase migrations. Do not re-run old phases blindly against production.
