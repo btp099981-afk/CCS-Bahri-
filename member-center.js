@@ -128,9 +128,9 @@
   }
 
   async function enhanceHymnsOffline() {
-    const root=$('ccs-content');
+    const root=document;
     if(!root || !window.SCOCOffline)return;
-    const players=root.querySelectorAll('article.ccs-item audio[src]');
+    const players=root.querySelectorAll('#ccs-content article.ccs-item audio[src], #page-sermons audio[src]');
     for(const audio of players){
       const url=audio.getAttribute('src');
       if(!url || audio.dataset.scocOfflineReady)continue;
@@ -253,6 +253,7 @@
     if(memberRoot && !memberRoot.dataset.registryObserver){
       memberRoot.dataset.registryObserver='1';
       new MutationObserver(()=>{attachMemberRegistry();enhanceHymnsOffline();}).observe(memberRoot,{childList:true,subtree:true});
+      new MutationObserver(()=>enhanceHymnsOffline()).observe(document.body,{childList:true,subtree:true});
       attachMemberRegistry(); enhanceHymnsOffline();
     }
     db.auth.onAuthStateChange((_event,session) => {
