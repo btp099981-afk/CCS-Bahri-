@@ -24,7 +24,7 @@ jobs:
       - name: Install dependencies
         run: npm install
       - name: Bundle Supabase client for offline Android
-        run: cp node_modules/@supabase/supabase-js/dist/umd/supabase.min.js www/supabase.min.js
+        run: cp node_modules/@supabase/supabase-js/dist/umd/supabase.js www/supabase.js
       - name: Generate Android project
         run: npx cap add android
       - name: Install native SCOC widgets
