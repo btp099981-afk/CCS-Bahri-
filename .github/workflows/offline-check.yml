@@ -22,6 +22,10 @@ jobs:
           node --check sw.js
           node --check www/offline.js
           node --check www/sw.js
+          bash -n android-native/install-native-widgets.sh
+          grep -q 'schedulePrayerReminder' android-native/app/src/main/java/org/scocbahri/church/ScocWidgetsPlugin.java
+          grep -q 'ScocPrayerReminderReceiver' android-native/app/src/main/java/org/scocbahri/church/ScocPrayerReminderReceiver.java
+          grep -q 'POST_NOTIFICATIONS' android-native/install-native-widgets.sh
           python3 - <<'PY'
           import re, pathlib
           for html in ('index.html', 'www/index.html'):
