@@ -1065,6 +1065,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       let churchNotice = "مواعيد الكنيسة للأعضاء المعتمدين — افتح التطبيق";
       let journeyNotice = "ابدأ رحلتك اليومية بتأمل وصلاة وملاحظة شخصية";
       let gospelNotice = "كلمة رجاء وتشجيع متاحة لك اليوم";
+      let hymnsNotice = "افتح التطبيق لاختيار ترنيمة محفوظة وتشغيلها";
       try {
         if (typeof supabaseClient !== "undefined" && supabaseClient) {
           const wisdom = await supabaseClient.from("ccs_bible_wisdom")
@@ -1083,6 +1084,11 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
             churchNotice=[event.title,date,event.venue].filter(Boolean).join(" • ").slice(0,220);localStorage.setItem('scoc_church_cache',churchNotice);
           }
         }
+        if (window.SCOCOffline && window.SCOCOffline.listDownloads) {
+          const downloads=await window.SCOCOffline.listDownloads();
+          const audioCount=downloads.filter(x=>(x.type||'').startsWith('audio/')||/\\.(mp3|m4a|ogg|oga|wav|aac|opus)$/i.test(x.url||'')).length;
+          if(audioCount)hymnsNotice="لديك "+audioCount+" تسجيلات صوتية محفوظة دون إنترنت";
+        }
         if (window.SCOCOffline && window.SCOCOffline.listNotes) {
           const notes=await window.SCOCOffline.listNotes();
           const today=new Date().toDateString();
@@ -1094,7 +1100,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       await native.updateWidgets({
         verse: verse.slice(0, 240),
         prayer: "تذكيرك بالصلاة — افتح التطبيق",
-        hymns: "افتح التطبيق لاختيار ترنيمة محفوظة وتشغيلها",
+        hymns: hymnsNotice,
         gospel: gospelNotice,
         church: churchNotice,
         journey: journeyNotice,
