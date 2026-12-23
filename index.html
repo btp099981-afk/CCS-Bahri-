@@ -608,7 +608,7 @@ async function renderLeaderChannel(){
    status.textContent=error?'تعذر إنشاء القناة: '+error.message:'تم إنشاء القناة.';
    if(!error){await renderLeaderChannel();const notice=document.createElement('div');notice.className='ccs-panel';notice.textContent='رمز القناة الجديدة (شاركه مع السكرتير وقائد اليوم فقط): '+accessCode+' — انسخه الآن، ولن يظهر كاملاً مرة أخرى.';content.insertBefore(notice,content.firstChild)}
   };
-  content.querySelectorAll('[data-rotate-channel]').forEach(b=>b.onclick=async()=>{const code=makeChannelCode(),hash=await hashChannelCode(code),id=b.dataset.rotateChannel;const {error}=await client.from('ccs_leader_channels').update({access_code_hash:hash}).eq('id',id);const out=content.querySelector('[data-code-output="'+id+'"]');if(out)out.textContent=error?'تعذر تغيير الرمز: '+error.message:'الرمز الجديد: '+code+' — انسخه وشاركه مع السكرتير والقائد فقط.'});
+  content.querySelectorAll('[data-rotate-channel]').forEach(b=>b.onclick=async()=>{const code=makeChannelCode(),hash=await hashChannelCode(code),id=b.dataset.rotateChannel;const {error}=await client.from('ccs_leader_channels').update({access_code_hash:hash,access_code_updated_at:new Date().toISOString()}).eq('id',id);const out=content.querySelector('[data-code-output="'+id+'"]');if(out)out.textContent=error?'تعذر تغيير الرمز: '+error.message:'الرمز الجديد: '+code+' — انسخه وشاركه مع السكرتير والقائد فقط.'});
   content.querySelectorAll('[data-toggle-channel]').forEach(b=>b.onclick=async()=>{const active=b.dataset.active==='true';const {error}=await client.from('ccs_leader_channels').update({is_active:!active}).eq('id',b.dataset.toggleChannel);if(error)msg(error.message);else await renderLeaderChannel()});
   return;
  }
