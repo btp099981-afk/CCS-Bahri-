@@ -13,7 +13,6 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{--navy:#102D56;--navy2:#173b67;--blue:#246BB5;--blue2:#367fc7;--gold:#D6AD55;--gold2:#f0d99e;--bg:#f4f6fb;--surface:#fff;--surface2:#edf1f8;--text:#17233c;--muted:#68758d;--line:rgba(28,49,87,.12);--shadow:0 18px 50px rgba(19,37,72,.10);--shadow2:0 8px 24px rgba(19,37,72,.09);--radius:22px;--good:#18845d;--danger:#c64b55}
 [data-theme="dark"]{--bg:#0b1222;--surface:#111c31;--surface2:#17243d;--text:#edf2ff;--muted:#a2afc6;--line:rgba(220,231,255,.12);--shadow:0 18px 50px rgba(0,0,0,.28);--shadow2:0 8px 24px rgba(0,0,0,.22)}
@@ -249,11 +248,19 @@ html[dir="ltr"] .reveal{transform:translate(-14px,16px)}
   <div class="field"><label>البريد الإلكتروني</label><input type="email" id="loginEmail" required autocomplete="username" placeholder="name@example.com"></div>
   <div class="field"><label>كلمة المرور</label><input type="password" id="loginPassword" required autocomplete="current-password"></div>
   <button class="btn primary" style="width:100%" id="loginBtn">تسجيل الدخول</button>
+  <button type="button" id="legacy-forgot-password" class="btn soft" style="width:100%;margin-top:8px">نسيت كلمة المرور؟ أرسل رابط الاستعادة</button>
+  <div id="legacy-reset-box" style="display:none;margin-top:14px;padding:14px;border:1px solid var(--border);border-radius:14px">
+   <b>تعيين كلمة مرور جديدة</b>
+   <input type="password" id="legacy-new-pass" minlength="8" autocomplete="new-password" placeholder="كلمة المرور الجديدة (8 أحرف على الأقل)">
+   <input type="password" id="legacy-new-pass2" minlength="8" autocomplete="new-password" placeholder="تأكيد كلمة المرور الجديدة">
+   <button type="button" class="btn primary" id="legacy-save-password" style="width:100%">حفظ كلمة المرور الجديدة</button>
+  </div>
  </form>
  <p style="font-size:11px;color:var(--muted);line-height:1.9;margin:15px 0 0">يلزم تفعيل Supabase وإعداد سياسات الأمان قبل استخدام حسابات حقيقية. لا يوجد دخول تجريبي بصلاحية مسؤول.</p>
 </div></div>
 <div class="toast" id="toast"></div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const CONFIG_DEFAULT={url:"https://nlppdubxifkoniucbdkw.supabase.co",key:"sb_publishable_ub2QRb5QWDodPjeJQz4_Mg_6xKN-ULZ"};
 let supabaseClient=null,currentUser=null,currentProfile=null;
@@ -306,6 +313,35 @@ function openLogin(){document.getElementById("loginModal").classList.add("show")
 function closeLogin(){document.getElementById("loginModal").classList.remove("show")}
 function initSupabase(cfg){try{if(window.supabase&&cfg.url&&cfg.key){supabaseClient=window.supabase.createClient(cfg.url,cfg.key);document.getElementById("connectionStatus").textContent="تم تحميل مكتبة Supabase وإعداد بيانات المشروع. لم يتم بعد اختبار جداول وصلاحيات المنصة."}}catch(e){supabaseClient=null}}
 async function login(ev){ev.preventDefault();if(!supabaseClient){toast("تعذر تهيئة الاتصال. راجع إعدادات Supabase والإنترنت.");return}const btn=document.getElementById("loginBtn");btn.disabled=true;btn.innerHTML='<span class="loader"></span> جارٍ التحقق';try{const {data,error}=await supabaseClient.auth.signInWithPassword({email:val("loginEmail"),password:val("loginPassword")});if(error)throw error;currentUser=data.user;let prof=null;const result=await supabaseClient.from("ccs_profiles").select("id,display_name,role").eq("id",currentUser.id).maybeSingle();if(result.error)throw result.error;prof=result.data;if(!prof||prof.role!=="admin"){await supabaseClient.auth.signOut();currentUser=null;throw new Error("هذا الحساب لا يحمل صلاحية مسؤول في ملف العضوية.")}currentProfile=prof;closeLogin();showPage("admin");toast("تم تسجيل دخول المسؤول.");}catch(err){toast(err.message||"فشل تسجيل الدخول")}finally{btn.disabled=false;btn.textContent="تسجيل الدخول"}}
+document.getElementById("legacy-forgot-password").addEventListener("click",async()=>{
+ if(!supabaseClient){toast("خدمة تسجيل الدخول لم تُحمّل بعد. أعد تحميل الصفحة.");return}
+ const email=val("loginEmail");
+ if(!email){toast("اكتب البريد الإلكتروني للمسؤول أولاً.");document.getElementById("loginEmail").focus();return}
+ const redirectTo=window.location.origin+window.location.pathname;
+ const {error}=await supabaseClient.auth.resetPasswordForEmail(email,{redirectTo});
+ toast(error?"تعذر إرسال رابط الاستعادة: "+error.message:"إذا كان البريد مسجلاً، فسيصلك رابط استعادة. افحص الوارد والرسائل غير المرغوب فيها.");
+});
+document.getElementById("legacy-save-password").addEventListener("click",async()=>{
+ const p=document.getElementById("legacy-new-pass").value,p2=document.getElementById("legacy-new-pass2").value;
+ if(p.length<8){toast("كلمة المرور يجب ألا تقل عن 8 أحرف.");return}
+ if(p!==p2){toast("كلمتا المرور غير متطابقتين.");return}
+ const {error}=await supabaseClient.auth.updateUser({password:p});
+ if(error){toast("تعذر تحديث كلمة المرور: "+error.message);return}
+ document.getElementById("legacy-reset-box").style.display="none";
+ document.getElementById("legacy-new-pass").value="";
+ document.getElementById("legacy-new-pass2").value="";
+ toast("تم تحديث كلمة المرور بنجاح. يمكنك الآن تسجيل الدخول.");
+});
+supabaseClient?.auth.onAuthStateChange((event)=>{
+ if(event==="PASSWORD_RECOVERY"){
+  document.getElementById("legacy-reset-box").style.display="block";
+  openLogin();
+  setTimeout(()=>document.getElementById("legacy-reset-box").scrollIntoView({behavior:"smooth",block:"center"}),150);
+ }
+});
+if(window.location.hash.includes("type=recovery")){
+ setTimeout(()=>{document.getElementById("legacy-reset-box").style.display="block";openLogin();},500);
+}
 async function logout(){if(supabaseClient)await supabaseClient.auth.signOut();currentUser=null;currentProfile=null;showPage("home");toast("تم تسجيل الخروج")}
 function saveSupabase(){const cfg={url:val("sbUrl").replace(/\/$/,""),key:val("sbKey").trim()};if(!cfg.url.startsWith("https://")||!cfg.key){toast("أدخل رابط المشروع والمفتاح العام");return}localStorage.setItem("ccs_supabase_config",JSON.stringify(cfg));initSupabase(cfg);document.getElementById("sbMessage").textContent="حُفظت الإعدادات في هذا المتصفح فقط. المفتاح العام ليس مفتاحاً سرياً؛ لا تضع service_role هنا.";toast("تم حفظ إعدادات الاتصال")}
 async function testSupabase(){if(!supabaseClient){document.getElementById("sbMessage").textContent="لم يتم تهيئة مكتبة الاتصال.";return}const msg=document.getElementById("sbMessage");msg.textContent="جارٍ اختبار الاتصال...";try{const {error}=await supabaseClient.auth.getSession();if(error)throw error;msg.textContent="استجاب Supabase. يلزم اختبار تسجيل الدخول والجداول وسياسات RLS بشكل منفصل.";toast("الاتصال الأساسي يعمل")}catch(e){msg.textContent="تعذر الاتصال: "+e.message;toast("فشل اختبار الاتصال")}}
@@ -316,7 +352,6 @@ init();
 </script>
 
 <!-- SCOC Bahri Supabase integration -->
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 #ccs-cloud{position:fixed;inset:0;z-index:99999;background:linear-gradient(145deg,#071a33f5,#102d56f5 58%,#0a1b32f7);backdrop-filter:blur(16px);display:none;overflow:auto;color:#f5f7fa;font-family:inherit}
 #ccs-cloud .ccs-wrap{max-width:1120px;margin:18px auto;padding:clamp(12px,3vw,26px)}
