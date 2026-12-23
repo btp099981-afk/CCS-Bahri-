@@ -24,5 +24,7 @@ This branch changes the public-facing name from CCS Bahri to **SCOC Bahri** and 
 
 ## Notes
 - Existing internal `ccs_*` table names are intentionally preserved to avoid breaking existing database and frontend references.
-- This branch has not been merged into `main` and has not been deployed to a live host.
+- The appointed daily leader signs in using the secure email/password form and must have `role='daily_leader'` in `ccs_profiles`. This first UI iteration sends text messages and records read status; private file attachments are intentionally deferred until a dedicated storage bucket and signed-URL policies are added.
+
+This branch has not been merged into `main` and has not been deployed to a live host.
 - The UI does not upload attachments in this first iteration; private file storage requires its own bucket and signed-URL policy.
