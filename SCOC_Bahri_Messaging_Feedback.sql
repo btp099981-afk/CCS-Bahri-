@@ -172,6 +172,52 @@ $$;
 revoke all on function public.ccs_send_broadcast(text,text,text) from public, anon;
 grant execute on function public.ccs_send_broadcast(text,text,text) to authenticated;
 
+create or replace function private.ccs_list_broadcasts_internal()
+returns table(
+  id uuid,
+  title text,
+  audience text,
+  created_at timestamptz,
+  recipient_count bigint,
+  read_count bigint
+)
+language plpgsql stable security definer set search_path = ''
+as $
+begin
+  if not exists (
+    select 1 from public.ccs_profiles p
+    where p.id=(select auth.uid()) and p.role='admin' and p.is_active is distinct from false
+  ) then
+    raise exception 'غير مصرح: سجل الإرسال للإدارة فقط';
+  end if;
+  return query
+  select b.id,b.title,b.audience,b.created_at,
+         count(n.id) as recipient_count,
+         count(n.id) filter(where n.read_at is not null) as read_count
+  from public.ccs_broadcasts b
+  left join public.ccs_notifications n on n.broadcast_id=b.id
+  group by b.id,b.title,b.audience,b.created_at
+  order by b.created_at desc
+  limit 30;
+end;
+$;
+revoke all on function private.ccs_list_broadcasts_internal() from public, anon;
+grant execute on function private.ccs_list_broadcasts_internal() to authenticated;
+
+create or replace function public.ccs_list_broadcasts()
+returns table(
+  id uuid,
+  title text,
+  audience text,
+  created_at timestamptz,
+  recipient_count bigint,
+  read_count bigint
+)
+language sql security invoker set search_path = ''
+as $ select * from private.ccs_list_broadcasts_internal(); $;
+revoke all on function public.ccs_list_broadcasts() from public, anon;
+grant execute on function public.ccs_list_broadcasts() to authenticated;
+
 create or replace function private.ccs_feedback_set_display_name()
 returns trigger language plpgsql security definer set search_path = ''
 as $
