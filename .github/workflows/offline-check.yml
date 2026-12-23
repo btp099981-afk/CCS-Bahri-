@@ -67,6 +67,8 @@ jobs:
           grep -q 'moderation_status' SCOC_Bahri_Messaging_Feedback.sql
           grep -q 'ccs_member_registry' SCOC_Bahri_Member_Registry.sql
           grep -q 'ccs_is_verified_member' SCOC_Bahri_Member_Content.sql
+          grep -q 'ccs_community_posts_member_submit' SCOC_Bahri_Member_Content.sql
+          grep -q 'ccs_is_member_verified' SCOC_Bahri_Member_Content.sql
           grep -q 'audience' SCOC_Bahri_Member_Content.sql
           grep -q 'scoc_widget_destination' android-native/app/src/main/java/org/scocbahri/church/ScocWidgetProvider.java
           grep -q 'scoc:widget-open' index.html
