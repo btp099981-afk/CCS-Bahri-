@@ -21,10 +21,14 @@ jobs:
         run: npm install
       - name: Generate Android project
         run: npx cap add android
+      - name: Install native SCOC widgets
+        run: bash android-native/install-native-widgets.sh
       - name: Sync bundled web assets
         run: npx cap sync android
       - name: Build debug APK
         run: cd android && chmod +x gradlew && ./gradlew assembleDebug
+      - name: Verify APK
+        run: test -s android/app/build/outputs/apk/debug/app-debug.apk
       - uses: actions/upload-artifact@v4
         with:
           name: scoc-bahri-debug-apk
