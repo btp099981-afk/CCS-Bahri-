@@ -454,7 +454,7 @@ async function renderLeaderMessages(channelId){
 async function renderLeaderChannel(){
  if(!user){content.innerHTML='<h3>قناة الإدارة وقائد اليوم</h3><p class="muted">سجّل الدخول بحساب مخوّل للوصول إلى هذه القناة الخاصة.</p><button id="leader-login-prompt">تسجيل الدخول</button>';el('leader-login-prompt').onclick=openCCSLogin;return}
  if(!isAdmin&&!isDailyLeader){content.innerHTML='<h3>الوصول غير متاح</h3><p class="muted">هذه القناة مخصصة للإدارة وقائد اليوم المعيّن فقط.</p>';return}
- const today=new Date().toISOString().slice(0,10);
+ const now=new Date();const today=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
  let channels=[];
  if(isAdmin){
   const {data,error}=await client.from('ccs_leader_channels').select('id,leader_id,service_date,channel_title,is_active').order('service_date',{ascending:false}).limit(60);
