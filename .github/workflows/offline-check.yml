@@ -57,3 +57,7 @@ jobs:
           grep -q 'ccs_send_broadcast' SCOC_Bahri_Messaging_Feedback.sql
           grep -q 'ccs_app_feedback' SCOC_Bahri_Messaging_Feedback.sql
           grep -q 'moderation_status' SCOC_Bahri_Messaging_Feedback.sql
+          grep -q 'ccs_member_registry' SCOC_Bahri_Member_Registry.sql
+          grep -q 'ccs_claim_member_identity' SCOC_Bahri_Member_Registry.sql
+          grep -q 'ccs-membership-number' index.html
+          grep -q 'scoc-member-registry' member-center.js
