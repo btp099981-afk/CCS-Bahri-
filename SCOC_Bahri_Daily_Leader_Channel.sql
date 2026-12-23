@@ -52,7 +52,7 @@ create index if not exists ccs_leader_messages_channel_created_idx
 
 create or replace function public.scoc_is_channel_admin()
 returns boolean
-language sql stable security definer
+language sql stable security invoker
 set search_path = public
 as $$
   select exists (
@@ -63,23 +63,32 @@ $$;
 
 create or replace function public.scoc_is_assigned_daily_leader(p_channel_id uuid)
 returns boolean
-language sql stable security definer
+language sql stable security invoker
 set search_path = public
-as $$
+as $
   select exists (
     select 1 from public.ccs_leader_channels
     where id = p_channel_id
       and leader_id = auth.uid()
       and is_active = true
   );
-$$;
+$;
+
+-- Authorization helpers use invoker rights and are callable only by authenticated users.
+revoke all on function public.scoc_is_channel_admin() from public;
+revoke all on function public.scoc_is_assigned_daily_leader(uuid) from public;
+grant execute on function public.scoc_is_channel_admin() to authenticated;
+grant execute on function public.scoc_is_assigned_daily_leader(uuid) to authenticated;
 
 alter table public.ccs_leader_channels enable row level security;
 alter table public.ccs_leader_messages enable row level security;
 
+grant select, insert, update on public.ccs_leader_channels to authenticated;
+grant select, insert, update on public.ccs_leader_messages to authenticated;
+
 drop policy if exists "scoc admin manages leader channels" on public.ccs_leader_channels;
 create policy "scoc admin manages leader channels"
-on public.ccs_leader_channels for all
+on public.ccs_leader_channels for all to authenticated
 using (public.scoc_is_channel_admin())
 with check (
   public.scoc_is_channel_admin()
@@ -91,12 +100,12 @@ with check (
 
 drop policy if exists "scoc daily leader reads assigned channel" on public.ccs_leader_channels;
 create policy "scoc daily leader reads assigned channel"
-on public.ccs_leader_channels for select
+on public.ccs_leader_channels for select to authenticated
 using (leader_id = auth.uid() and is_active = true);
 
 drop policy if exists "scoc participants read messages" on public.ccs_leader_messages;
 create policy "scoc participants read messages"
-on public.ccs_leader_messages for select
+on public.ccs_leader_messages for select to authenticated
 using (
   public.scoc_is_channel_admin()
   or public.scoc_is_assigned_daily_leader(channel_id)
@@ -104,7 +113,7 @@ using (
 
 drop policy if exists "scoc participants send messages" on public.ccs_leader_messages;
 create policy "scoc participants send messages"
-on public.ccs_leader_messages for insert
+on public.ccs_leader_messages for insert to authenticated
 with check (
   sender_id = auth.uid()
   and (
@@ -115,7 +124,7 @@ with check (
 
 drop policy if exists "scoc recipients mark messages read" on public.ccs_leader_messages;
 create policy "scoc recipients mark messages read"
-on public.ccs_leader_messages for update
+on public.ccs_leader_messages for update to authenticated
 using (
   public.scoc_is_channel_admin()
   or (
