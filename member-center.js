@@ -313,9 +313,9 @@
       const item=items.find(x=>x.id===b.dataset.shareNotice);if(!item)return;
       try{
         const share=window.Capacitor?.Plugins?.Share;
-        if(share?.share) await share.share({title:item.title,text:item.title+'\\n'+item.body,dialogTitle:'مشاركة رسالة الكنيسة — اختر Bluetooth إن كان متاحاً'});
+        if(share?.share) await share.share({title:item.title,text:item.title+'\n'+item.body,dialogTitle:'مشاركة رسالة الكنيسة — اختر Bluetooth إن كان متاحاً'});
         else if(navigator.share) await navigator.share({title:item.title,text:item.body});
-        else {await navigator.clipboard.writeText(item.title+'\\n'+item.body);$('scoc-inbox-state').textContent='نُسخت الرسالة؛ يمكنك مشاركتها من أي تطبيق.';}
+        else {await navigator.clipboard.writeText(item.title+'\n'+item.body);$('scoc-inbox-state').textContent='نُسخت الرسالة؛ يمكنك مشاركتها من أي تطبيق.';}
       }catch(error){$('scoc-inbox-state').textContent='تعذرت المشاركة: '+(error.message||error);}
     });
     $('scoc-inbox-list').querySelectorAll('[data-read-notice]').forEach(b=>b.onclick=async()=>{
