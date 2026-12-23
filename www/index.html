@@ -861,5 +861,114 @@ session().then(()=>load(allowedTabs.includes(requestedTab)?requestedTab:'activit
   },true);
 })();
 </script>
+<style>
+#scocBackBtn{position:fixed;top:92px;right:16px;z-index:65;border:1px solid var(--line);background:var(--surface);color:var(--text);border-radius:13px;padding:9px 13px;box-shadow:var(--shadow2);font-weight:800;display:none}
+#scocBackBtn.visible{display:block}
+.scoc-bible-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+.scoc-bible-tools select,.scoc-bible-tools input{border:1px solid var(--line);background:var(--surface);color:var(--text);padding:9px;border-radius:10px}
+.scoc-verse-select{display:inline-flex;gap:6px;align-items:center;margin-inline-start:8px}
+.scoc-verse-select input{width:18px;height:18px}
+.scoc-bible-settings{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:12px;background:var(--surface2);border-radius:13px;margin:12px 0}
+.scoc-bible-settings label{font-size:12px;font-weight:700}
+.scoc-hymn-row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px;border-bottom:1px solid var(--line)}
+.scoc-hymn-row audio{width:min(320px,100%)}
+#page-hymns .card{margin-bottom:14px}
+@media(max-width:650px){#scocBackBtn{top:auto;bottom:82px;right:12px}.scoc-bible-settings>*{max-width:100%}}
+</style>
+<button id="scocBackBtn" type="button" aria-label="رجوع">← رجوع</button>
+<script>
+/* SCOC Bahri: personal hymns, Bible reading preferences, multi-verse sharing and navigation. */
+(function(){
+'use strict';
+const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hymnDB='scoc-personal-hymns', hymnStore='hymns';let dbp;
+function openHymnDB(){if(dbp)return dbp;dbp=new Promise((resolve,reject)=>{const q=indexedDB.open(hymnDB,1);q.onupgradeneeded=()=>{if(!q.result.objectStoreNames.contains(hymnStore))q.result.createObjectStore(hymnStore,{keyPath:'id'})};q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error)});return dbp}
+async function hymnTx(mode,fn){const db=await openHymnDB();return new Promise((resolve,reject)=>{const t=db.transaction(hymnStore,mode),s=t.objectStore(hymnStore);let req;try{req=fn(s)}catch(e){reject(e);return}t.oncomplete=()=>resolve(req?.result);t.onerror=()=>reject(t.error)})}
+const allHymns=()=>hymnTx('readonly',s=>s.getAll());
+const saveHymn=item=>hymnTx('readwrite',s=>s.put(item));
+const deleteHymn=id=>hymnTx('readwrite',s=>s.delete(id));
+function uid(){return crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random().toString(36).slice(2)}
+function toastSafe(t){if(typeof window.toast==='function')window.toast(t);else alert(t)}
+function ensureHymnPage(){
+ if($('page-hymns'))return;
+ const section=document.createElement('section');section.className='page';section.id='page-hymns';
+ section.innerHTML='<div class="container"><div class="page-title"><h1>ترانيمي على جهازي 🎵</h1><p>سجّل ترانيمك بصوتك أو أضف ملفاتك الصوتية. تبقى الملفات على هذا الهاتف ولا تُنشر تلقائياً.</p></div>'+
+ '<div class="card"><h3>إضافة ترنيمة من الهاتف</h3><div class="field"><label>اسم الترنيمة</label><input id="scocHymnName" maxlength="120" placeholder="اسم الترنيمة"></div><div class="field"><label>اختيار ملف صوتي من ذاكرة الهاتف</label><input id="scocHymnFile" type="file" accept="audio/*,.mp3,.m4a,.ogg,.wav,.aac,.opus" /></div><button class="btn primary" id="scocHymnAdd">حفظ على هذا الجهاز</button><p class="muted">يتم نسخ الملف إلى مساحة التطبيق المحلية، ولا يحتاج إلى رفعه للإنترنت. احفظ فقط التسجيلات والمواد التي تملك حق استخدامها.</p></div>'+
+ '<div class="card"><h3>مشاركة ملف من الهاتف</h3><div class="field"><label>اختر ملفاً لمشاركته</label><input id="scocShareLocalFile" type="file" accept="audio/*,image/*,.pdf,.doc,.docx,.ppt,.pptx,.txt" /></div><button class="btn soft" id="scocShareLocalFileBtn">مشاركة الملف</button><p class="muted">ستظهر قائمة المشاركة في الهاتف، ومنها يمكنك اختيار تطبيقات التواصل أو Bluetooth إذا كان متاحاً.</p></div><div class="card"><h3>سجّل ترنيمة جديدة</h3><div class="field"><label>اسم التسجيل</label><input id="scocRecordName" maxlength="120" placeholder="ترنيمة بصوتي"></div><div class="toolbar"><button class="btn primary" id="scocRecordStart">● بدء التسجيل</button><button class="btn soft" id="scocRecordStop" disabled>إيقاف وحفظ التسجيل</button><span id="scocRecordStatus" class="muted">يتطلب إذن الميكروفون.</span></div></div>'+
+ '<div class="card"><div class="toolbar"><h3 style="margin:0">مكتبتي الصوتية</h3><button class="btn soft" id="scocHymnRefresh">تحديث</button></div><div id="scocHymnList"><p>جارٍ تحميل التسجيلات...</p></div></div></div>';
+ $('page-home')?.parentNode?.insertBefore(section,$('page-home').nextSibling);
+}
+function addHymnNav(){
+ const nav=$('desktopNav');if(nav&&!nav.querySelector('[data-page="hymns"]')){const b=document.createElement('button');b.dataset.page='hymns';b.textContent='ترانيمي';b.onclick=()=>window.showPage('hymns');nav.appendChild(b)}
+ const mobile=$('mobileMenu');if(mobile&&!mobile.querySelector('[data-page="hymns"]')){const b=document.createElement('button');b.className='btn soft';b.dataset.page='hymns';b.textContent='ترانيمي';b.onclick=()=>window.showPage('hymns');mobile.appendChild(b)}
+}
+async function refreshHymns(){
+ const box=$('scocHymnList');if(!box)return;const rows=(await allHymns()).sort((a,b)=>b.createdAt-a.createdAt);
+ box.innerHTML=rows.length?rows.map(x=>'<div class="scoc-hymn-row"><div style="min-width:130px;flex:1"><b>'+esc(x.name)+'</b><p class="muted">'+new Date(x.createdAt).toLocaleString('ar')+' · '+(x.size/1048576).toFixed(1)+' MB</p></div><audio controls preload="none" src="'+URL.createObjectURL(x.blob)+'"></audio><button class="btn soft" data-hymn-share="'+x.id+'">مشاركة</button><button class="btn danger" data-hymn-delete="'+x.id+'">حذف</button></div>').join(''):'<p class="empty">لم تضف ترانيم بعد. يمكنك اختيار ملف أو تسجيل صوتك.</p>';
+ box.querySelectorAll('[data-hymn-delete]').forEach(b=>b.onclick=async()=>{if(confirm('حذف هذا التسجيل من الهاتف؟')){await deleteHymn(b.dataset.hymnDelete);refreshHymns()}});
+ box.querySelectorAll('[data-hymn-share]').forEach(b=>b.onclick=async()=>{const x=rows.find(v=>v.id===b.dataset.hymnShare);try{const f=new File([x.blob],x.fileName||'hymn.webm',{type:x.blob.type||'audio/webm'});if(navigator.share&&(!navigator.canShare||navigator.canShare({files:[f]})))await navigator.share({title:x.name,files:[f]});else{const u=URL.createObjectURL(x.blob),a=document.createElement('a');a.href=u;a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(u),30000);toastSafe('تم تجهيز الملف للمشاركة من قائمة مشاركة الهاتف.')}}catch(e){if(e.name!=='AbortError')toastSafe('تعذرت المشاركة: '+e.message)}});
+}
+let recorder=null,recordChunks=[];
+function setupHymns(){
+ ensureHymnPage();addHymnNav();
+ $('scocHymnAdd').onclick=async()=>{const f=$('scocHymnFile').files[0],name=$('scocHymnName').value.trim()||f?.name;if(!f){toastSafe('اختر ملفاً صوتياً أولاً.');return}if(!f.type.startsWith('audio/')&&!/\.(mp3|m4a|ogg|wav|aac|opus|webm)$/i.test(f.name)){toastSafe('هذا ليس ملفاً صوتياً معروفاً.');return}try{await saveHymn({id:uid(),name,blob:f,fileName:f.name,size:f.size,createdAt:Date.now()});$('scocHymnFile').value='';$('scocHymnName').value='';refreshHymns();toastSafe('حُفظت الترنيمة على هذا الهاتف.')}catch(e){toastSafe('تعذر الحفظ: '+e.message)}};
+ $('scocHymnRefresh').onclick=refreshHymns; $('scocShareLocalFileBtn').onclick=async()=>{const f=$('scocShareLocalFile').files[0];if(!f){toastSafe('اختر ملفاً أولاً.');return}try{if(navigator.share&&(!navigator.canShare||navigator.canShare({files:[f]})))await navigator.share({title:f.name,files:[f]});else{const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(u),30000);toastSafe('تعذر فتح قائمة المشاركة؛ تم تجهيز الملف للتنزيل.')}}catch(e){if(e.name!=='AbortError')toastSafe('تعذرت المشاركة: '+e.message)}};
+ $('scocRecordStart').onclick=async()=>{try{if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)throw Error('التسجيل غير مدعوم في هذا المتصفح أو التطبيق.');const stream=await navigator.mediaDevices.getUserMedia({audio:true});recorder=new MediaRecorder(stream);recordChunks=[];recorder.ondataavailable=e=>{if(e.data.size)recordChunks.push(e.data)};recorder.onstop=async()=>{stream.getTracks().forEach(t=>t.stop());const blob=new Blob(recordChunks,{type:recorder.mimeType||'audio/webm'});if(blob.size){await saveHymn({id:uid(),name:$('scocRecordName').value.trim()||'ترنيمة مسجلة',blob,fileName:'recording.'+(blob.type.includes('mp4')?'m4a':'webm'),size:blob.size,createdAt:Date.now()});refreshHymns();toastSafe('تم حفظ التسجيل على الهاتف.')}$('scocRecordStatus').textContent='انتهى التسجيل.'};recorder.start();$('scocRecordStart').disabled=true;$('scocRecordStop').disabled=false;$('scocRecordStatus').textContent='جارٍ التسجيل...'}catch(e){toastSafe(e.message)}};
+ $('scocRecordStop').onclick=()=>{if(recorder&&recorder.state!=='inactive'){recorder.stop();$('scocRecordStart').disabled=false;$('scocRecordStop').disabled=true}};
+ refreshHymns();
+}
+function biblePrefs(){
+ const passage=$('publicBiblePassage');if(!passage||!passage.querySelector('.bible-verse'))return;
+ if(!$('scocBibleSettings')){
+  const bar=document.createElement('div');bar.id='scocBibleSettings';bar.className='scoc-bible-settings';
+  bar.innerHTML='<b>مظهر القراءة</b><label>حجم الخط <input id="scocBibleSize" type="range" min="16" max="34" value="21"></label><label>نوع الخط <select id="scocBibleFont"><option value="Cairo">Cairo</option><option value="Amiri">Amiri</option><option value="Noto Naskh Arabic">Noto Naskh Arabic</option><option value="Tahoma">Tahoma</option></select></label><label>لون النص <input id="scocBibleColor" type="color" value="#17233c"></label><button id="scocBibleReset" class="btn soft">إعادة الافتراضي</button>';
+  $('publicBiblePassage').parentNode.insertBefore(bar,$('publicBiblePassage'));
+  const pref=JSON.parse(localStorage.getItem('scoc_bible_preferences')||'{}');$('scocBibleSize').value=pref.size||21;$('scocBibleFont').value=pref.font||'Cairo';$('scocBibleColor').value=pref.color||'#17233c';
+  ['scocBibleSize','scocBibleFont','scocBibleColor'].forEach(id=>$(id).addEventListener('input',applyBiblePrefs));
+  $('scocBibleReset').onclick=()=>{localStorage.removeItem('scoc_bible_preferences');$('scocBibleSize').value=21;$('scocBibleFont').value='Cairo';$('scocBibleColor').value='#17233c';applyBiblePrefs()};
+ }
+ applyBiblePrefs();
+ passage.querySelectorAll('.bible-verse').forEach(p=>{
+  const old=p.querySelector('[data-share-verse-check]');if(old)return;
+  const num=p.querySelector('sup')?.textContent||'';
+  const check=document.createElement('label');check.className='scoc-verse-select';check.innerHTML='<input type="checkbox" data-share-verse-check value="'+esc(num)+'" aria-label="اختيار الآية '+esc(num)+' للمشاركة"><small>تحديد</small>';
+  p.appendChild(check);
+ });
+ if(!$('scocBibleShareTools')){
+  const bar=document.createElement('div');bar.id='scocBibleShareTools';bar.className='scoc-bible-tools';
+  bar.innerHTML='<button class="btn primary" id="scocShareSelectedVerses">مشاركة الآيات المحددة</button><button class="btn soft" id="scocShareWholeChapter">مشاركة الإصحاح كاملاً</button><span class="muted">يمكنك تحديد عدة آيات.</span>';
+  passage.parentNode.insertBefore(bar,passage.nextSibling);
+  $('scocShareSelectedVerses').onclick=()=>shareVerses(false);$('scocShareWholeChapter').onclick=()=>shareVerses(true);
+ }
+}
+function applyBiblePrefs(){const p=JSON.parse(localStorage.getItem('scoc_bible_preferences')||'{}'),size=Number($('scocBibleSize')?.value||p.size||21),font=$('scocBibleFont')?.value||p.font||'Cairo',color=$('scocBibleColor')?.value||p.color||'#17233c';localStorage.setItem('scoc_bible_preferences',JSON.stringify({size,font,color}));document.querySelectorAll('#publicBiblePassage .bible-verse').forEach(v=>{v.style.fontSize=size+'px';v.style.fontFamily='"'+font+'",serif';v.style.color=color})}
+async function shareVerses(whole){
+ const verses=[...document.querySelectorAll('#publicBiblePassage .bible-verse')],chosen=whole?verses:verses.filter(v=>v.querySelector('[data-share-verse-check]')?.checked);
+ if(!chosen.length){toastSafe('حدد آية واحدة أو أكثر أولاً.');return}
+ const heading=$('publicBiblePassage').querySelector('h2')?.textContent||'الكتاب المقدس';
+ const text=heading+'\n'+chosen.map(v=>(v.querySelector('sup')?.textContent||'')+'. '+[...v.childNodes].filter(n=>n.nodeType===Node.TEXT_NODE).map(n=>n.textContent).join('').trim()).join('\n');
+ try{if(navigator.share)await navigator.share({title:'آيات من الكتاب المقدس',text});else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(text);toastSafe('نُسخت الآيات. يمكنك لصقها في أي تطبيق تواصل.')}else{const ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();toastSafe('نُسخت الآيات للمشاركة.')}}catch(e){if(e.name!=='AbortError')toastSafe('تعذرت المشاركة: '+e.message)}
+}
+function enhanceSavedStars(){
+ document.querySelectorAll('[data-save-bible-verse]').forEach(b=>{
+  const key=[b.dataset.saveBibleVerse,b.dataset.chapter,b.dataset.number].join(':');
+  const saved=JSON.parse(localStorage.getItem('scoc_saved_verses')||'[]'),yes=saved.some(x=>x.key===key);
+  b.textContent=yes?'★':'☆';b.title=yes?'إزالة من الآيات المحفوظة':'حفظ الآية';b.setAttribute('aria-label',b.title);
+  if(!b.dataset.starBound){b.dataset.starBound='1';b.onclick=()=>{let list=JSON.parse(localStorage.getItem('scoc_saved_verses')||'[]');const i=list.findIndex(x=>x.key===key);if(i>=0)list.splice(i,1);else list.unshift({key,book:$('publicBibleBook')?.selectedOptions[0]?.textContent||'',chapter:b.dataset.chapter,number:b.dataset.number,text:b.dataset.text});localStorage.setItem('scoc_saved_verses',JSON.stringify(list));enhanceSavedStars();toastSafe(i>=0?'أزيلت الآية من المحفوظات.':'حُفظت الآية بالنجمة.')}}});
+}
+function setupBack(){
+ const btn=$('scocBackBtn');if(!btn)return;
+ const stack=[];let current='home';
+ const original=window.showPage;
+ if(typeof original==='function'&&!original.__scocWrapped){const wrapped=function(name){if(name&&name!==current){stack.push(current);if(stack.length>30)stack.shift();current=name}const r=original.apply(this,arguments);update();if(name==='hymns')refreshHymns();return r};wrapped.__scocWrapped=true;window.showPage=wrapped}
+ function update(){btn.classList.toggle('visible',current!=='home');btn.textContent='← رجوع'}
+ btn.onclick=()=>{const prev=stack.pop()||'home';current=prev;if(typeof window.showPage==='function')window.showPage(prev);else document.getElementById('page-'+prev)?.classList.add('active');update()};
+ update();
+}
+function init(){setupBack();setupHymns();const p=$('publicBiblePassage');if(p){new MutationObserver(()=>{biblePrefs();enhanceSavedStars()}).observe(p,{childList:true,subtree:true});setTimeout(()=>{biblePrefs();enhanceSavedStars()},900)}}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+})();
+</script>
+
 <script src="./offline.js" defer></script>
 </body></html>
