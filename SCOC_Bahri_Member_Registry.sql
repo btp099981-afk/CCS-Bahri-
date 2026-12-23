@@ -22,8 +22,8 @@ grant select, insert, update, delete on public.ccs_member_registry to authentica
 drop policy if exists ccs_member_registry_admin_all on public.ccs_member_registry;
 create policy ccs_member_registry_admin_all on public.ccs_member_registry
 for all to authenticated
-using (exists(select 1 from public.ccs_profiles p where p.id=(select auth.uid()) and p.role='admin'))
-with check (exists(select 1 from public.ccs_profiles p where p.id=(select auth.uid()) and p.role='admin'));
+using (exists(select 1 from public.ccs_profiles p where p.id=(select auth.uid()) and p.role='admin' and p.is_active is distinct from false))
+with check (exists(select 1 from public.ccs_profiles p where p.id=(select auth.uid()) and p.role='admin' and p.is_active is distinct from false));
 
 create schema if not exists private;
 grant usage on schema private to authenticated;
