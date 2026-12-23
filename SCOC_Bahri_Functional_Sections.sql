@@ -45,6 +45,20 @@ with check (user_id is null or user_id = (select auth.uid()));
 grant insert on public.ccs_ministry_signups to anon, authenticated;
 grant select, update on public.ccs_ministry_signups to authenticated;
 
+-- Backfill a default member profile for any existing Auth account missing one.
+insert into public.ccs_profiles (id, display_name, role)
+select u.id,
+       coalesce(nullif(u.raw_user_meta_data ->> 'display_name',''),
+                nullif(u.raw_user_meta_data ->> 'full_name',''),
+                nullif(split_part(coalesce(u.email,u.phone,'عضو جديد'),'@',1),''),
+                'عضو جديد'),
+       'member'
+from auth.users u
+where not exists (select 1 from public.ccs_profiles p where p.id=u.id)
+on conflict (id) do nothing;
+
+grant insert on public.ccs_prayer_requests to anon, authenticated;
+
 create index if not exists ccs_ministry_signups_opportunity_created_idx
   on public.ccs_ministry_signups (opportunity_id, created_at desc);
 create index if not exists ccs_prayer_requests_created_idx
