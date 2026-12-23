@@ -15,7 +15,7 @@
     const s = document.createElement('style');
     s.id = 'scoc-member-center-style';
     s.textContent = `
-      #scoc-inbox-launch{position:fixed;z-index:75;right:16px;bottom:88px;border:0;border-radius:24px;padding:11px 15px;background:#102d56;color:#fff;font:700 12px Cairo,sans-serif;box-shadow:0 8px 25px #102d5650}
+      body.scoc-easy-mode p,body.scoc-easy-mode li,body.scoc-easy-mode label,body.scoc-easy-mode .card p{font-size:16px!important;line-height:2!important}body.scoc-easy-mode button,body.scoc-easy-mode a{min-height:44px}body.scoc-easy-mode *{letter-spacing:normal!important}body.scoc-easy-mode .reveal{opacity:1!important;transform:none!important}#scoc-inbox-launch{position:fixed;z-index:75;right:16px;bottom:88px;border:0;border-radius:24px;padding:11px 15px;background:#102d56;color:#fff;font:700 12px Cairo,sans-serif;box-shadow:0 8px 25px #102d5650}
       #scoc-inbox-launch b{display:inline-grid;place-items:center;min-width:19px;height:19px;border-radius:20px;background:#d6ad55;color:#102d56;margin-inline-start:5px}
       #scoc-inbox-panel{position:fixed;z-index:100010;right:12px;bottom:140px;width:min(440px,calc(100vw - 24px));max-height:72vh;overflow:auto;background:#fff;color:#17233c;border:1px solid #d9e1ed;border-radius:18px;padding:16px;box-shadow:0 18px 60px #07132955;direction:rtl;font:13px Cairo,sans-serif}
       #scoc-inbox-panel[hidden]{display:none}
@@ -38,6 +38,17 @@
   }
 
   function buildUI() {
+    if (!$('scoc-easy-mode')) {
+      const easy = document.createElement('button');
+      easy.id='scoc-easy-mode'; easy.type='button';
+      easy.textContent='Aa وضع القراءة السهلة';
+      easy.setAttribute('aria-pressed',localStorage.getItem('scoc_easy_mode')==='1'?'true':'false');
+      easy.style.cssText='position:fixed;z-index:74;left:14px;top:calc(90px + env(safe-area-inset-top));border:1px solid #d6ad55;border-radius:22px;padding:9px 12px;background:#fff;color:#102d56;font:700 11px Cairo,sans-serif;box-shadow:0 5px 18px #102d5625';
+      document.body.appendChild(easy);
+      if(localStorage.getItem('scoc_easy_mode')==='1') document.body.classList.add('scoc-easy-mode');
+      easy.onclick=()=>{const on=document.body.classList.toggle('scoc-easy-mode');localStorage.setItem('scoc_easy_mode',on?'1':'0');easy.setAttribute('aria-pressed',String(on));easy.textContent=on?'Aa إيقاف القراءة السهلة':'Aa وضع القراءة السهلة';};
+      if(localStorage.getItem('scoc_easy_mode')==='1')easy.textContent='Aa إيقاف القراءة السهلة';
+    }
     if (!$('scoc-inbox-launch')) {
       const btn = document.createElement('button');
       btn.id = 'scoc-inbox-launch'; btn.type = 'button';
@@ -97,7 +108,7 @@
 
   async function initClient() {
     if (!window.supabase?.createClient) return;
-    db = window.supabase.createClient(PROJECT_URL,PUBLIC_KEY);
+    db = (typeof supabaseClient !== 'undefined' && supabaseClient) || window.supabase.createClient(PROJECT_URL,PUBLIC_KEY);
     const {data} = await db.auth.getSession();
     user = data?.session?.user || null;
     await loadProfile();
