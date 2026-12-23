@@ -1,10 +1,10 @@
 -- SCOC Bahri: secure Administration <-> Daily Church Leader channel
--- Run on the existing church Supabase project after taking a schema backup.
--- Existing ccs_* identifiers remain unchanged for compatibility with the current frontend.
+-- Apply to the existing SCOC Bahri Supabase project after a schema backup.
+-- Existing ccs_* identifiers are retained for frontend compatibility.
 
 begin;
 
--- Add the daily_leader role while preserving other existing role values.
+-- Extend the existing profile role check without changing other profile data.
 do $$
 declare c record;
 begin
@@ -21,7 +21,7 @@ end $$;
 
 alter table public.ccs_profiles
   add constraint ccs_profiles_role_check
-  check (role in ('admin','pastor','ministry_leader','daily_leader','editor','member'));
+  check (role in ('admin','pastor','ministry_leader','daily_leader','editor','member','publisher'));
 
 create table if not exists public.ccs_leader_channels (
   id uuid primary key default gen_random_uuid(),
@@ -33,7 +33,6 @@ create table if not exists public.ccs_leader_channels (
   created_at timestamptz not null default now(),
   unique (leader_id, service_date)
 );
-
 create index if not exists ccs_leader_channels_leader_date_idx
   on public.ccs_leader_channels (leader_id, service_date desc);
 
@@ -46,16 +45,13 @@ create table if not exists public.ccs_leader_messages (
   read_at timestamptz,
   read_by uuid references auth.users(id) on delete set null
 );
-
 create index if not exists ccs_leader_messages_channel_created_idx
   on public.ccs_leader_messages (channel_id, created_at);
 
 create schema if not exists private;
 
 create or replace function private.scoc_is_channel_admin()
-returns boolean
-language sql stable security definer
-set search_path = ''
+returns boolean language sql stable security definer set search_path = ''
 as $$
   select exists (
     select 1 from public.ccs_profiles
@@ -64,9 +60,7 @@ as $$
 $$;
 
 create or replace function private.scoc_is_assigned_daily_leader(p_channel_id uuid)
-returns boolean
-language sql stable security definer
-set search_path = ''
+returns boolean language sql stable security definer set search_path = ''
 as $$
   select exists (
     select 1 from public.ccs_leader_channels
@@ -85,7 +79,6 @@ grant execute on function private.scoc_is_assigned_daily_leader(uuid) to authent
 
 alter table public.ccs_leader_channels enable row level security;
 alter table public.ccs_leader_messages enable row level security;
-
 grant select, insert, update on public.ccs_leader_channels to authenticated;
 grant select, insert, update on public.ccs_leader_messages to authenticated;
 
@@ -104,7 +97,11 @@ with check (
 drop policy if exists "scoc daily leader reads assigned channel" on public.ccs_leader_channels;
 create policy "scoc daily leader reads assigned channel"
 on public.ccs_leader_channels for select to authenticated
-using (leader_id = auth.uid() and is_active = true and service_date = (now() at time zone 'Africa/Khartoum')::date);
+using (
+  leader_id = (select auth.uid())
+  and is_active = true
+  and service_date = (now() at time zone 'Africa/Khartoum')::date
+);
 
 drop policy if exists "scoc participants read messages" on public.ccs_leader_messages;
 create policy "scoc participants read messages"
@@ -118,7 +115,7 @@ drop policy if exists "scoc participants send messages" on public.ccs_leader_mes
 create policy "scoc participants send messages"
 on public.ccs_leader_messages for insert to authenticated
 with check (
-  sender_id = auth.uid()
+  sender_id = (select auth.uid())
   and (
     private.scoc_is_channel_admin()
     or private.scoc_is_assigned_daily_leader(channel_id)
@@ -132,7 +129,7 @@ using (
   private.scoc_is_channel_admin()
   or (
     private.scoc_is_assigned_daily_leader(channel_id)
-    and sender_id <> auth.uid()
+    and sender_id <> (select auth.uid())
     and read_at is null
   )
 )
@@ -140,15 +137,14 @@ with check (
   private.scoc_is_channel_admin()
   or (
     private.scoc_is_assigned_daily_leader(channel_id)
-    and sender_id <> auth.uid()
-    and read_by = auth.uid()
+    and sender_id <> (select auth.uid())
+    and read_by = (select auth.uid())
     and read_at is not null
   )
 );
 
--- No DELETE policy: messages remain available for administrative follow-up.
--- Add messages to Supabase Realtime when the standard publication exists.
-do $
+-- Realtime is optional; add the messages table when the standard publication exists.
+do $$
 begin
   if exists (select 1 from pg_publication where pubname = 'supabase_realtime')
      and not exists (
@@ -159,10 +155,10 @@ begin
      ) then
     alter publication supabase_realtime add table public.ccs_leader_messages;
   end if;
-end $;
+end $$;
 
 commit;
 
--- Admin setup: after creating the leader's Auth account, assign the role:
+-- After the leader has an Auth account, set the profile role:
 -- update public.ccs_profiles set role='daily_leader' where id='LEADER_AUTH_USER_UUID';
--- Then create the channel from the SCOC Bahri admin interface using that UUID.
+-- Then create today's channel from the administration interface.
