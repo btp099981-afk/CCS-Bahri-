@@ -62,6 +62,10 @@ jobs:
           grep -q 'ccs_app_feedback' SCOC_Bahri_Messaging_Feedback.sql
           grep -q 'moderation_status' SCOC_Bahri_Messaging_Feedback.sql
           grep -q 'ccs_member_registry' SCOC_Bahri_Member_Registry.sql
+          grep -q 'ccs_is_verified_member' SCOC_Bahri_Member_Content.sql
+          grep -q 'audience' SCOC_Bahri_Member_Content.sql
+          grep -q 'scoc_widget_destination' android-native/app/src/main/java/org/scocbahri/church/ScocWidgetProvider.java
+          grep -q 'scoc:widget-open' index.html
           grep -q 'ccs_claim_member_identity' SCOC_Bahri_Member_Registry.sql
           grep -q 'ccs-membership-number' index.html
           grep -q 'scoc-member-registry' member-center.js
