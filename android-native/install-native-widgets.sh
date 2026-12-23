@@ -12,21 +12,28 @@ MANIFEST="$APP/AndroidManifest.xml"
 python3 - "$MANIFEST" <<'PY'
 from pathlib import Path
 import sys
-p=Path(sys.argv[1])
-s=p.read_text()
-classes=[
-("ScocVerseWidget","verse"),("ScocPrayerWidget","prayer"),("ScocHymnsWidget","hymns"),
-("ScocGospelWidget","gospel"),("ScocChurchWidget","church"),
-("ScocJourneyWidget","journey"),("ScocShortcutsWidget","shortcuts")]
-block='\n        <!-- SCOC Bahri home-screen widgets -->\n'
-for cls,key in classes:
-    block += f'''        <receiver android:name=".\u007bcls\u007d" android:exported="true" android:label="SCOC Bahri — {key}">
-            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
-            <meta-data android:name="android.appwidget.provider" android:resource="@xml/scoc_widget_{key}" />
-        </receiver>
-'''
+p = Path(sys.argv[1])
+s = p.read_text()
+widgets = [
+    ("ScocVerseWidget", "verse"),
+    ("ScocPrayerWidget", "prayer"),
+    ("ScocHymnsWidget", "hymns"),
+    ("ScocGospelWidget", "gospel"),
+    ("ScocChurchWidget", "church"),
+    ("ScocJourneyWidget", "journey"),
+    ("ScocShortcutsWidget", "shortcuts"),
+]
 if "ScocVerseWidget" not in s:
-    s=s.replace("</application>",block+"    </application>")
+    block = "\\n        <!-- SCOC Bahri home-screen widgets -->\\n"
+    for class_name, key in widgets:
+        block += (
+            f'        <receiver android:name=".{class_name}" android:exported="true" '
+            f'android:label="SCOC Bahri — {key}">\\n'
+            '            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>\\n'
+            f'            <meta-data android:name="android.appwidget.provider" android:resource="@xml/scoc_widget_{key}" />\\n'
+            '        </receiver>\\n'
+        )
+    s = s.replace("</application>", block + "    </application>")
 p.write_text(s)
 PY
 echo "Installed SCOC native widget sources and manifest receivers."
