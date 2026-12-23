@@ -175,7 +175,7 @@
     card.innerHTML=`
       <h3>سجل عضوية الكنيسة</h3>
       <p class="muted">استورد قائمة الأعضاء من Excel بعد حفظها بصيغة CSV. الحقول المطلوبة: الاسم الرباعي، رقم الهاتف الدولي، رقم العضوية. لا تظهر هذه البيانات للأعضاء الآخرين.</p>
-      <div class="scoc-actions"><button type="button" id="scoc-member-template">تنزيل نموذج CSV</button><label style="display:inline-flex;align-items:center;gap:8px">اختر ملف CSV <input id="scoc-member-csv" type="file" accept=".csv,text/csv"></label></div>
+      <div class="scoc-actions"><button type="button" id="scoc-member-template">تنزيل نموذج CSV</button><button type="button" id="scoc-member-export" class="secondary">تصدير سجل الأعضاء</button><label style="display:inline-flex;align-items:center;gap:8px">اختر ملف CSV <input id="scoc-member-csv" type="file" accept=".csv,text/csv"></label></div>
       <p id="scoc-member-import-status" class="muted" aria-live="polite"></p>
       <input id="scoc-member-search" placeholder="ابحث بالاسم أو رقم العضوية أو الهاتف" aria-label="بحث في سجل الأعضاء">
       <div id="scoc-member-registry-list" class="muted">جارٍ تحميل السجل...</div>`;
