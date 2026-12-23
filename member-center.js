@@ -180,6 +180,13 @@
       <input id="scoc-member-search" placeholder="ابحث بالاسم أو رقم العضوية أو الهاتف" aria-label="بحث في سجل الأعضاء">
       <div id="scoc-member-registry-list" class="muted">جارٍ تحميل السجل...</div>`;
     root.appendChild(card);
+    $('scoc-member-export').onclick=async()=>{
+      const {data,error}=await db.from('ccs_member_registry').select('full_name,phone_e164,membership_number,is_active,user_id').order('full_name');
+      if(error){$('scoc-member-import-status').textContent='تعذر التصدير: '+error.message;return;}
+      const rows=[['full_name','phone_e164','membership_number','is_active','account_linked'],...(data||[]).map(x=>[x.full_name,x.phone_e164,x.membership_number,x.is_active?'true':'false',x.user_id?'true':'false'])];
+      const csv=rows.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\\r\\n');
+      const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download='scoc-member-registry-export.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+    };
     $('scoc-member-template').onclick=()=>{
       const csv='full_name,phone_e164,membership_number\\nالاسم الرباعي,+249900000000,SC-0001\\n';
       const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download='scoc-member-registry-template.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
