@@ -972,4 +972,41 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 </script>
 
 <script src="./offline.js" defer></script>
+
+<script>
+(function(){
+  async function syncScocHomeWidgets(){
+    try {
+      const native = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.ScocWidgets;
+      if (!native || typeof native.updateWidgets !== "function") return;
+      const verseNode = document.getElementById("ccs-welcome-verse");
+      const refNode = document.getElementById("ccs-welcome-reference");
+      const verse = verseNode && verseNode.textContent.trim()
+        ? (verseNode.textContent.trim() + (refNode && refNode.textContent.trim() ? " — " + refNode.textContent.trim() : ""))
+        : "افتح SCOC Bahri لقراءة كلمة اليوم";
+      await native.updateWidgets({
+        verse: verse.slice(0, 240),
+        prayer: "تذكيرك بالصلاة — افتح التطبيق",
+        hymns: "افتح التطبيق لاختيار ترنيمة محفوظة وتشغيلها",
+        gospel: "كلمة رجاء وتشجيع متاحة لك اليوم",
+        church: "تحديثات ومواعيد الكنيسة للأعضاء المعتمدين — افتح التطبيق",
+        journey: "تابع قراءتك وتأملك وصلواتك اليومية",
+        shortcuts: "الكتاب المقدس • الصلاة • الترانيم • رسالة الرجاء"
+      });
+    } catch (error) {
+      console.warn("SCOC home widgets sync skipped:", error);
+    }
+  }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", function(){ setTimeout(syncScocHomeWidgets, 1400); }, {once:true});
+  } else {
+    setTimeout(syncScocHomeWidgets, 1400);
+  }
+  document.addEventListener("visibilitychange", function(){
+    if (!document.hidden) setTimeout(syncScocHomeWidgets, 350);
+  });
+  window.addEventListener("scoc:widgets-refresh", syncScocHomeWidgets);
+})();
+</script>
+
 </body></html>
