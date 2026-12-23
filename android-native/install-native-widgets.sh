@@ -25,8 +25,12 @@ widgets = [
 ]
 if "android.permission.POST_NOTIFICATIONS" not in s:
     s = s.replace("<application", '    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <application', 1)
+if "android.permission.RECEIVE_BOOT_COMPLETED" not in s:
+    s = s.replace("<application", '    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />\n    <application', 1)
 if "ScocPrayerReminderReceiver" not in s:
     s = s.replace("</application>", '        <receiver android:name=".ScocPrayerReminderReceiver" android:exported="false" />\n    </application>')
+if "ScocPrayerBootReceiver" not in s:
+    s = s.replace("</application>", '        <receiver android:name=".ScocPrayerBootReceiver" android:enabled="true" android:exported="false"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" /></intent-filter></receiver>\n    </application>')
 if "ScocVerseWidget" not in s:
     block = "\n        <!-- SCOC Bahri home-screen widgets -->\n"
     for class_name, key in widgets:
