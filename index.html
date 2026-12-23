@@ -100,7 +100,10 @@ html[dir="ltr"] .reveal{transform:translate(-14px,16px)}
    <button data-page="sermons" onclick="showPage('sermons')">العظات والدروس</button>
    <button data-page="library" onclick="showPage('library')">المكتبة</button>
    <button data-page="events" onclick="showPage('events')">الاجتماعات</button>
-   <button data-page="prayer" onclick="showPage('prayer')">طلبات الصلاة</button>
+   <button data-page="community" onclick="showPage('community')">المجتمع</button>
+   <button data-page="bible" onclick="showPage('bible')">الكتاب المقدس</button>
+   <button data-page="service" onclick="showPage('service')">الخدمة</button>
+   <button data-page="prayer" onclick="showPage('prayer')">الصلاة</button>
   </nav>
   <div class="navtools">
    <button class="iconbtn" title="تغيير المظهر" onclick="toggleTheme()">◐</button>
@@ -110,7 +113,7 @@ html[dir="ltr"] .reveal{transform:translate(-14px,16px)}
   </div>
  </div>
  <div class="container hidden" id="mobileMenu" style="padding-bottom:12px;display:flex;flex-wrap:wrap;gap:6px">
-  <button class="btn soft" onclick="showPage('home')">الرئيسية</button><button class="btn soft" onclick="showPage('about')">عن الكنيسة</button><button class="btn soft" onclick="showPage('sermons')">العظات</button><button class="btn soft" onclick="showPage('library')">المكتبة</button><button class="btn soft" onclick="showPage('events')">الاجتماعات</button><button class="btn soft" onclick="showPage('prayer')">طلبات الصلاة</button>
+  <button class="btn soft" onclick="showPage('home')">الرئيسية</button><button class="btn soft" onclick="showPage('about')">عن الكنيسة</button><button class="btn soft" onclick="showPage('sermons')">العظات</button><button class="btn soft" onclick="showPage('library')">المكتبة</button><button class="btn soft" onclick="showPage('events')">الاجتماعات</button><button class="btn soft" onclick="showPage('community')">المجتمع</button><button class="btn soft" onclick="showPage('bible')">الكتاب المقدس</button><button class="btn soft" onclick="showPage('service')">الخدمة</button><button class="btn soft" onclick="showPage('prayer')">الصلاة</button>
  </div>
 </header>
 
@@ -191,15 +194,36 @@ html[dir="ltr"] .reveal{transform:translate(-14px,16px)}
   <div class="card"><h3>شارك طلب الصلاة</h3><p style="margin-bottom:18px">يرجى عدم كتابة معلومات طبية أو شخصية حساسة عن أشخاص آخرين دون موافقتهم.</p>
    <form id="prayerForm" onsubmit="submitPrayer(event)">
     <div class="field"><label>الاسم (اختياري)</label><input id="prayerName" maxlength="80" placeholder="اسمك"></div>
+    <div class="field"><label>وسيلة تواصل (اختياري)</label><input id="prayerContact" maxlength="160" placeholder="هاتف أو بريد إلكتروني"></div>
     <div class="field"><label>طلب الصلاة</label><textarea id="prayerText" required maxlength="1200" placeholder="اكتب طلبك هنا..."></textarea></div>
-    <label style="display:flex;gap:8px;align-items:center;font-size:11px;color:var(--muted);margin:8px 0 16px"><input type="checkbox" id="prayerPrivate" checked> أطلب التعامل مع الطلب بسرية من فريق الخدمة المخوّل</label>
-    <button class="btn primary" type="submit">إرسال طلب الصلاة</button>
+    <label style="display:flex;gap:8px;align-items:center;font-size:11px;color:var(--muted);margin:8px 0 16px"><input type="checkbox" id="prayerPrivate" checked> أوافق على مشاركة الطلب بسرية مع فريق الصلاة المخوّل</label>
+    <button class="btn primary" type="submit">إرسال طلب الصلاة بأمان</button><p id="prayerSubmitStatus" class="muted" aria-live="polite"></p>
    </form>
   </div>
-  <div class="card feature"><div class="card-icon">🙏</div><h3>نصلي معاً</h3><p>«مُصَلِّينَ بِكُلِّ صَلاَةٍ وَطِلْبَةٍ كُلَّ وَقْتٍ فِي الرُّوحِ» — أفسس 6:18</p><p style="margin-top:18px">في هذه النسخة التجريبية لا تُرسل الطلبات إلى فريق الكنيسة تلقائياً. لا تستخدم النموذج لطلبات حساسة قبل تفعيل قاعدة البيانات والصلاحيات الآمنة.</p></div>
+  <div class="card feature"><div class="card-icon">🙏</div><h3>نصلي معاً</h3><p>«مُصَلِّينَ بِكُلِّ صَلاَةٍ وَطِلْبَةٍ كُلَّ وَقْتٍ فِي الرُّوحِ» — أفسس 6:18</p><p style="margin-top:18px">يُحفظ طلبك في قاعدة بيانات الكنيسة ولا يظهر للعامة. يراه فريق الإدارة المخوّل لمتابعته فقط.</p></div>
  </div>
 </div></section>
 
+<section class="page" id="page-community"><div class="container">
+ <div class="page-title"><h1>مجتمع SCOC Bahri</h1><p>شارك التأملات، والأسئلة، وأخبار الخدمة. تُراجع المشاركات قبل ظهورها للجميع.</p></div>
+ <div class="grid" style="grid-template-columns:1fr 2fr;align-items:start">
+  <div class="card"><h3>شارك المجتمع</h3><form id="communityPostForm"><div class="field"><label>اسم العرض</label><input id="communityAuthor" maxlength="100" required placeholder="اسمك"></div><div class="field"><label>نوع المشاركة</label><select id="communityCategory"><option>تأمل كتابي</option><option>طلب مساعدة</option><option>خبر كنسي</option><option>سؤال ونقاش</option><option>شهادة</option><option>عام</option></select></div><div class="field"><label>مشاركتك</label><textarea id="communityPostText" rows="6" maxlength="5000" required placeholder="اكتب مشاركة بناءة ومحترمة..."></textarea></div><button class="btn primary" type="submit">إرسال للمراجعة</button><p id="communityPostStatus" class="muted" aria-live="polite"></p></form></div>
+  <div><div class="toolbar"><h2>آخر المشاركات</h2><button class="btn soft" type="button" onclick="renderCommunity()">تحديث ↻</button></div><div id="communityFeed"><p class="muted">جارٍ تحميل المشاركات...</p></div></div>
+ </div>
+</div></section>
+<section class="page" id="page-bible"><div class="container">
+ <div class="page-title"><h1>الكتاب المقدس</h1><p>اقرأ الكتاب المقدس باللغة العربية، وانتقل بين الأسفار والإصحاحات، وابحث واحفظ الآيات.</p></div>
+ <div class="card" style="margin-bottom:18px"><div class="toolbar"><select id="publicBibleBook" class="search"></select><select id="publicBibleChapter" class="search" style="max-width:150px"></select><button class="btn soft" type="button" id="publicBiblePrev">السابق</button><button class="btn soft" type="button" id="publicBibleNext">التالي</button></div><p class="muted" id="publicBibleTranslation"></p><div id="publicBiblePassage"><p>جارٍ تحميل الكتاب المقدس...</p></div></div>
+ <div class="card"><h3>ابحث في نص الكتاب المقدس</h3><div class="toolbar"><input id="publicBibleSearch" class="search" placeholder="ابحث بكلمة أو عبارة..." maxlength="80"><button class="btn primary" id="publicBibleSearchBtn" type="button">بحث</button></div><div id="publicBibleSearchResults"></div></div>
+ <div class="grid grid-3" style="margin-top:18px"><div class="card"><h3>حفظ الآيات</h3><p>يمكنك حفظ آياتك المفضلة في حسابك بعد تسجيل الدخول.</p></div><div class="card"><h3>التأمل والدراسة</h3><p>اقرأ الإصحاح كاملاً ثم دوّن ما تتعلمه وتطبيقك اليومي.</p></div><div class="card"><h3>مصدر النص</h3><p>الترجمة العربية فان دايك (AVD)، مع بيانات المصدر والترخيص المسجلة.</p></div></div>
+</div></section>
+<section class="page" id="page-service"><div class="container">
+ <div class="page-title"><h1>الخدمة والتطوع</h1><p>اكتشف مجالات الخدمة في الكنيسة وقدّم طلب انضمام لفريق يناسب مواهبك.</p></div>
+ <div class="card" style="margin-bottom:18px"><h3>لماذا نخدم؟</h3><p>الخدمة مشاركة عملية بالمواهب والوقت لبناء الكنيسة ومساندة الآخرين.</p></div>
+ <div id="publicServiceList"><p>جارٍ تحميل فرص الخدمة...</p></div>
+ <div class="card" id="publicServiceFormCard" style="display:none;margin-top:18px"><h3>طلب الانضمام إلى فريق خدمة</h3><form id="publicServiceForm"><input id="publicServiceOpportunity" type="hidden"><div class="field"><label>الاسم</label><input id="publicServiceName" maxlength="120" required></div><div class="field"><label>رقم الهاتف أو البريد</label><input id="publicServiceContact" maxlength="160" required></div><div class="field"><label>كيف ترغب في المساهمة؟</label><textarea id="publicServiceMessage" rows="4" maxlength="2000"></textarea></div><button class="btn primary" type="submit">إرسال طلب التطوع</button><p id="publicServiceStatus" class="muted" aria-live="polite"></p></form></div>
+ <div class="card" id="publicServiceAdmin" style="display:none;margin-top:18px"><h3>إضافة فرصة خدمة</h3><form id="publicServiceCreate"><div class="field"><label>اسم فريق الخدمة أو الفرصة</label><input id="newServiceTitle" maxlength="160" required></div><div class="field"><label>الوصف والمهام</label><textarea id="newServiceDescription" rows="4" maxlength="3000"></textarea></div><div class="field"><label>المهارات المطلوبة</label><input id="newServiceSkills" placeholder="مثال: تنظيم، موسيقى، تعليم"></div><div class="field"><label>وسيلة التواصل</label><input id="newServiceContact" maxlength="160"></div><button class="btn primary" type="submit">نشر فرصة الخدمة</button><p id="newServiceStatus" class="muted" aria-live="polite"></p></form></div>
+</div></section>
 <section class="page" id="page-admin"><div class="container">
  <div class="page-title"><h1>مركز الإدارة</h1><p>إدارة محتوى الموقع ومتابعة إعداداته.</p></div>
  <div class="admin-layout">
@@ -291,7 +315,7 @@ function showWelcomeVerse(){const verses=[
 window.showWelcomeVerse=showWelcomeVerse;
 function init(){document.getElementById("year").textContent=new Date().getFullYear();const cfg=JSON.parse(localStorage.getItem("ccs_supabase_config")||"null")||CONFIG_DEFAULT;document.getElementById("sbUrl").value=cfg.url;document.getElementById("sbKey").value=cfg.key;initSupabase(cfg);renderAll();setupReveal();if(localStorage.getItem("ccs_theme")==="dark")document.documentElement.dataset.theme="dark";window.addEventListener("DOMContentLoaded",showWelcomeVerse,{once:true});}
 function toast(msg){const t=document.getElementById("toast");t.textContent=msg;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),3200)}
-function showPage(name){document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));const page=document.getElementById("page-"+name);if(page)page.classList.add("active");document.querySelectorAll("[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===name));document.getElementById("mobileMenu").classList.add("hidden");window.scrollTo({top:0,behavior:"smooth"});if(name==="admin"&&!currentUser){toast("يرجى تسجيل الدخول أولاً");showPage("home")}}
+function showPage(name){document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));const page=document.getElementById("page-"+name);if(page)page.classList.add("active");document.querySelectorAll("[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===name));document.getElementById("mobileMenu").classList.add("hidden");window.scrollTo({top:0,behavior:"smooth"});if(name==="admin"&&!currentUser){toast("يرجى تسجيل الدخول أولاً");showPage("home");return}if(name==="bible")renderPublicBible();if(name==="community")renderCommunity();if(name==="service")renderPublicService();}
 function toggleMobileMenu(){document.getElementById("mobileMenu").classList.toggle("hidden")}
 function toggleTheme(){const dark=document.documentElement.dataset.theme!=="dark";document.documentElement.dataset.theme=dark?"dark":"light";localStorage.setItem("ccs_theme",dark?"dark":"light")}
 function toggleLang(){const en=document.body.classList.toggle("en");document.documentElement.lang=en?"en":"ar";document.documentElement.dir=en?"ltr":"rtl";document.getElementById("langBtn").textContent=en?"AR":"EN";toast(en?"English layout preview. Some content remains Arabic until translated.":"تم الرجوع إلى العربية")}
@@ -305,8 +329,69 @@ function renderHomeEvents(){document.getElementById("homeEvents").innerHTML=even
 function addSermon(ev){ev.preventDefault();sermons.unshift({title:val("newSermonTitle"),category:val("newSermonCategory"),desc:val("newSermonDesc"),url:val("newSermonUrl"),date:"أضيف الآن"});ev.target.reset();renderSermons();updateAdminCounts();toast("أضيف المحتوى محلياً في هذا المتصفح. لم يُنشر على الخادم.");}
 function addLibrary(ev){ev.preventDefault();library.unshift({title:val("newFileTitle"),type:val("newFileType"),url:val("newFileUrl"),desc:"أضيف من لوحة الإدارة"});ev.target.reset();renderLibrary();updateAdminCounts();toast("أضيف رابط الملف محلياً. لم يُرفع الملف إلى الخادم.");}
 function addEvent(ev){ev.preventDefault();events.unshift({title:val("newEventTitle"),date:val("newEventDate"),time:val("newEventTime"),place:val("newEventPlace"),desc:val("newEventDesc")});ev.target.reset();renderEvents();renderHomeEvents();updateAdminCounts();toast("أضيف الموعد محلياً في هذا المتصفح.");}
-function submitPrayer(ev){ev.preventDefault();const item={name:val("prayerName")||"بدون اسم",text:val("prayerText"),private:document.getElementById("prayerPrivate").checked,date:new Date().toISOString()};prayers.unshift(item);localStorage.setItem("ccs_demo_prayers",JSON.stringify(prayers));ev.target.reset();updateAdminCounts();renderPrayerAdmin();toast("حُفظ الطلب محلياً على هذا الجهاز فقط. لم يُرسل للكنيسة.");}
-function renderPrayerAdmin(){const el=document.getElementById("prayerAdminList");el.innerHTML=prayers.length?prayers.map(p=>`<div class="card" style="margin:10px 0"><b>${esc(p.name)}</b><p>${esc(p.text)}</p><small>${p.private?"طلب خاص":"طلب عادي"} • ${new Date(p.date).toLocaleString()}</small></div>`).join(""):'<div class="empty">لا توجد طلبات محفوظة محلياً.</div>'}
+async 
+// --- Public Bible reader, community feed, and service signup ---
+async function renderPublicBible(){
+ const bookSel=document.getElementById("publicBibleBook"),chapterSel=document.getElementById("publicBibleChapter");
+ if(!bookSel||!supabaseClient)return;
+ const passage=document.getElementById("publicBiblePassage");
+ try{
+  const [booksRes,translationRes]=await Promise.all([
+   supabaseClient.from("ccs_bible_books").select("id,name_ar,name_en,chapter_count,canonical_order").order("canonical_order"),
+   supabaseClient.from("ccs_bible_translations").select("id,name_ar,code,copyright_notice,source_url").eq("is_active",true).eq("code","AVD").limit(1).maybeSingle()
+  ]);
+  if(booksRes.error)throw booksRes.error;if(translationRes.error)throw translationRes.error;
+  const books=booksRes.data||[],translation=translationRes.data;
+  if(!books.length||!translation)throw new Error("لم يتم إعداد فهرس الأسفار أو الترجمة بعد.");
+  document.getElementById("publicBibleTranslation").textContent="الترجمة: "+translation.name_ar+" · "+translation.code+" · "+(translation.copyright_notice||"");
+  if(!bookSel.dataset.ready){bookSel.innerHTML=books.map(b=>'<option value="'+b.id+'">'+esc(b.name_ar)+' ('+esc(b.name_en)+')</option>').join('');bookSel.dataset.ready="1";}
+  async function loadChapter(){
+   const book=books.find(b=>String(b.id)===bookSel.value);if(!book)return;
+   const n=Number(chapterSel.value)||1;
+   const {data,error}=await supabaseClient.from("ccs_bible_verses").select("verse_number,verse_text").eq("translation_id",translation.id).eq("book_id",book.id).eq("chapter_number",n).order("verse_number").limit(250);
+   if(error)throw error;
+   passage.innerHTML='<h2 style="margin:12px 0">'+esc(book.name_ar)+' '+n+'</h2>'+(data||[]).map(v=>'<p class="bible-verse" style="line-height:2.1;padding:8px 10px;border-bottom:1px solid var(--line)"><sup style="color:var(--gold);font-weight:800">'+v.verse_number+'</sup> '+esc(v.verse_text)+' <button type="button" class="textlink" data-copy-verse="'+esc(v.verse_text)+'" title="نسخ الآية">نسخ</button></p>').join('')||'<p>لا توجد آيات مسجلة لهذا الإصحاح.</p>';
+   passage.querySelectorAll('[data-copy-verse]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.copyVerse);toast("تم نسخ الآية")}catch(e){toast("تعذر النسخ في هذا المتصفح")}});
+   passage.querySelectorAll('.bible-verse').forEach(p=>p.addEventListener('click',e=>{if(e.target.tagName!=="BUTTON")p.style.background=p.style.background?"":"var(--surface)"}));
+  }
+  function setChapters(ch=1){const book=books.find(b=>String(b.id)===bookSel.value);chapterSel.innerHTML=Array.from({length:book.chapter_count},(_,i)=>'<option value="'+(i+1)+'">الإصحاح '+(i+1)+'</option>').join('');chapterSel.value=String(ch);loadChapter()}
+  if(!bookSel.dataset.bound){bookSel.onchange=()=>setChapters(1);chapterSel.onchange=loadChapter;document.getElementById("publicBiblePrev").onclick=()=>{if(Number(chapterSel.value)>1){chapterSel.value=String(Number(chapterSel.value)-1);loadChapter()}else{const i=books.findIndex(b=>String(b.id)===bookSel.value);if(i>0){bookSel.value=books[i-1].id;setChapters(books[i-1].chapter_count)}}};document.getElementById("publicBibleNext").onclick=()=>{const b=books.find(x=>String(x.id)===bookSel.value);if(Number(chapterSel.value)<b.chapter_count){chapterSel.value=String(Number(chapterSel.value)+1);loadChapter()}else{const i=books.findIndex(x=>String(x.id)===bookSel.value);if(i<books.length-1){bookSel.value=books[i+1].id;setChapters(1)}}};document.getElementById("publicBibleSearchBtn").onclick=async()=>{const q=document.getElementById("publicBibleSearch").value.trim();const box=document.getElementById("publicBibleSearchResults");if(q.length<2){box.textContent="اكتب كلمتين على الأقل للبحث.";return}box.textContent="جارٍ البحث...";const {data,error}=await supabaseClient.from("ccs_bible_verses").select("book_id,chapter_number,verse_number,verse_text").eq("translation_id",translation.id).ilike("verse_text","%"+q+"%").limit(40);if(error){box.textContent=error.message;return}box.innerHTML=(data||[]).map(v=>{const b=books.find(x=>x.id===v.book_id);return '<div class="ccs-item"><b>'+esc(b?.name_ar||"")+' '+v.chapter_number+':'+v.verse_number+'</b><p>'+esc(v.verse_text)+'</p><button type="button" data-open-bible="'+v.book_id+'" data-chapter="'+v.chapter_number+'">فتح الإصحاح</button></div>'}).join('')||'<p>لا توجد نتائج.</p>';box.querySelectorAll('[data-open-bible]').forEach(btn=>btn.onclick=()=>{bookSel.value=btn.dataset.openBible;setChapters(Number(btn.dataset.chapter));passage.scrollIntoView({behavior:"smooth"})})};bookSel.dataset.bound="1";}
+  if(!chapterSel.options.length)setChapters(1);else await loadChapter();
+ }catch(e){passage.innerHTML='<p class="empty">تعذر تحميل الكتاب المقدس: '+esc(e.message||e)+'</p>'}
+}
+async function renderCommunity(){
+ const feed=document.getElementById("communityFeed");if(!feed||!supabaseClient)return;
+ const admin=currentProfile?.role==="admin";
+ const {data:posts,error}=await supabaseClient.from("ccs_community_posts").select("*").order("created_at",{ascending:false}).limit(60);
+ if(error){feed.innerHTML='<p class="empty">تعذر تحميل المجتمع: '+esc(error.message)+'</p>';return}
+ const rows=posts||[];
+ if(!rows.length){feed.innerHTML='<div class="card"><h3>ابدأ أول نقاش في مجتمع الكنيسة</h3><p>شارك تأملاً أو سؤالاً أو خبراً نافعاً. ستظهر المشاركات بعد مراجعة الإدارة.</p></div>';return}
+ const [commentsRes,reactionsRes]=await Promise.all([
+  supabaseClient.from("ccs_community_comments").select("*").in("post_id",rows.map(p=>p.id)).order("created_at"),
+  supabaseClient.from("ccs_community_reactions").select("post_id,reaction").in("post_id",rows.map(p=>p.id))
+ ]);
+ const comments=commentsRes.data||[],reactions=reactionsRes.data||[];
+ feed.innerHTML=rows.map(p=>{const pc=comments.filter(c=>c.post_id===p.id),likes=reactions.filter(r=>r.post_id===p.id).length;return '<article class="card" style="margin-bottom:14px"><div class="meta"><b>'+esc(p.author_name)+'</b><span>'+esc(p.category)+'</span><span>'+esc(new Date(p.created_at).toLocaleDateString())+'</span></div><p style="white-space:pre-wrap;line-height:1.9;margin:14px 0">'+esc(p.post_text)+'</p>'+(admin&&p.status!=="published"?'<div class="toolbar"><button type="button" data-post-approve="'+p.id+'">نشر المشاركة</button><button type="button" data-post-reject="'+p.id+'">رفض</button></div>':'')+'<div class="toolbar"><button type="button" data-post-react="'+p.id+'">♥ تفاعل ('+likes+')</button><span class="muted">'+pc.filter(c=>c.status==="published").length+' تعليق</span></div><div>'+pc.filter(c=>c.status==="published"||admin).map(c=>'<div class="ccs-item"><b>'+esc(c.author_name)+'</b><p>'+esc(c.comment_text)+'</p>'+(admin&&c.status==="pending"?'<button type="button" data-comment-approve="'+c.id+'">اعتماد التعليق</button>':'')+'</div>').join('')+'</div><form data-comment-form="'+p.id+'" class="toolbar" style="align-items:flex-start"><input name="author" required maxlength="100" placeholder="اسمك" style="max-width:140px"><input name="comment" required maxlength="2000" placeholder="أضف تعليقاً..." style="flex:1"><button type="submit">تعليق</button></form></article>'}).join('');
+ feed.querySelectorAll('[data-post-approve],[data-post-reject]').forEach(b=>b.onclick=async()=>{const status=b.hasAttribute('data-post-approve')?'published':'rejected',id=b.dataset.postApprove||b.dataset.postReject;const {error}=await supabaseClient.from('ccs_community_posts').update({status}).eq('id',id);if(error)toast(error.message);else renderCommunity()});
+ feed.querySelectorAll('[data-comment-approve]').forEach(b=>b.onclick=async()=>{const {error}=await supabaseClient.from('ccs_community_comments').update({status:'published'}).eq('id',b.dataset.commentApprove);if(error)toast(error.message);else renderCommunity()});
+ feed.querySelectorAll('[data-post-react]').forEach(b=>b.onclick=async()=>{let key=localStorage.getItem('scoc_community_visitor');if(!key){key=crypto.randomUUID();localStorage.setItem('scoc_community_visitor',key)}const {error}=await supabaseClient.from('ccs_community_reactions').insert({post_id:b.dataset.postReact,visitor_key:key,reaction:'like'});if(error&&error.code!=="23505")toast(error.message);else renderCommunity()});
+ feed.querySelectorAll('[data-comment-form]').forEach(form=>form.onsubmit=async ev=>{ev.preventDefault();const fd=new FormData(form);const {error}=await supabaseClient.from('ccs_community_comments').insert({post_id:form.dataset.commentForm,author_name:String(fd.get('author')).trim(),comment_text:String(fd.get('comment')).trim(),status:'pending'});if(error)toast(error.message);else{toast('أُرسل تعليقك للمراجعة.');form.reset()}});
+}
+async function renderPublicService(){
+ const box=document.getElementById("publicServiceList");if(!box||!supabaseClient)return;
+ const {data,error}=await supabaseClient.from("ccs_ministry_opportunities").select("*").eq("status","open").order("created_at",{ascending:false});
+ box.innerHTML=error?'<p class="empty">'+esc(error.message)+'</p>':(data||[]).map(o=>'<div class="card" style="margin:12px 0"><h3>'+esc(o.title)+'</h3><p>'+esc(o.description||'')+'</p><p class="muted">المهارات المطلوبة: '+esc((o.required_skills||[]).join('، ')||'لا توجد شروط محددة')+'</p><button class="btn primary" type="button" data-service-apply="'+o.id+'">أرغب في الانضمام</button></div>').join('')||'<div class="card"><h3>لا توجد فرص منشورة حالياً</h3><p>يمكنك العودة لاحقاً للاطلاع على الفرق والفرص الجديدة.</p></div>';
+ document.getElementById("publicServiceFormCard").style.display="none";
+ const admin=currentProfile?.role==="admin";document.getElementById("publicServiceAdmin").style.display=admin?"block":"none";
+ box.querySelectorAll('[data-service-apply]').forEach(b=>b.onclick=()=>{document.getElementById("publicServiceOpportunity").value=b.dataset.serviceApply;document.getElementById("publicServiceFormCard").style.display="block";document.getElementById("publicServiceFormCard").scrollIntoView({behavior:"smooth"})});
+ const form=document.getElementById("publicServiceForm");if(!form.dataset.bound){form.onsubmit=async ev=>{ev.preventDefault();const row={opportunity_id:document.getElementById("publicServiceOpportunity").value,user_id:null,requester_name:document.getElementById("publicServiceName").value.trim(),contact_info:document.getElementById("publicServiceContact").value.trim(),message:document.getElementById("publicServiceMessage").value.trim()};const {error}=await supabaseClient.from("ccs_ministry_signups").insert(row);document.getElementById("publicServiceStatus").textContent=error?"تعذر إرسال الطلب: "+error.message:"وصل طلبك إلى فريق الخدمة. شكراً لرغبتك في المشاركة.";if(!error)form.reset()};form.dataset.bound="1";}
+ const create=document.getElementById("publicServiceCreate");if(!create.dataset.bound){create.onsubmit=async ev=>{ev.preventDefault();if(currentProfile?.role!=="admin"){toast("هذه الوظيفة للإدارة فقط.");return}const {error}=await supabaseClient.from("ccs_ministry_opportunities").insert({title:document.getElementById("newServiceTitle").value.trim(),description:document.getElementById("newServiceDescription").value.trim(),required_skills:document.getElementById("newServiceSkills").value.split(/[،,]/).map(x=>x.trim()).filter(Boolean),contact_method:document.getElementById("newServiceContact").value.trim(),status:"open"});document.getElementById("newServiceStatus").textContent=error?error.message:"تم نشر فرصة الخدمة.";if(!error){create.reset();renderPublicService()}};create.dataset.bound="1";}
+}
+const communityForm=document.getElementById("communityPostForm");
+if(communityForm)communityForm.onsubmit=async ev=>{ev.preventDefault();const status=document.getElementById("communityPostStatus");const {error}=await supabaseClient.from("ccs_community_posts").insert({author_name:document.getElementById("communityAuthor").value.trim(),category:document.getElementById("communityCategory").value,post_text:document.getElementById("communityPostText").value.trim(),status:"pending"});status.textContent=error?"تعذر إرسال المشاركة: "+error.message:"وصلت مشاركتك للمراجعة. ستظهر بعد اعتمادها.";if(!error)communityForm.reset()};
+
+function submitPrayer(ev){ev.preventDefault();const status=document.getElementById("prayerSubmitStatus");const button=ev.target.querySelector('button[type="submit"]');if(!supabaseClient){status.textContent="تعذر الاتصال الآمن. أعد تحميل الصفحة وحاول مجدداً.";return}button.disabled=true;const row={requester_name:val("prayerName")||null,contact_info:val("prayerContact")||null,request_text:val("prayerText").trim(),consent_to_contact:document.getElementById("prayerPrivate").checked,user_id:null};const {error}=await supabaseClient.from("ccs_prayer_requests").insert(row);status.textContent=error?"تعذر إرسال الطلب: "+error.message:"وصل طلبك إلى فريق الكنيسة بسرية. شكراً لثقتك.";if(!error)ev.target.reset();button.disabled=false;}
+async function renderPrayerAdmin(){const box=document.getElementById("prayerAdminList");if(!box)return;if(!supabaseClient||currentProfile?.role!=="admin"){box.innerHTML='<div class="empty">سجّل دخول الإدارة لمراجعة طلبات الصلاة.</div>';return}const {data,error}=await supabaseClient.from("ccs_prayer_requests").select("*").order("created_at",{ascending:false}).limit(100);box.innerHTML=error?'<div class="empty">'+esc(error.message)+'</div>':(data||[]).map(p=>'<div class="card" style="margin:10px 0"><b>'+esc(p.requester_name||'بدون اسم')+'</b><p>'+esc(p.request_text)+'</p><small>'+esc(p.contact_info||'لا توجد وسيلة تواصل')+' • '+esc(new Date(p.created_at).toLocaleString())+'</small><p><select data-prayer-status="'+p.id+'"><option value="new" '+(p.status==='new'?'selected':'')+'>جديد</option><option value="assigned" '+(p.status==='assigned'?'selected':'')+'>تم تحويله لفريق الصلاة</option><option value="closed" '+(p.status==='closed'?'selected':'')+'>تمت المتابعة</option></select></p></div>').join('')||'<div class="empty">لا توجد طلبات صلاة حالياً.</div>';box.querySelectorAll('[data-prayer-status]').forEach(sel=>sel.onchange=async()=>{const {error}=await supabaseClient.from('ccs_prayer_requests').update({status:sel.value}).eq('id',sel.dataset.prayerStatus);if(error)toast(error.message);else toast('تم تحديث حالة طلب الصلاة.')})}
 function updateAdminCounts(){document.getElementById("adminContentCount").textContent=sermons.length+library.length;document.getElementById("adminEventCount").textContent=events.length;document.getElementById("adminPrayerCount").textContent=prayers.length}
 function adminTab(tab,btn){document.querySelectorAll(".admin-panel").forEach(p=>p.classList.remove("active"));document.getElementById("admin-"+tab).classList.add("active");document.querySelectorAll(".admin-side button[data-admin]").forEach(b=>b.classList.remove("active"));btn.classList.add("active");if(tab==="prayers")renderPrayerAdmin()}
 function openLogin(){document.getElementById("loginModal").classList.add("show")}
