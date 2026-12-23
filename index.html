@@ -937,6 +937,8 @@ session().then(()=>load(allowedTabs.includes(requestedTab)?requestedTab:'activit
     if(typeof window.scrollTo==="function") window.scrollTo(0,0);
     try{
       if(name==="bible" && typeof window.renderPublicBible==="function") window.renderPublicBible();
+      if(name==="sermons" && typeof window.renderSermons==="function") window.renderSermons();
+      if(name==="library" && typeof window.renderLibrary==="function") window.renderLibrary();
       if(name==="events" && typeof window.renderEvents==="function") window.renderEvents();
       if(name==="home" && typeof window.renderHomeEvents==="function") window.renderHomeEvents();
       if(name==="community" && typeof window.renderCommunity==="function") window.renderCommunity();
