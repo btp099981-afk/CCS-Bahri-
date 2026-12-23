@@ -308,7 +308,16 @@
     $('scoc-inbox-list').innerHTML = items.length ? items.map(x=>`
       <article class="scoc-msg"><b>${esc(x.title)}</b><p>${esc(x.body).replace(/\n/g,'<br>')}</p>
       <small class="scoc-muted">${new Date(x.created_at).toLocaleString()}</small>
-      ${x.read_at ? '<span class="scoc-muted"> · تمت القراءة</span>' : `<button class="secondary" type="button" data-read-notice="${esc(x.id)}">تحديد كمقروءة</button>`}</article>`).join('') : '<p class="scoc-muted">لا توجد رسائل حتى الآن.</p>';
+      ${x.read_at ? '<span class="scoc-muted"> · تمت القراءة</span>' : `<button class="secondary" type="button" data-read-notice="${esc(x.id)}">تحديد كمقروءة</button>`}<button class="secondary" type="button" data-share-notice="${esc(x.id)}">مشاركة</button></article>`).join('') : '<p class="scoc-muted">لا توجد رسائل حتى الآن.</p>';
+    $('scoc-inbox-list').querySelectorAll('[data-share-notice]').forEach(b=>b.onclick=async()=>{
+      const item=items.find(x=>x.id===b.dataset.shareNotice);if(!item)return;
+      try{
+        const share=window.Capacitor?.Plugins?.Share;
+        if(share?.share) await share.share({title:item.title,text:item.title+'\n'+item.body,dialogTitle:'مشاركة رسالة الكنيسة — اختر Bluetooth إن كان متاحاً'});
+        else if(navigator.share) await navigator.share({title:item.title,text:item.body});
+        else {await navigator.clipboard.writeText(item.title+'\n'+item.body);$('scoc-inbox-state').textContent='نُسخت الرسالة؛ يمكنك مشاركتها من أي تطبيق.';}
+      }catch(error){$('scoc-inbox-state').textContent='تعذرت المشاركة: '+(error.message||error);}
+    });
     $('scoc-inbox-list').querySelectorAll('[data-read-notice]').forEach(b=>b.onclick=async()=>{
       const {error:err}=await db.from('ccs_notifications').update({read_at:new Date().toISOString()}).eq('id',b.dataset.readNotice).eq('user_id',user.id);
       if (err) alert('تعذر تحديث حالة الرسالة: '+err.message); else refreshInbox();
