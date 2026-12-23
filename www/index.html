@@ -372,8 +372,42 @@ async function renderHomeEvents(){
  const box=document.getElementById("homeEvents");if(!box)return;
  await refreshEventsFromCloud();
  box.innerHTML=events.length?events.slice(0,3).map(e=>{const date=e.starts_at?new Date(e.starts_at):null;return `<div class="event-row"><div class="datebox"><b>${date?esc(date.toLocaleDateString("ar",{day:"numeric"})):"—"}</b><small>${date?esc(date.toLocaleDateString("ar",{month:"short"})):"لاحقاً"}</small></div><div><h4>${esc(e.title)}</h4><p>${date?esc(date.toLocaleString("ar")):"يحدد لاحقاً"} · ${esc(e.venue)}</p></div></div>`}).join(""):'<div class="empty">لا توجد مواعيد قادمة منشورة.</div>'}
-async function addSermon(ev){ev.preventDefault();if(!supabaseClient||currentProfile?.role!=="admin"){toast("يلزم دخول مسؤول الكنيسة للنشر.");return}const row={title:val("newSermonTitle").trim(),category:val("newSermonCategory"),description:val("newSermonDesc").trim(),media_url:val("newSermonUrl").trim()||null,status:"published",created_by:currentUser?.id||null};const {error}=await supabaseClient.from("ccs_sermons").insert(row);if(error){toast("تعذر نشر العظة: "+error.message);return}ev.target.reset();await renderSermons();updateAdminCounts();toast("تم نشر العظة على المنصة.");}
-async function addLibrary(ev){ev.preventDefault();if(!supabaseClient||currentProfile?.role!=="admin"){toast("يلزم دخول مسؤول الكنيسة لإضافة ملف.");return}const row={title:val("newFileTitle").trim(),item_type:val("newFileType"),description:"ملف منشور من مكتبة SCOC Bahri",file_url:val("newFileUrl").trim(),status:"published",created_by:currentUser?.id||null};const {error}=await supabaseClient.from("ccs_library_items").insert(row);if(error){toast("تعذر إضافة الملف: "+error.message);return}ev.target.reset();await renderLibrary();updateAdminCounts();toast("تمت إضافة الملف إلى المكتبة.");}
+async function uploadAdminFile(file,folder){
+ const allowed=["application/pdf","image/jpeg","image/png","image/webp","audio/aac","audio/x-wav","audio/ogg","audio/wav","audio/mp4","video/mp4","audio/webm","audio/opus","audio/mpeg"];
+ if(!file||!currentUser?.id)throw new Error("تعذر تحديد ملف أو حساب مسؤول.");
+ if(file.size>20*1024*1024)throw new Error("حجم الملف يتجاوز الحد المسموح (20MB).");
+ if(!allowed.includes(file.type))throw new Error("نوع الملف غير مدعوم. استخدم MP3/WAV/OGG/MP4 أو PDF أو صورة مدعومة.");
+ const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
+ const path=currentUser.id+"/"+folder+"/"+Date.now()+"-"+safeName;
+ const {error}=await supabaseClient.storage.from("ccs-public-files").upload(path,file,{contentType:file.type,upsert:false});
+ if(error)throw error;
+ return {path,url:supabaseClient.storage.from("ccs-public-files").getPublicUrl(path).data.publicUrl};
+}
+async function addSermon(ev){
+ ev.preventDefault();if(!supabaseClient||currentProfile?.role!=="admin"){toast("يلزم دخول مسؤول الكنيسة للنشر.");return}
+ let mediaUrl=val("newSermonUrl").trim()||null,uploadedPath=null;
+ const file=document.getElementById("newSermonFile")?.files?.[0];
+ try{
+  if(file){const uploaded=await uploadAdminFile(file,"sermons");mediaUrl=uploaded.url;uploadedPath=uploaded.path;}
+  const row={title:val("newSermonTitle").trim(),category:val("newSermonCategory"),description:val("newSermonDesc").trim(),media_url:mediaUrl,status:"published",created_by:currentUser?.id||null};
+  const {error}=await supabaseClient.from("ccs_sermons").insert(row);
+  if(error){if(uploadedPath)await supabaseClient.storage.from("ccs-public-files").remove([uploadedPath]);throw error;}
+  ev.target.reset();await renderSermons();updateAdminCounts();toast("تم نشر العظة/التسجيل على المنصة.");
+ }catch(error){toast("تعذر النشر: "+(error.message||error));}
+}
+async function addLibrary(ev){
+ ev.preventDefault();if(!supabaseClient||currentProfile?.role!=="admin"){toast("يلزم دخول مسؤول الكنيسة لإضافة ملف.");return}
+ let fileUrl=val("newFileUrl").trim(),uploadedPath=null;
+ const file=document.getElementById("newFileUpload")?.files?.[0];
+ try{
+  if(file){const uploaded=await uploadAdminFile(file,"library");fileUrl=uploaded.url;uploadedPath=uploaded.path;}
+  if(!fileUrl)throw new Error("أدخل رابط الملف أو اختر ملفاً لرفعه.");
+  const row={title:val("newFileTitle").trim(),item_type:val("newFileType"),description:"ملف منشور من مكتبة SCOC Bahri",file_url:fileUrl,status:"published",created_by:currentUser?.id||null};
+  const {error}=await supabaseClient.from("ccs_library_items").insert(row);
+  if(error){if(uploadedPath)await supabaseClient.storage.from("ccs-public-files").remove([uploadedPath]);throw error;}
+  ev.target.reset();await renderLibrary();updateAdminCounts();toast("تمت إضافة الملف إلى المكتبة.");
+ }catch(error){toast("تعذرت إضافة الملف: "+(error.message||error));}
+}
 async function addEvent(ev){ev.preventDefault();if(!supabaseClient||currentProfile?.role!=="admin"){toast("يلزم دخول مسؤول الكنيسة لإضافة موعد.");return}const date=val("newEventDate"),time=val("newEventTime")||"12:00";const startsAt=date?new Date(date+"T"+time).toISOString():null;const row={title:val("newEventTitle").trim(),description:val("newEventDesc").trim()||"",venue:val("newEventPlace").trim()||"يحدد لاحقاً",category:"church_event",starts_at:startsAt,status:"published",audience:val("newEventAudience")||"all",created_by:currentUser?.id||null};const {error}=await supabaseClient.from("ccs_activities").insert(row);if(error){toast("تعذر حفظ الموعد: "+error.message);return}ev.target.reset();await renderEvents();await renderHomeEvents();updateAdminCounts();toast("تم نشر الموعد على المنصة.");}
 // --- Public Bible reader, community feed, and service signup ---
 async function renderPublicBible(){
