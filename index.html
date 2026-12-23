@@ -749,4 +749,31 @@ session().then(()=>load(allowedTabs.includes(requestedTab)?requestedTab:'activit
 </script>
 
 <script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{}));}</script>
+
+<script>
+/* SCOC navigation recovery: keep section navigation independent of other scripts. */
+(function(){
+  function activatePage(name){
+    if(!name) return;
+    var pages=document.querySelectorAll("main .page");
+    var target=document.getElementById("page-"+name);
+    if(!target) return;
+    pages.forEach(function(p){p.classList.toggle("active",p===target);});
+    document.querySelectorAll("[data-page]").forEach(function(b){b.classList.toggle("active",b.getAttribute("data-page")===name);});
+    var menu=document.getElementById("mobileMenu");
+    if(menu) menu.classList.add("hidden");
+    if(typeof window.scrollTo==="function") window.scrollTo(0,0);
+    try{
+      if(name==="bible" && typeof window.renderPublicBible==="function") window.renderPublicBible();
+      if(name==="community" && typeof window.renderCommunity==="function") window.renderCommunity();
+      if(name==="service" && typeof window.renderPublicService==="function") window.renderPublicService();
+    }catch(e){console.error("SCOC section render:",e);}
+  }
+  window.showPage=activatePage;
+  document.addEventListener("click",function(event){
+    var button=event.target.closest("[data-page]");
+    if(button){event.preventDefault();activatePage(button.getAttribute("data-page"));}
+  },true);
+})();
+</script>
 </body></html>
