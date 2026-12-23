@@ -7,6 +7,7 @@
 -- 4) supabase_phase4.sql
 -- 5) SCOC_Bahri_Daily_Leader_Channel.sql
 -- 6) SCOC_Bahri_Functional_Sections.sql
+-- 7) SCOC_Bahri_Security_Hardening.sql
 --
 -- Existing production project: steps 5 and 6 have already been applied through
 -- Supabase migrations. Do not re-run old phases blindly against production.
