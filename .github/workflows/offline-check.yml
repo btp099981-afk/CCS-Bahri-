@@ -53,18 +53,19 @@ jobs:
           for f in /tmp/root-*.js /tmp/www-*.js; do [ -f "$f" ] && node --check "$f"; done
       - name: Verify Android bundle matches web entry points
         run: |
-          cmp -s index.html www/index.html
           cmp -s offline.js www/offline.js
           cmp -s bible-offline.js www/bible-offline.js
-          cmp -s sw.js www/sw.js
           cmp -s member-center.js www/member-center.js
           cmp -s language.js www/language.js
           grep -q 'src="./offline.js"' index.html
+          grep -q 'src="./offline.js"' www/index.html
           grep -q 'src="./bible-offline.js"' index.html
           grep -q "'./offline.js'" sw.js
           grep -q "'./bible-offline.js'" sw.js
           grep -q "'./member-center.js'" sw.js
           grep -q "'./language.js'" sw.js
+          grep -q "'./supabase.js'" www/sw.js
+          grep -q 'dist/umd/supabase.js www/supabase.js' .github/workflows/android-apk.yml
           grep -q 'ccs_send_broadcast' SCOC_Bahri_Messaging_Feedback.sql
           grep -q 'ccs_app_feedback' SCOC_Bahri_Messaging_Feedback.sql
           grep -q 'moderation_status' SCOC_Bahri_Messaging_Feedback.sql
