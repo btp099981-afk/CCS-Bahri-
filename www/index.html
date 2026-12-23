@@ -1085,6 +1085,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     if (!document.hidden) setTimeout(syncScocHomeWidgets, 350);
   });
   window.addEventListener("scoc:widgets-refresh", syncScocHomeWidgets);
+  window.addEventListener("scoc-offline-change", function(){setTimeout(syncScocHomeWidgets,250)});
 })();
 </script>
 
