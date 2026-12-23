@@ -376,10 +376,13 @@ async function uploadAdminFile(file,folder){
  const allowed=["application/pdf","image/jpeg","image/png","image/webp","audio/aac","audio/x-wav","audio/ogg","audio/wav","audio/mp4","video/mp4","audio/webm","audio/opus","audio/mpeg"];
  if(!file||!currentUser?.id)throw new Error("تعذر تحديد ملف أو حساب مسؤول.");
  if(file.size>20*1024*1024)throw new Error("حجم الملف يتجاوز الحد المسموح (20MB).");
- if(!allowed.includes(file.type))throw new Error("نوع الملف غير مدعوم. استخدم MP3/WAV/OGG/MP4 أو PDF أو صورة مدعومة.");
+ const ext=(file.name.split(".").pop()||"").toLowerCase();
+ const fallback={pdf:"application/pdf",jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",webp:"image/webp",mp3:"audio/mpeg",aac:"audio/aac",wav:"audio/wav",ogg:"audio/ogg",oga:"audio/ogg",opus:"audio/opus",m4a:"audio/mp4",mp4:"video/mp4",webm:"audio/webm"};
+ const mime=(!file.type||file.type==="application/octet-stream")?fallback[ext]:file.type;
+ if(!allowed.includes(mime))throw new Error("نوع الملف غير مدعوم. استخدم MP3/WAV/OGG/MP4 أو PDF أو صورة مدعومة.");
  const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
  const path=currentUser.id+"/"+folder+"/"+Date.now()+"-"+safeName;
- const {error}=await supabaseClient.storage.from("ccs-public-files").upload(path,file,{contentType:file.type,upsert:false});
+ const {error}=await supabaseClient.storage.from("ccs-public-files").upload(path,file,{contentType:mime,upsert:false});
  if(error)throw error;
  return {path,url:supabaseClient.storage.from("ccs-public-files").getPublicUrl(path).data.publicUrl};
 }
