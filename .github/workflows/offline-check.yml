@@ -6,6 +6,10 @@ on:
   push:
     branches:
       - feature/scoc-bahri-offline-android
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   syntax:
     runs-on: ubuntu-latest
