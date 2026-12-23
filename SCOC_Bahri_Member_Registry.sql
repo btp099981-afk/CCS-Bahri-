@@ -4,7 +4,7 @@ begin;
 
 create table if not exists public.ccs_member_registry (
   id uuid primary key default gen_random_uuid(),
-  full_name text not null check (length(trim(full_name)) between 5 and 180),
+  full_name text not null check (length(trim(full_name)) between 5 and 180 and array_length(regexp_split_to_array(trim(full_name), '\\s+'),1) >= 4),
   phone_e164 text not null unique check (phone_e164 ~ '^\+[1-9][0-9]{7,14}$'),
   membership_number text not null unique check (length(trim(membership_number)) between 2 and 64),
   user_id uuid unique references auth.users(id) on delete set null,
