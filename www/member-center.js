@@ -195,7 +195,7 @@
       const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download='scoc-member-registry-export.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
     };
     $('scoc-member-template').onclick=()=>{
-      const csv='full_name,phone_e164,membership_number\\nالاسم الرباعي,+249900000000,SC-0001\\n';
+      const csv='full_name,phone_e164,membership_number\\nمحمد أحمد علي حسن,+249900000000,SC-0001\\n';
       const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download='scoc-member-registry-template.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
     };
     $('scoc-member-csv').onchange=async e=>{
@@ -212,7 +212,7 @@
         if(ni<0||pi<0||mi<0)throw new Error('عناوين الأعمدة المطلوبة: full_name, phone_e164, membership_number.');
         const records=matrix.map((r,i)=>{
           const full_name=(r[ni]||'').trim(),phone_e164=(r[pi]||'').replace(/[\\s()\\-]/g,'').replace(/^00/,'+'),membership_number=(r[mi]||'').trim();
-          if(full_name.length<5||!/^\\+[1-9][0-9]{7,14}$/.test(phone_e164)||membership_number.length<2)throw new Error('بيانات غير صالحة في الصف '+(i+2)+'. تحقق من الاسم والهاتف الدولي ورقم العضوية.');
+          if(full_name.split(/\\s+/).filter(Boolean).length<4||!/^\\+[1-9][0-9]{7,14}$/.test(phone_e164)||membership_number.length<2)throw new Error('بيانات غير صالحة في الصف '+(i+2)+'. تحقق من الاسم والهاتف الدولي ورقم العضوية.');
           return {full_name,phone_e164,membership_number,is_active:true};
         });
         if(new Set(records.map(x=>x.membership_number)).size!==records.length)throw new Error('يوجد رقم عضوية مكرر داخل الملف.');
