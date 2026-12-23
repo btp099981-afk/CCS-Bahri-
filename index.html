@@ -1044,6 +1044,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
         ? (verseNode.textContent.trim() + (refNode && refNode.textContent.trim() ? " — " + refNode.textContent.trim() : ""))
         : "افتح SCOC Bahri لقراءة كلمة اليوم";
       let churchNotice = "مواعيد الكنيسة للأعضاء المعتمدين — افتح التطبيق";
+      let journeyNotice = "ابدأ رحلتك اليومية بتأمل وصلاة وملاحظة شخصية";
       try {
         if (typeof supabaseClient !== "undefined" && supabaseClient) {
           const {data} = await supabaseClient.from("ccs_activities")
@@ -1055,6 +1056,12 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
             churchNotice=[event.title,date,event.venue].filter(Boolean).join(" • ").slice(0,220);
           }
         }
+        if (window.SCOCOffline && window.SCOCOffline.listNotes) {
+          const notes=await window.SCOCOffline.listNotes();
+          const today=new Date().toDateString();
+          const countToday=notes.filter(n=>new Date(n.updatedAt).toDateString()===today).length;
+          journeyNotice=countToday?("سجلت "+countToday+" ملاحظة اليوم — واصل رحلتك"):"افتح مركز العمل دون إنترنت وسجّل تأملك اليوم";
+        }
       } catch (_) {}
       await native.updateWidgets({
         verse: verse.slice(0, 240),
@@ -1062,7 +1069,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
         hymns: "افتح التطبيق لاختيار ترنيمة محفوظة وتشغيلها",
         gospel: "كلمة رجاء وتشجيع متاحة لك اليوم",
         church: churchNotice,
-        journey: "تابع قراءتك وتأملك وصلواتك اليومية",
+        journey: journeyNotice,
         shortcuts: "الكتاب المقدس • الصلاة • الترانيم • رسالة الرجاء"
       });
     } catch (error) {
