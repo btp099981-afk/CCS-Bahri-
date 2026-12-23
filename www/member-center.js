@@ -8,7 +8,7 @@
   const esc = (value) => String(value ?? '').replace(/[&<>"']/g, c => ({
     '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
   })[c]);
-  let db = null, user = null, profile = null, busy = false;
+  let db = null, user = null, profile = null, busy = false, inboxChannel = null;
 
   function style() {
     if ($('scoc-member-center-style')) return;
@@ -114,8 +114,9 @@
     await loadProfile();
     db.auth.onAuthStateChange((_event,session) => {
       user = session?.user || null;
-      setTimeout(async()=>{await loadProfile(); await refreshInbox(); await loadFeedback();},0);
+      setTimeout(async()=>{await loadProfile(); await refreshInbox(); await loadFeedback(); subscribeInbox();},0);
     });
+    subscribeInbox();
     await refreshInbox();
     await loadFeedback();
   }
@@ -130,6 +131,24 @@
     if ($('scoc-broadcast-area')) $('scoc-broadcast-area').hidden = !admin;
     if ($('scoc-feedback-moderation')) $('scoc-feedback-moderation').hidden = !admin;
     if ($('scoc-inbox-state')) $('scoc-inbox-state').textContent = user ? 'صندوق الرسائل المرتبط بحسابك' : 'للاستلام وحفظ الرسائل على حسابك، سجّل الدخول أولاً.';
+  }
+
+  function subscribeInbox() {
+    if (!db || !user) {
+      if (inboxChannel) db?.removeChannel(inboxChannel);
+      inboxChannel = null;
+      return;
+    }
+    if (inboxChannel) db.removeChannel(inboxChannel);
+    inboxChannel = db.channel('scoc-inbox-' + user.id)
+      .on('postgres_changes', {event:'INSERT',schema:'public',table:'ccs_notifications',filter:'user_id=eq.'+user.id}, payload => {
+        refreshInbox();
+        const notice = payload?.new;
+        if (notice && $('scoc-inbox-state')) $('scoc-inbox-state').textContent = 'وصلتك رسالة جديدة: ' + String(notice.title || 'رسالة من الكنيسة').slice(0,100);
+        if (notice && 'Notification' in window && Notification.permission === 'granted' && document.hidden) {
+          try { new Notification('SCOC Bahri', {body:String(notice.title || 'رسالة جديدة') + ' — افتح صندوق رسائلك'}); } catch (_) {}
+        }
+      }).subscribe();
   }
 
   async function refreshInbox() {
