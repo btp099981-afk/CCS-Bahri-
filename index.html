@@ -541,13 +541,19 @@ async function renderPublicBible(){
  }catch(e){passage.innerHTML='<p class="empty">تعذر تحميل الكتاب المقدس: '+esc(e.message||e)+'</p>'}
 }
 async function renderCommunity(){
- const feed=document.getElementById("communityFeed");if(!feed||!supabaseClient)return;
+ const feed=document.getElementById("communityFeed");if(!feed)return;
+ const offline=window.SCOCOffline;
+ if(!supabaseClient||!navigator.onLine){
+  const cached=offline?.getContent?await offline.getContent('community-posts'):[];
+  feed.innerHTML=cached?.length?cached.map(p=>'<article class="card"><h3>'+esc(p.title||'مشاركة')+'</h3><p>'+esc(p.body||p.content||'')+'</p><small class="muted">نسخة محفوظة دون إنترنت</small></article>').join(''):'<div class="empty">لا توجد مشاركات محفوظة بعد. اتصل بالإنترنت لتحميل المجتمع.</div>';
+  return;
+ }
  const admin=currentProfile?.role==="admin";
  let canParticipate=admin;
  if(currentUser&&!admin){const membership=await supabaseClient.rpc("ccs_is_member_verified");canParticipate=membership.data===true;}
  const {data:posts,error}=await supabaseClient.from("ccs_community_posts").select("*").order("created_at",{ascending:false}).limit(60);
- if(error){feed.innerHTML='<p class="empty">تعذر تحميل المجتمع: '+esc(error.message)+'</p>';return}
- const rows=posts||[];
+ if(error){const cached=offline?.getContent?await offline.getContent('community-posts'):[];feed.innerHTML=cached?.length?cached.map(p=>'<article class="card"><h3>'+esc(p.title||'مشاركة')+'</h3><p>'+esc(p.body||p.content||'')+'</p><small class="muted">نسخة محفوظة دون إنترنت</small></article>').join(''):'<p class="empty">تعذر تحميل المجتمع: '+esc(error.message)+'</p>';return}
+ const rows=posts||[];if(offline?.saveContent)await offline.saveContent('community-posts',rows);
  if(!rows.length){feed.innerHTML='<div class="card"><h3>ابدأ أول نقاش في مجتمع الكنيسة</h3><p>شارك تأملاً أو سؤالاً أو خبراً نافعاً. ستظهر المشاركات بعد مراجعة الإدارة.</p></div>';return}
  const [commentsRes,reactionsRes]=await Promise.all([
   supabaseClient.from("ccs_community_comments").select("*").in("post_id",rows.map(p=>p.id)).order("created_at"),
