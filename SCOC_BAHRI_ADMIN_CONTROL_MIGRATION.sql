@@ -73,6 +73,7 @@ with check (
 
 drop policy if exists "anyone can submit prayer request" on public.ccs_prayer_requests;
 drop policy if exists ccs_prayers_owner_insert on public.ccs_prayer_requests;
+drop policy if exists ccs_prayers_public_private_insert on public.ccs_prayer_requests;
 create policy ccs_prayers_private_insert
 on public.ccs_prayer_requests for insert to anon, authenticated
 with check (is_private = true and (user_id is null or user_id = auth.uid()));
