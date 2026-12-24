@@ -70,7 +70,7 @@ grant execute on function public.ccs_bible_can_review() to authenticated;
 create table if not exists public.ccs_bible_explanations (
   id uuid primary key default gen_random_uuid(),
   translation_id uuid not null references public.ccs_bible_translations(id) on delete cascade,
-  book_id integer not null references public.ccs_bible_books(id) on delete cascade,
+  book_id smallint not null references public.ccs_bible_books(id) on delete cascade,
   chapter_number integer not null check (chapter_number > 0),
   verse_number integer not null check (verse_number > 0),
   language_code text not null default 'ar',
