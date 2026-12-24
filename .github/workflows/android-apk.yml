@@ -47,14 +47,16 @@ jobs:
           ANDROID_KEY_ALIAS: \${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEYSTORE_PASSWORD: \${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_PASSWORD: \${{ secrets.ANDROID_KEY_PASSWORD }}
-          ANDROID_KEYSTORE_FILE: \${{ github.workspace }}/android/app/scoc-bahri-upload.jks
         run: |
           test -n "$ANDROID_KEYSTORE_BASE64"
           test -n "$ANDROID_KEY_ALIAS"
           test -n "$ANDROID_KEYSTORE_PASSWORD"
           test -n "$ANDROID_KEY_PASSWORD"
-          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$ANDROID_KEYSTORE_FILE"
-          test -s "$ANDROID_KEYSTORE_FILE"
+          KEYSTORE_FILE="$GITHUB_WORKSPACE/android/app/scoc-bahri-upload.jks"
+          mkdir -p "$(dirname "$KEYSTORE_FILE")"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_FILE"
+          test -s "$KEYSTORE_FILE"
+          export ANDROID_KEYSTORE_FILE="$KEYSTORE_FILE"
           python3 - <<'PY'
           from pathlib import Path
           import re
@@ -91,7 +93,7 @@ jobs:
           ANDROID_KEY_ALIAS: \${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEYSTORE_PASSWORD: \${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_PASSWORD: \${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: cd android && ./gradlew assembleRelease bundleRelease
+        run: export ANDROID_KEYSTORE_FILE="$GITHUB_WORKSPACE/android/app/scoc-bahri-upload.jks" && cd android && ./gradlew assembleRelease bundleRelease
 
       - name: Verify build outputs
         run: |
