@@ -38,7 +38,8 @@ function ensureSettings(){
  $('#scoc-pref-motion').onchange=e=>{prefs.reducedMotion=e.target.checked;save()};
  $('#scoc-open-offline').onclick=()=>{$('#scocOfflineLauncher')?.click()};
  $('#scoc-clear-cache-info').onclick=async()=>{const node=$('#scoc-storage-info');try{const x=window.SCOCOffline?await window.SCOCOffline.stats():null;node.textContent=x?'الملفات: '+x.downloads+' • الملاحظات: '+x.notes+' • بانتظار المزامنة: '+x.pending+' • الحجم التقريبي: '+(x.bytes/1048576).toFixed(1)+' MB':'مركز التخزين غير متاح.'}catch(e){node.textContent='تعذر قراءة معلومات التخزين.'}};
- $('#scoc-google-translate').onclick=()=>window.open('https://translate.google.com/?sl=auto&tl=ar&op=translate','_blank','noopener');\n $('#scoc-export-prefs').onclick=()=>{const blob=new Blob([JSON.stringify(prefs,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='scoc-bahri-settings.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+ $('#scoc-google-translate').onclick=()=>window.open('https://translate.google.com/?sl=auto&tl=ar&op=translate','_blank','noopener');
+ $('#scoc-export-prefs').onclick=()=>{const blob=new Blob([JSON.stringify(prefs,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='scoc-bahri-settings.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
 }
 function renderSettings(){
  const page=$('#page-settings');if(!page)return;
