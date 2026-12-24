@@ -1,0 +1,11 @@
+{
+  "name": "SCOC Bahri Mini App",
+  "short_name": "SCOC Mini",
+  "start_url": "./mini.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f3f6fb",
+  "theme_color": "#102D56",
+  "description": "Quick access to SCOC Bahri church services",
+  "icons": [{"src":"app-icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
+}
