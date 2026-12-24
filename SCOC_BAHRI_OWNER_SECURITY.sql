@@ -12,7 +12,7 @@ security definer
 set search_path = public
 as $$
   select
-    lower(coalesce((select auth.jwt() ->> 'email'), '')) = 'bylalzyb97@gmail.com'
+    lower(coalesce((select auth.jwt() ->> 'email'), '')) = 'btp099981@gmail.com'
     and exists (
       select 1
       from public.ccs_profiles p
