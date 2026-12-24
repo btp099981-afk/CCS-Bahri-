@@ -48,7 +48,7 @@
     added++;issued.push([number,name,oneTime,email||'']);
    }
    if(issued.length){
-    const csv=['member_number,full_name,one_time_claim_code,google_email',...issued.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(','))].join('\\n');
+    const csv=['member_number,full_name,one_time_claim_code,google_email',...issued.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(','))].join('\n');
     const blob=new Blob(['\\ufeff'+csv],{type:'text/csv;charset=utf-8'});
     const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='SCOC-Bahri-private-member-claim-codes.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);
    }
@@ -61,8 +61,8 @@
     const ch=input[i],next=input[i+1];
     if(ch==='"'&&quoted&&next==='"'){cell+='"';i++}
     else if(ch==='"')quoted=!quoted;
-    else if((ch===','||ch==='\\t')&&!quoted){row.push(cell.trim());cell=''}
-    else if((ch==='\\n'||ch==='\\r')&&!quoted){if(ch==='\\r'&&next==='\\n')i++;row.push(cell.trim());if(row.some(x=>x!==''))rows.push(row);row=[];cell=''}
+    else if((ch===','||ch==='\t')&&!quoted){row.push(cell.trim());cell=''}
+    else if((ch==='\n'||ch==='\r')&&!quoted){if(ch==='\r'&&next==='\n')i++;row.push(cell.trim());if(row.some(x=>x!==''))rows.push(row);row=[];cell=''}
     else cell+=ch;
    }
    row.push(cell.trim());if(row.some(x=>x!==''))rows.push(row);return rows;
