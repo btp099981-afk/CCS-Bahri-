@@ -78,7 +78,7 @@ function installNavigation(){
   window.showPage=function(name){go(name,true)};
   window.__scocNavWrapped=true;
   const initial=location.hash.replace('#','');if(initial&&($('#page-'+initial)))go(initial,false);else history.replaceState({scocPage:'home'},'','#home');
-  window.addEventListener('popstate',e=>{const name=e.state?.scocPage||location.hash.replace('#','')||'home';changing=true;go(name,false);changing=false});
+  window.addEventListener('popstate',e=>{const modal=$('.modal-backdrop.show');if(modal){modal.classList.remove('show');history.pushState({scocPage:current},'', '#'+current);return}const name=e.state?.scocPage||location.hash.replace('#','')||'home';changing=true;go(name,false);changing=false});
  }
 }
 function improveBottomNav(){
