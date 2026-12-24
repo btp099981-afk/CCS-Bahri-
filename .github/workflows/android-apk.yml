@@ -63,38 +63,35 @@ jobs:
           export ANDROID_KEYSTORE_FILE="$KEYSTORE_FILE"
           python3 - <<'PY'
           from pathlib import Path
-          import re
           path = Path("android/app/build.gradle")
-          gradle = path.read_text()
-          if "signingConfigs {" in gradle:
+          lines = path.read_text().splitlines()
+          if any(line.strip() == "signingConfigs {" for line in lines):
               raise SystemExit("Signing configuration already exists; refusing to duplicate it.")
-          signing = """    signingConfigs {
-                  release {
-                      storeFile file(System.getenv("ANDROID_KEYSTORE_FILE"))
-                      storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
-                      keyAlias System.getenv("ANDROID_KEY_ALIAS")
-                      keyPassword System.getenv("ANDROID_KEY_PASSWORD")
-                  }
-              }
-
-          """
-          if "    buildTypes {" not in gradle:
+          try:
+              build_types_start = next(i for i, line in enumerate(lines) if line.strip() == "buildTypes {")
+          except StopIteration:
               raise SystemExit("Could not find Android buildTypes block.")
-          gradle = gradle.replace("    buildTypes {", signing + "    buildTypes {", 1)
-          # Only search inside buildTypes so signingConfigs.release is untouched.
-          build_types_start = gradle.index("    buildTypes {")
-          before = gradle[:build_types_start]
-          build_types = gradle[build_types_start:]
-          pattern = r"(?m)^(\\s*)release\\s*\\{\\s*$"
-          build_types, count = re.subn(
-              pattern,
-              r"\\1release {\\n\\1    signingConfig signingConfigs.release",
-              build_types,
-              count=1,
+          release_index = next(
+              (i for i in range(build_types_start + 1, len(lines)) if lines[i].strip() == "release {"),
+              None,
           )
-          if count != 1:
+          if release_index is None:
               raise SystemExit("Could not find release build type to sign.")
-          path.write_text(before + build_types)
+          indent = lines[release_index][:len(lines[release_index]) - len(lines[release_index].lstrip())]
+          lines.insert(release_index + 1, indent + "    signingConfig signingConfigs.release")
+          signing = [
+              "    signingConfigs {",
+              "        release {",
+              '            storeFile file(System.getenv("ANDROID_KEYSTORE_FILE"))',
+              '            storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")',
+              '            keyAlias System.getenv("ANDROID_KEY_ALIAS")',
+              '            keyPassword System.getenv("ANDROID_KEY_PASSWORD")',
+              "        }",
+              "    }",
+              "",
+          ]
+          lines[build_types_start:build_types_start] = signing
+          path.write_text("\\n".join(lines) + "\\n")
           PY
 
       - name: Build debug APK
