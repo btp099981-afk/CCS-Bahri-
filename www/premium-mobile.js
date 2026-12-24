@@ -68,7 +68,8 @@ function go(name,historyPush=true){
  if(name==='leader-channel'||name==='bulletins'){if(typeof load==='function'){load(name);return}}
  if(typeof originalShow==='function')originalShow(name);
  current=name;
- if(historyPush&&!changing){history.pushState({scocPage:name},'', '#'+name)}\n const nav=$('.mobile-nav');if(nav)$('[data-scoc-bottom]',nav).forEach(b=>b.classList.toggle('active',b.dataset.scocBottom===name));
+ if(historyPush&&!changing){history.pushState({scocPage:name},'', '#'+name)}
+ const nav=$('.mobile-nav');if(nav)$('[data-scoc-bottom]',nav).forEach(b=>b.classList.toggle('active',b.dataset.scocBottom===name));
  if(name==='hymns')renderHymns();
 }
 function installNavigation(){
