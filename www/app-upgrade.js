@@ -38,7 +38,7 @@ function ensureSettings(){
  $('#scoc-pref-motion').onchange=e=>{prefs.reducedMotion=e.target.checked;save()};
  $('#scoc-open-offline').onclick=()=>{$('#scocOfflineLauncher')?.click()};
  $('#scoc-clear-cache-info').onclick=async()=>{const node=$('#scoc-storage-info');try{const x=window.SCOCOffline?await window.SCOCOffline.stats():null;node.textContent=x?'الملفات: '+x.downloads+' • الملاحظات: '+x.notes+' • بانتظار المزامنة: '+x.pending+' • الحجم التقريبي: '+(x.bytes/1048576).toFixed(1)+' MB':'مركز التخزين غير متاح.'}catch(e){node.textContent='تعذر قراءة معلومات التخزين.'}};
- $('#scoc-google-translate').onclick=()=>window.open('https://translate.google.com/?sl=auto&tl=ar&op=translate','_blank','noopener');
+ $('#scoc-google-translate').onclick=()=>location.href='https://translate.google.com/?sl=auto&tl=ar&op=translate';
  $('#scoc-export-prefs').onclick=()=>{const blob=new Blob([JSON.stringify(prefs,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='scoc-bahri-settings.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
 }
 function renderSettings(){
@@ -275,7 +275,6 @@ function boot(){
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
 if(window.matchMedia){const media=window.matchMedia('(prefers-color-scheme: dark)');media.addEventListener?.('change',()=>{if(prefs.theme==='system')apply()})}
- const oldToggle=window.toggleTheme;
  window.toggleTheme=function(){prefs.theme=prefs.theme==='dark'?'light':'dark';save()};
  window.SCOCAppSettings={get:()=>({...prefs}),apply,open:()=>{if(typeof window.showPage==='function')window.showPage('settings')}};window.SCOCAppUpgrade={renderLatest,renderSupport,renderMessages,refreshBibleEditorTools};
 })();
