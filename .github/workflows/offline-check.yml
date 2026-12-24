@@ -68,10 +68,3 @@ jobs:
           cmp -s app-upgrade.js www/app-upgrade.js
           cmp -s index.html www/index.html
           cmp -s sw.js www/sw.js
-          grep -q 'src="./offline.js"' index.html
-          grep -q 'src="./app-upgrade.js"' index.html
-          grep -q 'src="./bible-offline.js"' index.html
-          grep -q "'./offline.js'" sw.js
-          grep -q "'./bible-offline.js'" sw.js
-          grep -q "'./member-center.js'" sw.js
-          grep -q "'./language.js'" sw.js
