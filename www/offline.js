@@ -1,7 +1,7 @@
 /* SCOC Bahri Offline Core v1 - IndexedDB storage, downloads, notes and retry queue. */
 (function(){
 'use strict';
-const DB='scoc-bahri-offline', VERSION=1;
+const DB='scoc-bahri-offline', VERSION=2;
 const stores=['downloads','notes','outbox','meta'];
 let dbPromise;
 function openDB(){
@@ -14,6 +14,7 @@ function openDB(){
    if(!d.objectStoreNames.contains('notes')){const s=d.createObjectStore('notes',{keyPath:'id'});s.createIndex('updatedAt','updatedAt');}
    if(!d.objectStoreNames.contains('outbox')){const s=d.createObjectStore('outbox',{keyPath:'id'});s.createIndex('createdAt','createdAt');}
    if(!d.objectStoreNames.contains('meta'))d.createObjectStore('meta',{keyPath:'key'});
+   if(!d.objectStoreNames.contains('content'))d.createObjectStore('content',{keyPath:'id'});
   };
   req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error||new Error('تعذر فتح التخزين المحلي'));
  });
@@ -33,6 +34,22 @@ async function download(url,label){
  await tx('downloads','readwrite',s=>s.put(item));emit();return item;
 }
 async function removeDownload(key){await tx('downloads','readwrite',s=>s.delete(key));emit()}
+async function saveContent(key,data){if(!key)throw new Error('مفتاح المحتوى مطلوب');await tx('content','readwrite',s=>s.put({id:String(key),data,updatedAt:Date.now()}));return true}
+async function getContent(key){return tx('content','readonly',s=>{const r=s.get(String(key));return new Promise((resolve,reject)=>{r.onsuccess=()=>resolve(r.result?.data??null);r.onerror=()=>reject(r.error)})})}
+async function importAudioFile(file,title){
+ if(!file||typeof file.size!=='number'||file.size<=0)throw new Error('اختر ملفاً صوتياً صالحاً.');
+ if(file.size>50*1024*1024)throw new Error('حجم الملف يتجاوز الحد المسموح (50 MB).');
+ const ext=(file.name.split('.').pop()||'').toLowerCase();
+ const allowed=['mp3','m4a','aac','wav','ogg','oga','opus','flac'];
+ if(!(String(file.type||'').startsWith('audio/')||allowed.includes(ext)))throw new Error('نوع الملف ليس ملفاً صوتياً مدعوماً.');
+ const url=URL.createObjectURL(file);
+ let duration=0;
+ try{duration=await new Promise((resolve,reject)=>{const a=new Audio();a.preload='metadata';a.onloadedmetadata=()=>{const d=a.duration;URL.revokeObjectURL(url);if(!Number.isFinite(d)||d<=0)reject(new Error('تعذر قراءة مدة الملف الصوتي.'));else resolve(d)};a.onerror=()=>{URL.revokeObjectURL(url);reject(new Error('تعذر قراءة الملف الصوتي.'))};a.src=url})}catch(e){throw e}
+ const key=id(),item={id:key,url:'local:'+key,label:(title||file.name||'ترنيمة محلية').slice(0,180),type:file.type||'audio/'+ext,size:file.size,blob:file,duration,status:'pending-review',category:'hymn',source:'device',savedAt:Date.now()};
+ await tx('downloads','readwrite',s=>s.put(item));emit();return item;
+}
+async function getDownload(key){return tx('downloads','readonly',s=>{const r=s.get(key);return new Promise((resolve,reject)=>{r.onsuccess=()=>resolve(r.result||null);r.onerror=()=>reject(r.error)})})}
+async function listLocalHymns(){return (await all('downloads')).filter(x=>x.category==='hymn'&&x.source==='device')}
 async function shareDownload(item){
  if(!item)throw new Error('الملف غير موجود');
  const safe=(item.label||'scoc-content').replace(/[^a-zA-Z0-9._-]+/g,'_').slice(0,90)||'scoc-content';
@@ -104,7 +121,7 @@ function setup(){
  window.addEventListener('online',()=>{if(!panel.hidden)render();processQueue()});window.addEventListener('offline',()=>{if(!panel.hidden)render()});window.addEventListener('scoc-offline-change',()=>{if(!panel.hidden)render()});
  if(navigator.onLine)processQueue();
 }
-window.SCOCOffline={saveNote,deleteNote,download,removeDownload,queue,processQueue,stats,listDownloads:()=>all('downloads'),listNotes:()=>all('notes'),listOutbox:()=>all('outbox')};
+window.SCOCOffline={saveNote,deleteNote,download,removeDownload,queue,processQueue,stats,saveContent,getContent,importAudioFile,getDownload,listLocalHymns,listDownloads:()=>all('downloads'),listNotes:()=>all('notes'),listOutbox:()=>all('outbox')};
 if('serviceWorker'in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='SCOC_SYNC_REQUEST')processQueue()});
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup);else setup();
 })();
