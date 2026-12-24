@@ -111,7 +111,7 @@ function go(name,historyPush=true){
  current=name;
  if(historyPush&&!changing){history.pushState({scocPage:name},'', '#'+name)}
  const nav=$('.mobile-nav');if(nav)$('[data-scoc-bottom]',nav).forEach(b=>b.classList.toggle('active',b.dataset.scocBottom===name));
- if(name==='hymns')renderHymns();if(name==='latest'&&window.SCOCAppUpgrade?.renderLatest)window.SCOCAppUpgrade.renderLatest();if(name==='support'&&window.SCOCAppUpgrade?.renderSupport)window.SCOCAppUpgrade.renderSupport();
+ if(name==='hymns')renderHymns();if(name==='latest'&&window.SCOCAppUpgrade?.renderLatest)window.SCOCAppUpgrade.renderLatest();if(name==='support'&&window.SCOCAppUpgrade?.renderSupport)window.SCOCAppUpgrade.renderSupport();if(name==='bible'&&window.SCOCAppUpgrade?.refreshBibleEditorTools)window.SCOCAppUpgrade.refreshBibleEditorTools();
 }
 function installNavigation(){
  if(typeof window.showPage==='function'&&!window.__scocNavWrapped){
