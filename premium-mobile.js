@@ -26,7 +26,7 @@ function addHymnsPage(){
  page.innerHTML='<div class="container"><div class="page-title"><h1>الترانيم والموسيقى</h1><p>مكتبة الترانيم والتسابيح الصوتية الخاصة بالكنيسة.</p></div><div class="card" style="margin-bottom:14px"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><input id="scoc-hymn-search" class="search" placeholder="ابحث باسم الترنيمة أو المؤلف"><button class="btn soft" id="scoc-hymn-refresh" type="button">تحديث ↻</button></div><div id="scoc-hymn-list"><p class="empty">جارٍ تحميل مكتبة الترانيم...</p></div></div><p class="muted" id="scoc-hymn-status" aria-live="polite"></p></div>';
  const admin=$('#page-admin');if(admin)main.insertBefore(page,admin);else main.appendChild(page);
  const nav=$('#desktopNav');if(nav&&!$('[data-page="hymns"]',nav)){const b=document.createElement('button');b.dataset.page='hymns';b.textContent='الترانيم';b.onclick=()=>go('hymns');nav.insertBefore(b,nav.children[3]||null)}
- const mobile=$('.mobile-nav');if(mobile){const b=mobile.querySelector('[data-page="sermons"]');if(b){b.dataset.page='hymns';b.innerHTML='<span>🎵</span>الترانيم';b.onclick=()=>go('hymns)';} }
+ const mobile=$('.mobile-nav');if(mobile){const b=mobile.querySelector('[data-page="sermons"]');if(b){b.dataset.page='hymns';b.innerHTML='<span>🎵</span>الترانيم';b.onclick=()=>go('hymns');} }
 }
 let activeAudio=null, activeTitle='';
 function ensurePlayer(){
@@ -46,7 +46,7 @@ function attachAudio(audio,title){
 }
 async function renderHymns(){
  const box=$('#scoc-hymn-list');if(!box)return;
- const client=window.supabaseClient||window.client;
+ const client=typeof supabaseClient!=='undefined'?supabaseClient:(typeof client!=='undefined'?client:null);
  if(!client){box.innerHTML='<p class="empty">تعذر الاتصال بالمكتبة حالياً. تحقق من اتصال الإنترنت ثم أعد المحاولة.</p>';return}
  box.innerHTML='<p class="empty">جارٍ تحميل الترانيم...</p>';
  try{
@@ -65,10 +65,10 @@ function safeUrl(v){try{const u=new URL(v,location.href);return ['https:','http:
 let originalShow=null, current='home', changing=false;
 function go(name,historyPush=true){
  if(name==='offline'){const b=$('#scocOfflineLauncher');if(b){b.click();return}}
- if(name==='leader-channel'||name==='bulletins'){if(typeof window.load==='function'){window.load(name);return}}
+ if(name==='leader-channel'||name==='bulletins'){if(typeof load==='function'){load(name);return}}
  if(typeof originalShow==='function')originalShow(name);
  current=name;
- if(historyPush&&!changing){history.pushState({scocPage:name},'', '#'+name)}
+ if(historyPush&&!changing){history.pushState({scocPage:name},'', '#'+name)}\n const nav=$('.mobile-nav');if(nav)$('[data-scoc-bottom]',nav).forEach(b=>b.classList.toggle('active',b.dataset.scocBottom===name));
  if(name==='hymns')renderHymns();
 }
 function installNavigation(){
