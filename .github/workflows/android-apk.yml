@@ -91,7 +91,7 @@ jobs:
               "",
           ]
           lines[build_types_start:build_types_start] = signing
-          path.write_text("\\n".join(lines) + "\\n")
+          path.write_text("\n".join(lines) + "\n")
           PY
 
       - name: Build debug APK
