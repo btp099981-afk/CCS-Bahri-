@@ -33,6 +33,7 @@ jobs:
           node --check premium-mobile.js
           node --check app-upgrade.js
           node --check www/premium-mobile.js
+          node --check www/app-upgrade.js
           node --check www/language.js
           bash -n android-native/install-native-widgets.sh
           grep -q 'schedulePrayerReminder' android-native/app/src/main/java/org/scocbahri/church/ScocWidgetsPlugin.java
@@ -64,6 +65,8 @@ jobs:
           cmp -s premium-mobile.js www/premium-mobile.js
           cmp -s premium-mobile.css www/premium-mobile.css
           cmp -s app-upgrade.js www/app-upgrade.js
+          cmp -s index.html www/index.html
+          cmp -s sw.js www/sw.js
           grep -q 'src="./offline.js"' index.html
           grep -q 'src="./app-upgrade.js"' index.html
           grep -q 'src="./app-upgrade.js"' www/index.html
@@ -88,3 +91,7 @@ jobs:
           grep -q 'ccs_claim_member_identity' SCOC_Bahri_Member_Registry.sql
           grep -q 'ccs-membership-number' index.html
           grep -q 'scoc-member-registry' member-center.js
+          grep -q 'ccs_is_admin' SCOC_BAHRI_OWNER_SECURITY.sql
+          grep -q 'ccs_support_opportunities' SCOC_BAHRI_REGIONAL_SUPPORT.sql
+          grep -q 'ccs_bible_explanations' SCOC_BAHRI_BIBLE_STUDY.sql
+          grep -q 'ccs_assign_bible_editor' SCOC_BAHRI_BIBLE_EDITORS.sql
