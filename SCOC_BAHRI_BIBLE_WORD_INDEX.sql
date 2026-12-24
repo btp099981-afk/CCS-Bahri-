@@ -40,27 +40,30 @@ declare
   token text;
   normalized text;
   ref text;
+  token_row record;
 begin
   ref := (select name_ar from public.ccs_bible_books where id = new.book_id)
          || ' ' || new.chapter_number || ':' || new.verse_number;
-  for token in
-    select distinct regexp_replace(part, '[[:punct:]]', '', 'g')
-    from regexp_split_to_table(coalesce(new.verse_text,''), '[[:space:]]+') as part
+  for token_row in
+    select public.ccs_bible_normalize_word(part) as normalized,
+           min(regexp_replace(part, '[[:punct:]]', '', 'g')) as display_word,
+           count(*)::bigint as frequency
+    from regexp_split_to_table(coalesce(new.verse_text,''), '[[:space:]]+') as parts(part)
+    group by public.ccs_bible_normalize_word(part)
+    having length(public.ccs_bible_normalize_word(part)) >= 2
   loop
-    normalized := public.ccs_bible_normalize_word(token);
-    if length(normalized) >= 2 then
-      insert into public.ccs_bible_word_index
-        (translation_id, normalized_word, display_word, occurrence_count, sample_references)
-      values (new.translation_id, normalized, token, 1, array[ref])
-      on conflict (translation_id, normalized_word) do update
-        set occurrence_count = public.ccs_bible_word_index.occurrence_count + 1,
-            sample_references = case
-              when cardinality(public.ccs_bible_word_index.sample_references) < 12
-               and not (ref = any(public.ccs_bible_word_index.sample_references))
-              then array_append(public.ccs_bible_word_index.sample_references, ref)
-              else public.ccs_bible_word_index.sample_references end,
-            updated_at = now();
-    end if;
+    normalized := token_row.normalized;
+    insert into public.ccs_bible_word_index
+      (translation_id, normalized_word, display_word, occurrence_count, sample_references)
+    values (new.translation_id, normalized, token_row.display_word, token_row.frequency, array[ref])
+    on conflict (translation_id, normalized_word) do update
+      set occurrence_count = public.ccs_bible_word_index.occurrence_count + excluded.occurrence_count,
+          sample_references = case
+            when cardinality(public.ccs_bible_word_index.sample_references) < 12
+             and not (ref = any(public.ccs_bible_word_index.sample_references))
+            then array_append(public.ccs_bible_word_index.sample_references, ref)
+            else public.ccs_bible_word_index.sample_references end,
+          updated_at = now();
   end loop;
   return new;
 end;
