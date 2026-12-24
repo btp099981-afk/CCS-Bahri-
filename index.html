@@ -533,6 +533,7 @@ async function renderPublicBible(){
    const normalized=q.normalize('NFD').replace(/[\\u064B-\\u065F\\u0670\\u06D6-\\u06ED]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/[^\\p{L}\\p{N}]/gu,'');
    let words=[];
    if(navigator.onLine){try{const wr=await supabaseClient.from('ccs_bible_word_index').select('normalized_word,display_word,occurrence_count,sample_references').eq('translation_id',translation.id).ilike('normalized_word',normalized+'%').order('occurrence_count',{ascending:false}).limit(35);if(!wr.error){words=wr.data||[];await window.SCOCOffline?.saveContent?.('bible-word-index:'+translation.id+':'+normalized,words)}}catch(_){}}
+   if(!words.length&&window.SCOCBibleOffline?.lookupWord){try{words=await window.SCOCBibleOffline.lookupWord(translation.id,normalized,35)}catch(_){}}
    if(!words.length)try{words=await window.SCOCOffline?.getContent?.('bible-word-index:'+translation.id+':'+normalized)||[]}catch(_){}
    const found=dictionaryRows.filter(x=>[x.term,x.title,x.body,x.definition,x.original_word,x.transliteration,x.strong_number].filter(Boolean).join(' ').toLowerCase().includes(q)).slice(0,20);
    const wordHtml=words.map(x=>'<article class="ccs-item"><b>'+esc(x.display_word)+'</b><p class="muted">وردت '+Number(x.occurrence_count||0).toLocaleString('ar')+' مرة في النص.</p><small>مواضع نموذجية: '+esc((x.sample_references||[]).join(' • '))+'</small></article>').join('');
@@ -552,7 +553,7 @@ async function renderPublicBible(){
    if(!navigator.onLine){offlineStatus.textContent="اتصل بالإنترنت لتنزيل النسخة الكاملة.";return}
    if(!window.SCOCBibleOffline){offlineStatus.textContent="مكوّن التخزين المحلي غير متاح.";return}
    downloadButton.disabled=true;
-   try{const total=await window.SCOCBibleOffline.downloadAll(supabaseClient,translation.id,books,translations,count=>{offlineStatus.textContent="جارٍ حفظ "+count.toLocaleString("ar")+" آية على هذا الجهاز..."});offlineStatus.textContent="اكتمل تنزيل "+total.toLocaleString("ar")+" آية. يمكنك القراءة والبحث دون إنترنت.";toast("تم حفظ الكتاب المقدس على هذا الجهاز.");}
+   try{const total=await window.SCOCBibleOffline.downloadAll(supabaseClient,translation.id,books,translations,(count,stage)=>{offlineStatus.textContent=stage==="index"?"جارٍ بناء معجم كلمات الكتاب المقدس على الهاتف...":stage==="index-words"?"جارٍ حفظ مفردات المعجم محلياً...":"جارٍ حفظ "+count.toLocaleString("ar")+" آية على هذا الجهاز..." });offlineStatus.textContent="اكتمل تنزيل "+total.toLocaleString("ar")+" آية وبناء فهرس الكلمات محلياً. يمكنك القراءة والبحث والمعجم دون إنترنت.";toast("تم حفظ الكتاب المقدس على هذا الجهاز.");}
    catch(error){offlineStatus.textContent="تعذر إكمال التنزيل: "+(error.message||error);}
    finally{downloadButton.disabled=false}
   };
