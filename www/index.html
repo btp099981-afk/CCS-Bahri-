@@ -1075,11 +1075,18 @@ session().then(()=>load(allowedTabs.includes(requestedTab)?requestedTab:'activit
 <script>
 /* SCOC navigation recovery: keep section navigation independent of other scripts. */
 (function(){
-  function activatePage(name){
+  var handlingPopState=false;
+  function activatePage(name,fromHistory){
     if(!name) return;
     var pages=document.querySelectorAll("main .page");
     var target=document.getElementById("page-"+name);
     if(!target) return;
+    var current=document.querySelector("main .page.active");
+    if(!fromHistory&&current&&current!==target){
+      var currentName=current.id.replace(/^page-/,"");
+      if(!history.state||!history.state.scocPage)history.replaceState({scocPage:currentName},"","#"+currentName);
+      history.pushState({scocPage:name},"","#"+name);
+    }
     pages.forEach(function(p){p.classList.toggle("active",p===target);});
     document.querySelectorAll("[data-page]").forEach(function(b){b.classList.toggle("active",b.getAttribute("data-page")===name);});
     var menu=document.getElementById("mobileMenu");
@@ -1096,6 +1103,11 @@ session().then(()=>load(allowedTabs.includes(requestedTab)?requestedTab:'activit
     }catch(e){console.error("SCOC section render:",e);}
   }
   window.showPage=activatePage;
+  window.addEventListener("popstate",function(event){
+    var name=event.state&&event.state.scocPage;
+    if(!name){var hash=location.hash.replace(/^#/,"");name=document.getElementById("page-"+hash)?hash:"home";}
+    activatePage(name,true);
+  });
   document.addEventListener("scoc:widget-open",function(event){
     var destination=event.detail&&event.detail.destination;
     if(destination==="offline"){
@@ -1138,7 +1150,7 @@ session().then(()=>load(allowedTabs.includes(requestedTab)?requestedTab:'activit
 <button id="scocBackBtn" type="button" aria-label="رجوع">← رجوع</button><style>
 #ccs-open.ccs-menu-entry{position:static!important;display:inline-flex;width:auto;margin:0 8px;padding:9px 12px;box-shadow:none;z-index:auto;white-space:nowrap;font-size:11px}@media(max-width:650px){#ccs-open.ccs-menu-entry{padding:7px 9px;font-size:9px;margin:0 4px}}
 #scocBackBtn{display:none!important}
-.scoc-home-actions{position:fixed;right:12px;bottom:calc(82px + env(safe-area-inset-bottom));z-index:39;display:none;gap:8px;flex-direction:column}
+.scoc-home-actions{display:none!important}
 #page-home.active~.scoc-home-actions{display:flex}
 .scoc-home-actions button{border:0;border-radius:18px;padding:11px 15px;background:var(--navy);color:#fff;font-weight:800;box-shadow:0 5px 18px #0003}
 .scoc-home-actions button:first-child{background:#d6ad55;color:#102d56}
@@ -1176,7 +1188,7 @@ function ensureHymnPage(){
  if($('page-hymns'))return;
  const section=document.createElement('section');section.className='page';section.id='page-hymns';
  section.innerHTML='<div class="container"><div class="page-title"><h1>ترانيمي على جهازي 🎵</h1><p>سجّل ترانيمك بصوتك أو أضف ملفاتك الصوتية. تبقى الملفات على هذا الهاتف ولا تُنشر تلقائياً.</p></div>'+
- '<div class="card"><h3>إضافة ترنيمة من الهاتف</h3><div class="field"><label>اسم الترنيمة</label><input id="scocHymnName" maxlength="120" placeholder="اسم الترنيمة"></div><div class="field"><label>اختيار ملف صوتي من ذاكرة الهاتف</label><input id="scocHymnFile" type="file" accept="audio/*,.mp3,.m4a,.ogg,.wav,.aac,.opus" /></div><button class="btn primary" id="scocHymnAdd">حفظ على هذا الجهاز</button><p class="muted">يتم نسخ الملف إلى مساحة التطبيق المحلية، ولا يحتاج إلى رفعه للإنترنت. احفظ فقط التسجيلات والمواد التي تملك حق استخدامها.</p></div>'+
+ '<div class="card"><h3>إضافة ترنيمة من الهاتف</h3><div class="field"><label>اسم الترنيمة</label><input id="scocHymnName" maxlength="120" placeholder="اسم الترنيمة"></div><div class="field"><label>اختيار ملف صوتي من ذاكرة الهاتف</label><input id="scocHymnFile" type="file" accept="audio/*,.mp3,.m4a,.ogg,.wav,.aac,.opus" /></div><div class="field"><label>معاينة الملف قبل الحفظ</label><audio id="scocHymnPreview" controls preload="metadata" style="width:100%"></audio></div><label class="field"><input id="scocHymnConfirm" type="checkbox"> أؤكد أن التسجيل ترنيمة كنسية أو ترنيمة عبادة، وليس أغنية عادية، وأن لدي الحق في حفظه.</label><button class="btn primary" id="scocHymnAdd">حفظ على هذا الجهاز</button><p class="muted">سيُحفظ الملف محلياً بعد معاينته وتأكيد طبيعته. لا يستطيع التطبيق التعرّف تلقائياً على مضمون كل تسجيل صوتي؛ لذلك لا يُنشر هذا الملف للآخرين بمجرد حفظه.</p></div>'+
  '<div class="card"><h3>مشاركة ملف من الهاتف</h3><div class="field"><label>اختر ملفاً لمشاركته</label><input id="scocShareLocalFile" type="file" accept="audio/*,image/*,.pdf,.doc,.docx,.ppt,.pptx,.txt" /></div><button class="btn soft" id="scocShareLocalFileBtn">مشاركة الملف</button><p class="muted">ستظهر قائمة المشاركة في الهاتف، ومنها يمكنك اختيار تطبيقات التواصل أو Bluetooth إذا كان متاحاً.</p></div><div class="card"><h3>سجّل ترنيمة جديدة</h3><div class="field"><label>اسم التسجيل</label><input id="scocRecordName" maxlength="120" placeholder="ترنيمة بصوتي"></div><div class="toolbar"><button class="btn primary" id="scocRecordStart">● بدء التسجيل</button><button class="btn soft" id="scocRecordStop" disabled>إيقاف وحفظ التسجيل</button><span id="scocRecordStatus" class="muted">يتطلب إذن الميكروفون.</span></div></div>'+
  '<div class="card"><div class="toolbar"><h3 style="margin:0">مكتبتي الصوتية</h3><button class="btn soft" id="scocHymnRefresh">تحديث</button></div><div id="scocHymnList"><p>جارٍ تحميل التسجيلات...</p></div></div></div>';
  $('page-home')?.parentNode?.insertBefore(section,$('page-home').nextSibling);
@@ -1194,7 +1206,8 @@ async function refreshHymns(){
 let recorder=null,recordChunks=[];
 function setupHymns(){
  ensureHymnPage();addHymnNav();
- $('scocHymnAdd').onclick=async()=>{const f=$('scocHymnFile').files[0],name=$('scocHymnName').value.trim()||f?.name;if(!f){toastSafe('اختر ملفاً صوتياً أولاً.');return}if(!f.type.startsWith('audio/')&&!/\.(mp3|m4a|ogg|wav|aac|opus|webm)$/i.test(f.name)){toastSafe('هذا ليس ملفاً صوتياً معروفاً.');return}try{await saveHymn({id:uid(),name,blob:f,fileName:f.name,size:f.size,createdAt:Date.now()});$('scocHymnFile').value='';$('scocHymnName').value='';refreshHymns();toastSafe('حُفظت الترنيمة على هذا الهاتف.')}catch(e){toastSafe('تعذر الحفظ: '+e.message)}};
+ $('scocHymnFile').onchange=()=>{const f=$('scocHymnFile').files[0],player=$('scocHymnPreview');if(player.dataset.url)URL.revokeObjectURL(player.dataset.url);player.removeAttribute('src');player.dataset.url='';if(!f)return;if(f.size>20*1024*1024){$('scocHymnFile').value='';toastSafe('حجم الملف يتجاوز 20 MB.');return}if(!f.type.startsWith('audio/')&&!/\.(mp3|m4a|ogg|wav|aac|opus|webm)$/i.test(f.name)){ $('scocHymnFile').value='';toastSafe('هذا ليس ملفاً صوتياً معروفاً.');return}player.dataset.url=URL.createObjectURL(f);player.src=player.dataset.url;player.load()};
+ $('scocHymnAdd').onclick=async()=>{const f=$('scocHymnFile').files[0],name=$('scocHymnName').value.trim()||f?.name;if(!f){toastSafe('اختر ملفاً صوتياً أولاً.');return}if(!$('scocHymnConfirm').checked){toastSafe('أكد أولاً أن التسجيل ترنيمة كنسية وليس أغنية عادية.');return}if(f.size>20*1024*1024){toastSafe('حجم الملف يتجاوز 20 MB.');return}if(!f.type.startsWith('audio/')&&!/\.(mp3|m4a|ogg|wav|aac|opus|webm)$/i.test(f.name)){toastSafe('هذا ليس ملفاً صوتياً معروفاً.');return}try{const preview=$('scocHymnPreview');if(!Number.isFinite(preview.duration)||preview.duration<=0)throw Error('شغّل معاينة الملف وانتظر قراءة مدته قبل الحفظ.');await saveHymn({id:uid(),name,blob:f,fileName:f.name,size:f.size,duration:preview.duration,verifiedByUser:true,createdAt:Date.now()});$('scocHymnFile').value='';$('scocHymnName').value='';$('scocHymnConfirm').checked=false;preview.removeAttribute('src');if(preview.dataset.url)URL.revokeObjectURL(preview.dataset.url);preview.dataset.url='';refreshHymns();toastSafe('حُفظت الترنيمة على هذا الهاتف.')}catch(e){toastSafe('تعذر الحفظ: '+e.message)}};
  $('scocHymnRefresh').onclick=refreshHymns; $('scocShareLocalFileBtn').onclick=async()=>{const f=$('scocShareLocalFile').files[0];if(!f){toastSafe('اختر ملفاً أولاً.');return}try{await nativeShareFile(f,f.name)}catch(e){if(e.name!=='AbortError')toastSafe('تعذرت المشاركة: '+e.message)}};
  $('scocRecordStart').onclick=async()=>{try{if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)throw Error('التسجيل غير مدعوم في هذا المتصفح أو التطبيق.');const stream=await navigator.mediaDevices.getUserMedia({audio:true});recorder=new MediaRecorder(stream);recordChunks=[];recorder.ondataavailable=e=>{if(e.data.size)recordChunks.push(e.data)};recorder.onstop=async()=>{stream.getTracks().forEach(t=>t.stop());const blob=new Blob(recordChunks,{type:recorder.mimeType||'audio/webm'});if(blob.size){await saveHymn({id:uid(),name:$('scocRecordName').value.trim()||'ترنيمة مسجلة',blob,fileName:'recording.'+(blob.type.includes('mp4')?'m4a':'webm'),size:blob.size,createdAt:Date.now()});refreshHymns();toastSafe('تم حفظ التسجيل على الهاتف.')}$('scocRecordStatus').textContent='انتهى التسجيل.'};recorder.start();$('scocRecordStart').disabled=true;$('scocRecordStop').disabled=false;$('scocRecordStatus').textContent='جارٍ التسجيل...'}catch(e){toastSafe(e.message)}};
  $('scocRecordStop').onclick=()=>{if(recorder&&recorder.state!=='inactive'){recorder.stop();$('scocRecordStart').disabled=false;$('scocRecordStop').disabled=true}};
