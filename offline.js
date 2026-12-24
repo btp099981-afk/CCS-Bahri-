@@ -13,7 +13,8 @@ function openDB(){
    if(!d.objectStoreNames.contains('downloads')){const s=d.createObjectStore('downloads',{keyPath:'id'});s.createIndex('savedAt','savedAt');}
    if(!d.objectStoreNames.contains('notes')){const s=d.createObjectStore('notes',{keyPath:'id'});s.createIndex('updatedAt','updatedAt');}
    if(!d.objectStoreNames.contains('outbox')){const s=d.createObjectStore('outbox',{keyPath:'id'});s.createIndex('createdAt','createdAt');}
-   if(!d.objectStoreNames.contains('meta'))d.createObjectStore('meta',{keyPath:'key'});\n   if(!d.objectStoreNames.contains('content'))d.createObjectStore('content',{keyPath:'id'});
+   if(!d.objectStoreNames.contains('meta'))d.createObjectStore('meta',{keyPath:'key'});
+   if(!d.objectStoreNames.contains('content'))d.createObjectStore('content',{keyPath:'id'});
   };
   req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error||new Error('تعذر فتح التخزين المحلي'));
  });
