@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/scoc-bahri-offline-android
+      - feature/scoc-bahri-complete-offline-upgrade
   pull_request:
     branches:
       - feature/scoc-bahri-daily-leader-channel
