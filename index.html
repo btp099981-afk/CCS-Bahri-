@@ -669,7 +669,7 @@ init();
 <div id="ccs-cloud" aria-modal="true">
 <div class="ccs-wrap">
 <div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><div><h2>SCOC Bahri — المنصة الكنسية</h2><div class="muted">محتوى مشترك محفوظ في Supabase</div></div><button id="ccs-close">إغلاق ✕</button></div>
-<div class="ccs-toolbar-actions"><button id="ccs-back-sections" type="button">↩ الأقسام</button><button id="ccs-home-shortcut" type="button">⌂ الرئيسية</button><button data-tab="announcements" type="button">📢 إعلانات الكنيسة</button><button data-tab="support" type="button">🤝 دعم الكنيسة</button><button id="ccs-login-open" type="button">🔐 دخول الناشرين والمسؤول</button><button id="ccs-games-open" type="button">🎮 الألعاب التفاعلية</button></div>
+<div class="ccs-toolbar-actions"><button id="ccs-back-sections" type="button">↩ الأقسام</button><button id="ccs-home-shortcut" type="button">⌂ الرئيسية</button><button data-tab="announcements" type="button">📢 إعلانات الكنيسة</button><button data-tab="support" type="button">🤝 دعم الكنيسة</button><button id="ccs-login-open" type="button">🔐 دخول الناشرين والمسؤول</button><span id="ccs-member-badge" style="display:none;padding:7px 12px;border:1px solid #d6ad55;border-radius:999px;color:#f2d48d;font-weight:800">✓ عضو معتمد</span><button id="ccs-games-open" type="button">🎮 الألعاب التفاعلية</button></div>
 <div class="ccs-panel"><div class="ccs-tabs">
 <button type="button" onclick="window.location.href='./mini.html'">📱 التطبيق المصغّر</button><button data-tab="activities">الأنشطة والإعلانات</button><button data-tab="bulletins">النشرة الأسبوعية</button><button data-tab="bible">📖 مكتبة الكتاب المقدس</button><button data-tab="hymns">الترانيم</button><button data-tab="sermons">العظات</button><button data-tab="guides">الأدلة</button><button data-tab="knowledge">المعرفة والمهن</button><button data-tab="memory">حفظ الآيات</button><button data-tab="library">المكتبة والملفات</button><button data-tab="announcements">الإعلانات</button><button data-tab="prayers">طلبات الصلاة</button><button data-tab="ministries">فرص الخدمة والتطوع</button><button data-tab="support">الدعم</button><button data-tab="dashboard" id="ccs-dashboard-tab" style="display:none">لوحة الإدارة</button><button data-tab="content-manager" id="ccs-content-manager-tab" style="display:none">إدارة المحتوى</button><button data-tab="bible-admin" id="ccs-bible-admin-tab" style="display:none">إدارة الكتاب المقدس</button><button data-tab="settings" id="ccs-settings-tab" style="display:none">إعدادات المنصة</button><button data-tab="audit" id="ccs-audit-tab" style="display:none">سجل الإدارة</button><button data-tab="members" id="ccs-members-tab" style="display:none">إدارة الأعضاء</button><button data-tab="admin" id="ccs-admin-tab" style="display:none">إدارة المحتوى والنشر</button><button data-tab="publishers" id="ccs-publishers-tab" style="display:none">اعتماد الناشرين</button><button data-tab="leader-channel" id="ccs-leader-channel-tab" style="display:none">🔒 قناة الإدارة وقائد اليوم</button><button data-tab="platform-control" id="ccs-platform-control-tab" style="display:none">مركز التحكم الكامل</button><button data-tab="prayer-review" id="ccs-prayer-review-tab" style="display:none">مراجعة طلبات الصلاة</button><button data-tab="church-members" id="ccs-church-members-tab" style="display:none">سجل عضوية الكنيسة</button>
 </div></div>
@@ -731,7 +731,20 @@ async function session(){
  const p=user?await client.from('ccs_profiles').select('role,is_active').eq('id',user.id).maybeSingle():{data:null};
  if(user&&p.data?.is_active===false){await client.auth.signOut();user=null;msg('تم إيقاف هذا الحساب من الإدارة. تواصل مع مسؤول المنصة.')}isAdmin=p.data?.role==='admin'&&p.data?.is_active!==false&&String(user?.email||'').toLowerCase()==='btp099981@gmail.com';isDailyLeader=p.data?.role==='daily_leader'&&p.data?.is_active!==false;
  if(user){try{await client.rpc('ccs_auto_link_google_member')}catch(_){}}
- if(user){const memberCheck=await client.rpc('ccs_is_church_member');isChurchMember=!!memberCheck.data}else isChurchMember=false;
+ let memberData=null;
+ if(user){
+  const memberCheck=await client.rpc('ccs_is_church_member');
+  if(!memberCheck.error){
+   isChurchMember=!!memberCheck.data;
+   if(isChurchMember){
+    const detail=await client.rpc('ccs_my_church_membership');
+    if(!detail.error&&detail.data){memberData=detail.data;try{localStorage.setItem('scoc_member_access:'+user.id,JSON.stringify({validatedAt:Date.now(),member:memberData}))}catch(_){}}
+   }else{try{localStorage.removeItem('scoc_member_access:'+user.id)}catch(_){}}
+  }else{
+   try{const cached=JSON.parse(localStorage.getItem('scoc_member_access:'+user.id)||'null');if(cached&&Date.now()-cached.validatedAt<30*86400000){isChurchMember=true;memberData=cached.member||null;}}catch(_){}
+  }
+ }else isChurchMember=false;
+ const badge=el('ccs-member-badge');if(badge){badge.style.display=isChurchMember?'inline-flex':'none';badge.textContent=isChurchMember?'✓ عضو معتمد'+(memberData?.full_name?' · '+memberData.full_name:''):'';}
  const gate=el('ccs-member-gate');if(gate)gate.style.display=(isAdmin||isChurchMember)?'none':'flex';
  if(gate&&user&&!isAdmin&&!isChurchMember){el('ccs-gate-message').textContent='تم تسجيل الدخول، لكن هذا الحساب غير مرتبط بعضوية فعالة في سجل كنيسة بحري. أدخل رقم العضوية ورمز الربط الذي تسلّمته من السكرتير أو الإدارة.';el('ccs-gate-claim').hidden=false;}else if(gate&&!user){el('ccs-gate-message').textContent='سجّل الدخول بحساب Google المرتبط بعضويتك للوصول إلى المنصة ومحتواها الخاص.';el('ccs-gate-claim').hidden=true;}
  el('ccs-church-members-tab').style.display=isAdmin?'inline-block':'none';
