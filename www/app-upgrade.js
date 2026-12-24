@@ -60,11 +60,11 @@ function ensureLatestPage(){
  const menu=$('#mobileMenu');if(menu&&!$('[data-open-latest]',menu)){const b=document.createElement('button');b.className='btn soft';b.textContent='📰 كل الجديد';b.dataset.openLatest='1';b.onclick=()=>{if(window.showPage)window.showPage('latest')};menu.appendChild(b)}
  const nav=$('.navlinks');if(nav&&!$('[data-page="latest"]',nav)){const b=document.createElement('button');b.dataset.page='latest';b.textContent='كل الجديد';b.onclick=()=>{if(window.showPage)window.showPage('latest')};nav.appendChild(b)}
 }
-async function renderLatest(){
+async function renderLatest(forceUpdate=false){
  const feed=$('#scoc-latest-feed');if(!feed)return;
  const status=$('#scoc-latest-status'),client=typeof supabaseClient!=='undefined'?supabaseClient:null,offline=window.SCOCOffline;
  let rows=[],errors=0;
- if(client&&navigator.onLine){
+ if(client&&navigator.onLine&&forceUpdate){
   const specs=[
    ['ccs_announcements','id,title,body,created_at,published_at,attachment_url','published_at','news'],
    ['ccs_hymns','id,title,lyrics,audio_url,video_url,category,created_at','created_at','hymn'],
@@ -98,7 +98,7 @@ async function renderLatest(){
  };
  $('#scoc-latest-search').oninput=draw;
  $('#scoc-latest-filters').querySelectorAll('[data-latest-filter]').forEach(b=>b.onclick=()=>{activeFilter=b.dataset.latestFilter;draw()});
- $('#scoc-latest-refresh').onclick=()=>{if(!navigator.onLine){status.textContent='لا يوجد اتصال. نعرض النسخة المحفوظة.';return}renderLatest()};
+ $('#scoc-latest-refresh').onclick=()=>{if(!navigator.onLine){status.textContent='لا يوجد اتصال. نعرض النسخة المحفوظة.';return}renderLatest(true)};
  draw();
 }
 function escapeText(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -112,13 +112,13 @@ function ensureSupportPage(){
  const menu=$('#mobileMenu');if(menu&&!$('[data-open-support]',menu)){const b=document.createElement('button');b.className='btn soft';b.textContent='🤝 الدعم والمشاركة';b.dataset.openSupport='1';b.onclick=()=>{if(window.showPage)window.showPage('support')};menu.appendChild(b)}
  const nav=$('.navlinks');if(nav&&!$('[data-page="support"]',nav)){const b=document.createElement('button');b.dataset.page='support';b.textContent='الدعم';b.onclick=()=>{if(window.showPage)window.showPage('support')};nav.appendChild(b)}
  $('#scoc-support-country').onchange=renderSupport;
- $('#scoc-support-refresh').onclick=renderSupport;
+ $('#scoc-support-refresh').onclick=()=>{if(!navigator.onLine){renderSupport(false);return}renderSupport(true)};
 }
-async function renderSupport(){
+async function renderSupport(forceUpdate=false){
  const opportunitiesBox=$('#scoc-support-opportunities'),accountsBox=$('#scoc-support-accounts');if(!opportunitiesBox||!accountsBox)return;
  const status=$('#scoc-support-status'),country=$('#scoc-support-country')?.value||'SD',client=typeof supabaseClient!=='undefined'?supabaseClient:null,offline=window.SCOCOffline;
  let opportunities=[],accounts=[],campaigns=[];
- if(client&&navigator.onLine){
+ if(client&&navigator.onLine&&forceUpdate){
   const results=await Promise.all([
    client.from('ccs_support_opportunities').select('id,title,country_code,support_type,description,contact_instructions,display_order').eq('is_active',true).order('display_order'),
    client.from('ccs_support_accounts').select('id,bank_name,account_name,account_number,branch,currency,instructions,is_active,display_order,country_code,method_type,provider_name').eq('is_active',true).order('display_order'),
@@ -133,6 +133,7 @@ async function renderSupport(){
   accounts=await offline.getContent('support-accounts')||[];
   campaigns=await offline.getContent('support-campaigns')||[];
  }
+ if(!forceUpdate&&offline?.getContent){opportunities=await offline.getContent('support-opportunities')||[];accounts=await offline.getContent('support-accounts')||[];campaigns=await offline.getContent('support-campaigns')||[]}
  const matches=x=>!x.country_code||x.country_code==='ALL'||x.country_code===country;
  const typeNames={volunteer:'التطوع والخدمة',marketing:'النشر والتسويق',publishing:'النشر والتحرير',translation:'الترجمة والمراجعة',prayer:'الصلاة والمساندة',technical:'الدعم التقني',education:'التعليم والإرشاد',logistics:'الدعم اللوجستي',financial:'الدعم المالي',other:'مساندة أخرى'};
  const list=opportunities.filter(matches);
@@ -141,7 +142,7 @@ async function renderSupport(){
  if(camp.length)opportunitiesBox.insertAdjacentHTML('afterbegin',camp.map(x=>'<article class="card feature"><span class="pill">مبادرة دعم</span><h3>'+escapeText(x.title)+'</h3><p>'+escapeText(x.purpose||x.details||'')+'</p></article>').join(''));
  const localAccounts=accounts.filter(matches);
  accountsBox.innerHTML=localAccounts.length?localAccounts.map(x=>'<article class="card"><span class="pill">'+escapeText(x.method_type||'bank')+' • '+escapeText(x.currency||'')+'</span><h3 style="margin-top:10px">'+escapeText(x.provider_name||x.bank_name||'وسيلة دعم')+'</h3><p><b>اسم الحساب:</b> '+escapeText(x.account_name||'')+'</p><p><b>رقم الحساب:</b> '+escapeText(x.account_number||'')+'</p>'+(x.branch?'<p><b>الفرع:</b> '+escapeText(x.branch)+'</p>':'')+(x.instructions?'<p>'+escapeText(x.instructions)+'</p>':'')+'</article>').join(''):'<div class="empty">لم تضف الإدارة وسائل دعم مالي موثقة لهذه المنطقة بعد. لن نعرض أرقام حسابات أو وسائل دفع غير معتمدة.</div>';
- status.textContent=navigator.onLine?'البيانات المعروضة من وسائل الدعم والفرص التي نشرتها الإدارة.':'وضع دون إنترنت — نعرض آخر البيانات المحفوظة على هذا الجهاز.';
+ status.textContent=forceUpdate&&navigator.onLine?'تم تحديث بيانات المنطقة بإذن منك.':navigator.onLine?'آخر نسخة محفوظة. اضغط «تحديث الطرق المتاحة» لجلب أي تغييرات جديدة.':'وضع دون إنترنت — نعرض آخر البيانات المحفوظة على هذا الجهاز.';
 }
 
 function ensureMessagesPage(){
