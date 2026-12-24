@@ -131,6 +131,13 @@ function improveBottomNav(){
  nav.innerHTML=items.map(x=>'<button type="button" data-scoc-bottom="'+x[0]+'"><span>'+x[1]+'</span>'+x[2]+'</button>').join('');
  nav.addEventListener('click',e=>{const b=e.target.closest('[data-scoc-bottom]');if(!b)return;const k=b.dataset.scocBottom;if(k==='more'){$('#mobileMenu')?.classList.toggle('hidden');return}go(k)});
 }
+window.__scocHandleSystemBack=function(){
+ const modal=$('.modal-backdrop.show');
+ if(modal){modal.classList.remove('show');return true;}
+ const menu=$('#mobileMenu');
+ if(menu&&!menu.classList.contains('hidden')){menu.classList.add('hidden');return true;}
+ return false;
+};
 function boot(){
  makeDashboard();addHymnsPage();ensurePlayer();improveBottomNav();installNavigation();
  const refresh=$('#scoc-hymn-refresh');if(refresh)refresh.onclick=renderHymns;
