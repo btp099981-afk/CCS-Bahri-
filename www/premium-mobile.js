@@ -46,7 +46,7 @@ function attachAudio(audio,title){
 }
 async function renderHymns(){
  const box=$('#scoc-hymn-list');if(!box)return;
- const client=typeof supabaseClient!=='undefined'?supabaseClient:(typeof client!=='undefined'?client:null);
+ const client=typeof supabaseClient!=='undefined'?supabaseClient:null;
  if(!client){box.innerHTML='<p class="empty">تعذر الاتصال بالمكتبة حالياً. تحقق من اتصال الإنترنت ثم أعد المحاولة.</p>';return}
  box.innerHTML='<p class="empty">جارٍ تحميل الترانيم...</p>';
  try{
