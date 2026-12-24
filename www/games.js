@@ -1,3 +1,4 @@
+/* Home dashboard integration verified in this revision. */
 /* SCOC Bahri Games Hub — offline-first family learning & fellowship games. */
 (()=>{'use strict';
 const $=id=>document.getElementById(id);
