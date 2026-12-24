@@ -10,6 +10,7 @@ const tiles=[
  ['service','🤝','الخدمة','الفرق وفرص التطوع'],
  ['events','📅','الاجتماعات والأنشطة','المواعيد والإعلانات'],
  ['sermons','🎧','العظات والدروس','استمع وتعلّم'],
+ ['games','🎮','الألعاب العائلية','مسابقات وذاكرة وتحديات'],
  ['offline','☁️','دون إنترنت','التنزيلات والملاحظات']
 ];
 function makeDashboard(){
@@ -64,6 +65,7 @@ function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&l
 function safeUrl(v){try{const u=new URL(v,location.href);return ['https:','http:'].includes(u.protocol)?u.href:'#'}catch(e){return '#'}}
 let originalShow=null, current='home', changing=false;
 function go(name,historyPush=true){
+ if(name==='games'){if(typeof window.openCCSGames==='function')window.openCCSGames();return}
  if(name==='offline'){const b=$('#scocOfflineLauncher');if(b){b.click();return}}
  if(name==='leader-channel'||name==='bulletins'){if(typeof load==='function'){load(name);return}}
  if(typeof originalShow==='function')originalShow(name);
