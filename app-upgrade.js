@@ -142,6 +142,38 @@ async function renderSupport(){
  accountsBox.innerHTML=localAccounts.length?localAccounts.map(x=>'<article class="card"><span class="pill">'+escapeText(x.method_type||'bank')+' • '+escapeText(x.currency||'')+'</span><h3 style="margin-top:10px">'+escapeText(x.provider_name||x.bank_name||'وسيلة دعم')+'</h3><p><b>اسم الحساب:</b> '+escapeText(x.account_name||'')+'</p><p><b>رقم الحساب:</b> '+escapeText(x.account_number||'')+'</p>'+(x.branch?'<p><b>الفرع:</b> '+escapeText(x.branch)+'</p>':'')+(x.instructions?'<p>'+escapeText(x.instructions)+'</p>':'')+'</article>').join(''):'<div class="empty">لم تضف الإدارة وسائل دعم مالي موثقة لهذه المنطقة بعد. لن نعرض أرقام حسابات أو وسائل دفع غير معتمدة.</div>';
  status.textContent=navigator.onLine?'البيانات المعروضة من وسائل الدعم والفرص التي نشرتها الإدارة.':'وضع دون إنترنت — نعرض آخر البيانات المحفوظة على هذا الجهاز.';
 }
+
+function ensureMessagesPage(){
+ if($('#page-messages'))return;
+ const main=$('main');if(!main)return;
+ const page=document.createElement('section');page.className='page';page.id='page-messages';
+ page.innerHTML='<div class="container"><div class="page-title"><h1>الرسائل</h1><p>رسائل الكنيسة والإشعارات الشخصية الخاصة بحسابك.</p></div><div class="toolbar"><button class="btn soft" id="scoc-messages-refresh" type="button">تحديث ↻</button></div><p id="scoc-messages-status" class="muted" aria-live="polite"></p><div id="scoc-messages-list" class="grid"><p class="empty">جارٍ تحميل الرسائل...</p></div></div>';
+ main.appendChild(page);
+ const menu=$('#mobileMenu');if(menu&&!$('[data-open-messages]',menu)){const b=document.createElement('button');b.className='btn soft';b.textContent='✉ الرسائل';b.dataset.openMessages='1';b.onclick=()=>{if(window.showPage)window.showPage('messages')};menu.appendChild(b)}
+ $('#scoc-messages-refresh').onclick=renderMessages;
+}
+async function renderMessages(){
+ const box=$('#scoc-messages-list');if(!box)return;
+ const status=$('#scoc-messages-status'),client=typeof supabaseClient!=='undefined'?supabaseClient:null,offline=window.SCOCOffline;
+ let rows=[];
+ if(client&&navigator.onLine){
+  try{
+   const {data:userData}=await client.auth.getUser(),user=userData?.user;
+   if(!user){box.innerHTML='<div class="card"><h3>الرسائل الشخصية تتطلب تسجيل الدخول</h3><p>يمكنك قراءة المستجدات العامة من قسم «كل الجديد» دون حساب.</p><button class="btn primary" id="scoc-message-login" type="button">دخول الأعضاء</button></div>';$('#scoc-message-login').onclick=()=>$('#ccs-login-open')?.click();return}
+   const {data,error}=await client.from('ccs_notifications').select('id,title,body,read_at,created_at').eq('user_id',user.id).order('created_at',{ascending:false}).limit(100);
+   if(error)throw error;rows=data||[];if(offline?.saveContent)await offline.saveContent('my-notifications',rows);
+  }catch(e){rows=offline?.getContent?await offline.getContent('my-notifications')||[]:[];status.textContent='تعذر تحديث الرسائل؛ نعرض النسخة المحفوظة إن وجدت.'}
+ }else if(offline?.getContent){rows=await offline.getContent('my-notifications')||[]}
+ box.innerHTML=rows.length?rows.map(x=>'<article class="card"><div style="display:flex;justify-content:space-between;gap:10px"><h3>'+escapeText(x.title||'رسالة من الكنيسة')+'</h3><span class="pill">'+(x.read_at?'مقروءة':'جديدة')+'</span></div><p>'+escapeText(x.body||'')+'</p><small class="muted">'+(x.created_at?escapeText(new Date(x.created_at).toLocaleString()):'')+'</small>'+(x.read_at?'':'<button class="btn soft" type="button" data-message-read="'+escapeText(x.id)+'" style="margin-top:10px">تحديد كمقروءة</button>')+'</article>').join(''):'<div class="empty">لا توجد رسائل شخصية بعد. ستظهر هنا رسائل الكنيسة المرسلة إلى حسابك.</div>';
+ box.querySelectorAll('[data-message-read]').forEach(b=>b.onclick=async()=>{
+  const id=b.dataset.messageRead,found=rows.find(x=>String(x.id)===String(id));if(!found)return;
+  found.read_at=new Date().toISOString();
+  if(client&&navigator.onLine){try{const {error}=await client.from('ccs_notifications').update({read_at:found.read_at}).eq('id',id);if(error)throw error}catch(e){status.textContent='تم تحديث العرض محلياً؛ ستحتاج إلى الاتصال لمزامنة حالة القراءة.'}}
+  if(offline?.saveContent)await offline.saveContent('my-notifications',rows);
+  renderMessages();
+ });
+ if(!status.textContent)status.textContent=navigator.onLine?'تم تحميل الرسائل الخاصة بحسابك.':'وضع دون إنترنت — هذه آخر نسخة محفوظة من الرسائل.';
+}
 function ensureHomeActions(){
  if($('#scoc-home-actions'))return;
  const style=document.createElement('style');style.textContent=`
@@ -158,7 +190,7 @@ function ensureHomeActions(){
  const box=document.createElement('div');box.id='scoc-home-actions';box.innerHTML='<button type="button" id="scoc-home-messages" aria-label="الرسائل">✉ الرسائل</button><button type="button" id="scoc-home-qr" aria-label="مسح رمز QR">▦ مسح QR</button>';
  document.body.appendChild(box);
  const input=document.createElement('input');input.type='file';input.accept='image/*';input.setAttribute('capture','environment');input.hidden=true;input.id='scoc-qr-image';document.body.appendChild(input);
- $('#scoc-home-messages').onclick=()=>{if(typeof window.showPage==='function')window.showPage('community');setTimeout(()=>$('#communityFeed')?.scrollIntoView({behavior:'smooth',block:'start'}),250)};
+ $('#scoc-home-messages').onclick=()=>{if(typeof window.showPage==='function')window.showPage('messages');renderMessages()};
  $('#scoc-home-qr').onclick=()=>input.click();
  input.onchange=async()=>{const file=input.files&&input.files[0];input.value='';if(!file)return;try{if(!('BarcodeDetector'in window))throw new Error('manual');const detector=new BarcodeDetector({formats:['qr_code']});const bitmap=await createImageBitmap(file);const codes=await detector.detect(bitmap);bitmap.close?.();const raw=codes[0]?.rawValue;if(!raw)throw new Error('لم يتم العثور على رمز QR في الصورة.');const u=new URL(raw);if(!['https:','http:'].includes(u.protocol))throw new Error('الرابط داخل الرمز غير آمن.');if(confirm('تم العثور على الرابط:\n'+u.href+'\nهل تريد فتحه؟'))location.href=u.href}catch(e){const raw=prompt(e.message==='manual'?'هذا الجهاز لا يدعم قراءة QR من الصور هنا. أدخل الرابط يدوياً:':e.message+'\nيمكنك إدخال الرابط يدوياً:');if(raw){try{const u=new URL(raw);if(['https:','http:'].includes(u.protocol))location.href=u.href;else alert('يسمح فقط بروابط HTTP أو HTTPS.')}catch(_){alert('الرابط غير صالح.')}}}};
 }
@@ -179,9 +211,9 @@ function installBack(){
  window.addEventListener('scoc:android-back',()=>{if(!window.__scocHandleAndroidBack())window.dispatchEvent(new Event('scoc:android-back-unhandled'))});
 }
 function boot(){
- ensureSettings();ensureLatestPage();ensureSupportPage();ensureHomeActions();apply();renderSettings();installBack();
+ ensureSettings();ensureLatestPage();ensureSupportPage();ensureMessagesPage();ensureHomeActions();apply();renderSettings();installBack();
  const oldShow=window.showPage;
- if(typeof oldShow==='function'&&!window.__scocUpgradePageWrapped){window.showPage=function(name){oldShow(name);if(name==='latest')renderLatest();if(name==='support')renderSupport()};window.__scocUpgradePageWrapped=true}
+ if(typeof oldShow==='function'&&!window.__scocUpgradePageWrapped){window.showPage=function(name){oldShow(name);if(name==='latest')renderLatest();if(name==='support')renderSupport();if(name==='messages')renderMessages()};window.__scocUpgradePageWrapped=true}
  const observer=new MutationObserver(syncHomeActions);observer.observe(document.body,{subtree:true,attributes:true,attributeFilter:['class','hidden']});syncHomeActions();
  window.addEventListener('scoc:language-change',()=>{prefs.language=document.documentElement.lang==='en'?'en':'ar';localStorage.setItem(KEY,JSON.stringify(prefs));renderSettings()});
  window.addEventListener('scoc:page-change',syncHomeActions);
@@ -190,5 +222,5 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 if(window.matchMedia){const media=window.matchMedia('(prefers-color-scheme: dark)');media.addEventListener?.('change',()=>{if(prefs.theme==='system')apply()})}
  const oldToggle=window.toggleTheme;
  window.toggleTheme=function(){prefs.theme=prefs.theme==='dark'?'light':'dark';save()};
- window.SCOCAppSettings={get:()=>({...prefs}),apply,open:()=>{if(typeof window.showPage==='function')window.showPage('settings')}};window.SCOCAppUpgrade={renderLatest,renderSupport};
+ window.SCOCAppSettings={get:()=>({...prefs}),apply,open:()=>{if(typeof window.showPage==='function')window.showPage('settings')}};window.SCOCAppUpgrade={renderLatest,renderSupport,renderMessages};
 })();
