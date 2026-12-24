@@ -1,0 +1,85 @@
+name: Offline foundation checks
+on:
+  pull_request:
+    branches:
+      - feature/scoc-bahri-daily-leader-channel
+  push:
+    branches:
+      - feature/scoc-bahri-offline-android
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check JavaScript syntax in app and offline modules
+        run: |
+          node --check offline.js
+          node --check bible-offline.js
+          node --check www/bible-offline.js
+          node --check sw.js
+          node --check www/offline.js
+          node --check www/sw.js
+          node --check member-center.js
+          node --check www/member-center.js
+          node --check language.js
+          node --check premium-mobile.js
+          node --check www/premium-mobile.js
+          node --check www/language.js
+          bash -n android-native/install-native-widgets.sh
+          grep -q 'schedulePrayerReminder' android-native/app/src/main/java/org/scocbahri/church/ScocWidgetsPlugin.java
+          grep -q 'ScocPrayerReminderReceiver' android-native/app/src/main/java/org/scocbahri/church/ScocPrayerReminderReceiver.java
+          grep -q 'BOOT_COMPLETED' android-native/app/src/main/java/org/scocbahri/church/ScocPrayerBootReceiver.java
+          grep -q 'supabase.js' www/index.html
+          ! grep -q 'cdn.jsdelivr.net/npm/@supabase/supabase-js' www/index.html
+          grep -q 'supabase.js' www/sw.js
+          grep -q 'RECEIVE_BOOT_COMPLETED' android-native/install-native-widgets.sh
+          grep -q 'POST_NOTIFICATIONS' android-native/install-native-widgets.sh
+          python3 - <<'PY'
+          import re, pathlib
+          for html in ('index.html', 'www/index.html'):
+              source = pathlib.Path(html).read_text(encoding='utf-8')
+              scripts = re.findall(r'<script\b([^>]*)>(.*?)</script\s*>', source, re.I | re.S)
+              inline = [body for attrs, body in scripts if 'src=' not in attrs.lower() and body.strip()]
+              if not inline:
+                  raise SystemExit(f'No inline scripts found in {html}')
+              for i, body in enumerate(inline):
+                  pathlib.Path(f'/tmp/{pathlib.Path(html).parent.name or "root"}-{i}.js').write_text(body, encoding='utf-8')
+          PY
+          for f in /tmp/root-*.js /tmp/www-*.js; do [ -f "$f" ] && node --check "$f"; done
+      - name: Verify Android bundle matches web entry points
+        run: |
+          cmp -s offline.js www/offline.js
+          cmp -s bible-offline.js www/bible-offline.js
+          cmp -s member-center.js www/member-center.js
+          cmp -s language.js www/language.js
+          cmp -s premium-mobile.js www/premium-mobile.js
+          cmp -s premium-mobile.css www/premium-mobile.css
+          grep -q 'src="./offline.js"' index.html
+          grep -q 'src="./offline.js"' www/index.html
+          grep -q 'src="./bible-offline.js"' index.html
+          grep -q "'./offline.js'" sw.js
+          grep -q "'./bible-offline.js'" sw.js
+          grep -q "'./member-center.js'" sw.js
+          grep -q "'./language.js'" sw.js
+          grep -q "'./supabase.js'" www/sw.js
+          grep -q 'dist/umd/supabase.js www/supabase.js' .github/workflows/android-apk.yml
+          grep -q 'ccs_send_broadcast' SCOC_Bahri_Messaging_Feedback.sql
+          grep -q 'ccs_app_feedback' SCOC_Bahri_Messaging_Feedback.sql
+          grep -q 'moderation_status' SCOC_Bahri_Messaging_Feedback.sql
+          grep -q 'ccs_member_registry' SCOC_Bahri_Member_Registry.sql
+          grep -q 'ccs_is_verified_member' SCOC_Bahri_Member_Content.sql
+          grep -q 'ccs_community_posts_member_submit' SCOC_Bahri_Member_Content.sql
+          grep -q 'ccs_is_member_verified' SCOC_Bahri_Member_Content.sql
+          grep -q 'audience' SCOC_Bahri_Member_Content.sql
+          grep -q 'scoc_widget_destination' android-native/app/src/main/java/org/scocbahri/church/ScocWidgetProvider.java
+          grep -q 'scoc:widget-open' index.html
+          grep -q 'ccs_claim_member_identity' SCOC_Bahri_Member_Registry.sql
+          grep -q 'ccs-membership-number' index.html
+          grep -q 'scoc-member-registry' member-center.js
