@@ -125,6 +125,13 @@ async function buildWordIndex(translationId,books,onProgress){
  await done(db,META,'readwrite',s=>s.put({key:'word-index:'+translationId,count:items.length,savedAt:Date.now()}));
  return items.length;
 }
+async function downloadStats(translationId){
+ const db=await open();
+ return new Promise((resolve,reject)=>{
+  const t=db.transaction(META,'readonly'),r=t.objectStore(META).get('download:'+translationId);
+  r.onsuccess=()=>resolve(r.result||null);r.onerror=()=>reject(r.error);
+ });
+}
 async function wordIndexStats(translationId){
  const db=await open();
  return new Promise((resolve,reject)=>{
@@ -168,5 +175,5 @@ async function downloadAll(client,translationId,books,translations,onProgress){
  await done(db,META,'readwrite',s=>s.put({key:'download:'+translationId,total,wordCount,savedAt:Date.now()}));
  return total;
 }
-window.SCOCBibleOffline={saveMeta,getMeta,saveRows,getChapter,search,stats,downloadAll,buildWordIndex,lookupWord,wordIndexStats};
+window.SCOCBibleOffline={saveMeta,getMeta,saveRows,getChapter,search,stats,downloadAll,buildWordIndex,lookupWord,wordIndexStats,downloadStats};
 })();
