@@ -6,6 +6,7 @@ on:
   push:
     branches:
       - feature/scoc-bahri-offline-android
+      - feature/scoc-bahri-complete-offline-upgrade
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -30,6 +31,7 @@ jobs:
           node --check www/member-center.js
           node --check language.js
           node --check premium-mobile.js
+          node --check app-upgrade.js
           node --check www/premium-mobile.js
           node --check www/language.js
           bash -n android-native/install-native-widgets.sh
@@ -61,7 +63,10 @@ jobs:
           cmp -s language.js www/language.js
           cmp -s premium-mobile.js www/premium-mobile.js
           cmp -s premium-mobile.css www/premium-mobile.css
+          cmp -s app-upgrade.js www/app-upgrade.js
           grep -q 'src="./offline.js"' index.html
+          grep -q 'src="./app-upgrade.js"' index.html
+          grep -q 'src="./app-upgrade.js"' www/index.html
           grep -q 'src="./offline.js"' www/index.html
           grep -q 'src="./bible-offline.js"' index.html
           grep -q "'./offline.js'" sw.js
