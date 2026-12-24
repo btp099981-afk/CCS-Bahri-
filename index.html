@@ -331,7 +331,7 @@ function setupPrayerReminder(){
 }
 function init(){document.getElementById("year").textContent=new Date().getFullYear();const cfg=JSON.parse(localStorage.getItem("ccs_supabase_config")||"null")||CONFIG_DEFAULT;initSupabase(cfg);if(navigator.onLine)setTimeout(()=>window.SCOCOffline?.processQueue(),500);renderAll();setupReveal();if(localStorage.getItem("ccs_theme")==="dark")document.documentElement.dataset.theme="dark";window.addEventListener("DOMContentLoaded",showWelcomeVerse,{once:true});}
 function toast(msg){const t=document.getElementById("toast");t.textContent=msg;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),3200)}
-function showPage(name){document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));const page=document.getElementById("page-"+name);if(page)page.classList.add("active");document.querySelectorAll("[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===name));document.getElementById("mobileMenu").classList.add("hidden");window.scrollTo({top:0,behavior:"smooth"});if(name==="admin"&&(!currentUser||!currentProfile||!isOwnerAdmin()||String(currentUser.email||"").toLowerCase()!==OWNER_ADMIN_EMAIL)){toast("لوحة الإدارة خاصة بالمالك المعتمد.");document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));document.getElementById("page-home")?.classList.add("active");return}if(name==="bible")renderPublicBible();if(name==="community")renderCommunity();if(name==="service")renderPublicService();}
+function showPage(name){document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));const page=document.getElementById("page-"+name);if(page)page.classList.add("active");document.querySelectorAll("[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===name));document.getElementById("mobileMenu").classList.add("hidden");window.scrollTo({top:0,behavior:"smooth"});if(name==="admin"&&(!currentUser||!currentProfile||!isOwnerAdmin()||String(currentUser.email||"").toLowerCase()!==OWNER_ADMIN_EMAIL)){toast("لوحة الإدارة خاصة بالمالك المعتمد.");document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));document.getElementById("page-home")?.classList.add("active");return}if(name==="bible")renderPublicBible();if(name==="service")renderPublicService();}
 function toggleMobileMenu(){document.getElementById("mobileMenu").classList.toggle("hidden")}
 function toggleTheme(){const dark=document.documentElement.dataset.theme!=="dark";document.documentElement.dataset.theme=dark?"dark":"light";localStorage.setItem("ccs_theme",dark?"dark":"light")}
 function toggleLang(){const en=document.body.classList.toggle("en"),language=en?"en":"ar";document.documentElement.lang=language;document.documentElement.dir=en?"ltr":"rtl";document.getElementById("langBtn").textContent=en?"AR":"EN";localStorage.setItem("scoc_language",language);window.dispatchEvent(new CustomEvent("scoc:language-change",{detail:{language}}));toast(en?"English interface enabled.":"تم الرجوع إلى العربية")}
@@ -427,7 +427,7 @@ async function addLibrary(ev){
  }catch(error){toast("تعذرت إضافة الملف: "+(error.message||error));}
 }
 async function addEvent(ev){ev.preventDefault();if(!supabaseClient||!isOwnerAdmin()){toast("يلزم دخول مسؤول الكنيسة لإضافة موعد.");return}const date=val("newEventDate"),time=val("newEventTime")||"12:00";const startsAt=date?new Date(date+"T"+time).toISOString():null;const row={title:val("newEventTitle").trim(),description:val("newEventDesc").trim()||"",venue:val("newEventPlace").trim()||"يحدد لاحقاً",category:"church_event",starts_at:startsAt,status:"published",audience:val("newEventAudience")||"all",created_by:currentUser?.id||null};const {error}=await supabaseClient.from("ccs_activities").insert(row);if(error){toast("تعذر حفظ الموعد: "+error.message);return}ev.target.reset();await renderEvents();await renderHomeEvents();updateAdminCounts();toast("تم نشر الموعد على المنصة.");}
-// --- Public Bible reader, community feed, and service signup ---
+// --- Public Bible reader and service signup ---
 async function renderPublicBible(){
  const bookSel=document.getElementById("publicBibleBook"),chapterSel=document.getElementById("publicBibleChapter");
  if(!bookSel||!supabaseClient)return;
@@ -1084,7 +1084,7 @@ session().then(()=>load(allowedTabs.includes(requestedTab)?requestedTab:'activit
       if(name==="library" && typeof window.renderLibrary==="function") window.renderLibrary();
       if(name==="events" && typeof window.renderEvents==="function") window.renderEvents();
       if(name==="home" && typeof window.renderHomeEvents==="function") window.renderHomeEvents();
-      if(name==="community" && typeof window.renderCommunity==="function") window.renderCommunity();
+      
       if(name==="service" && typeof window.renderPublicService==="function") window.renderPublicService();
     }catch(e){console.error("SCOC section render:",e);}
   }
