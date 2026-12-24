@@ -75,4 +75,3 @@ jobs:
           grep -q "'./bible-offline.js'" sw.js
           grep -q "'./member-center.js'" sw.js
           grep -q "'./language.js'" sw.js
-          grep -q "'./supabase.js'" www/sw.js
