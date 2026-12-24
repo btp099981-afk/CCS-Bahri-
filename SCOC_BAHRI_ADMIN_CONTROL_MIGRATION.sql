@@ -36,6 +36,14 @@ alter table public.ccs_prayer_moderators enable row level security;
 revoke all on public.ccs_prayer_moderators from public, anon;
 grant select, insert, update, delete on public.ccs_prayer_moderators to authenticated;
 
+drop policy if exists ccs_prayer_moderators_read_self on public.ccs_prayer_moderators;
+create policy ccs_prayer_moderators_read_self
+on public.ccs_prayer_moderators for select to authenticated
+using (user_id = auth.uid() or exists (
+  select 1 from public.ccs_profiles p
+  where p.id = auth.uid() and p.role = 'admin' and coalesce(p.is_active, true)
+));
+
 drop policy if exists ccs_prayer_moderators_admin_manage on public.ccs_prayer_moderators;
 create policy ccs_prayer_moderators_admin_manage
 on public.ccs_prayer_moderators
