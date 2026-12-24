@@ -730,7 +730,7 @@ async function session(){
  el('ccs-logout').style.display=user?'inline-block':'none';
  const p=user?await client.from('ccs_profiles').select('role,is_active').eq('id',user.id).maybeSingle():{data:null};
  if(user&&p.data?.is_active===false){await client.auth.signOut();user=null;msg('تم إيقاف هذا الحساب من الإدارة. تواصل مع مسؤول المنصة.')}isAdmin=p.data?.role==='admin'&&p.data?.is_active!==false&&String(user?.email||'').toLowerCase()==='btp099981@gmail.com';isDailyLeader=p.data?.role==='daily_leader'&&p.data?.is_active!==false;
- if(user&&user.app_metadata?.provider==='google'){try{await client.rpc('ccs_auto_link_google_member')}catch(_){}}
+ if(user){try{await client.rpc('ccs_auto_link_google_member')}catch(_){}}
  if(user){const memberCheck=await client.rpc('ccs_is_church_member');isChurchMember=!!memberCheck.data}else isChurchMember=false;
  const gate=el('ccs-member-gate');if(gate)gate.style.display=(isAdmin||isChurchMember)?'none':'flex';
  if(gate&&user&&!isAdmin&&!isChurchMember){el('ccs-gate-message').textContent='تم تسجيل الدخول، لكن هذا الحساب غير مرتبط بعضوية فعالة في سجل كنيسة بحري. أدخل رقم العضوية ورمز الربط الذي تسلّمته من السكرتير أو الإدارة.';el('ccs-gate-claim').hidden=false;}else if(gate&&!user){el('ccs-gate-message').textContent='سجّل الدخول بحساب Google المرتبط بعضويتك للوصول إلى المنصة ومحتواها الخاص.';el('ccs-gate-claim').hidden=true;}
