@@ -36,6 +36,51 @@
     return u.toString();
   }
 
+  async function renderPrayerReview() {
+    const host = $('ccs-content');
+    if (!host) return;
+    host.innerHTML = '<p>جارٍ تحميل طلبات الصلاة...</p>';
+    try {
+      if (typeof supabaseClient === 'undefined' || !supabaseClient) throw new Error('خدمة الاتصال غير جاهزة.');
+      const { data: auth, error: authError } = await supabaseClient.auth.getUser();
+      if (authError || !auth.user) throw new Error('سجّل الدخول أولاً.');
+      const { data: profile } = await supabaseClient.from('ccs_profiles')
+        .select('role,is_active').eq('id', auth.user.id).maybeSingle();
+      const owner = profile?.role === 'admin' && profile.is_active !== false &&
+        String(auth.user.email || '').toLowerCase() === 'btp099981@gmail.com';
+      const { data: mod, error: modError } = await supabaseClient.from('ccs_prayer_moderators')
+        .select('user_id,is_active').eq('user_id', auth.user.id).eq('is_active', true).maybeSingle();
+      if (!owner && (modError || !mod)) throw new Error('هذه الصفحة للسكرتير المعيّن من الإدارة فقط.');
+      const { data: prayers, error } = await supabaseClient.from('ccs_prayer_requests')
+        .select('id,display_name,request_text,status,created_at,is_approved')
+        .eq('is_approved', false).order('created_at', { ascending:false }).limit(100);
+      if (error) throw error;
+      host.innerHTML = '<h3>مراجعة طلبات الصلاة</h3><p class="muted">هذه الطلبات خاصة. راجع النص قبل اعتماد أي مشاركة؛ لا توجد بيانات اتصال شخصية في هذه الصفحة.</p>' +
+        ((prayers || []).map(p => '<article class="ccs-prayer-review"><div><b>' +
+          esc(p.display_name || 'بدون اسم') + '</b><small>' +
+          esc(new Date(p.created_at).toLocaleString('ar')) + '</small></div><p>' +
+          esc(p.request_text || '') + '</p><div class="ccs-control-actions">' +
+          '<button data-secretary-approve="' + esc(p.id) + '">اعتماد المراجعة</button>' +
+          '<button class="ccs-danger" data-secretary-reject="' + esc(p.id) + '">رفض / إغلاق</button>' +
+          '</div></article>').join('') || '<p class="muted">لا توجد طلبات تنتظر المراجعة.</p>');
+      host.querySelectorAll('[data-secretary-approve]').forEach(b => b.addEventListener('click', async () => {
+        const { error: e } = await supabaseClient.from('ccs_prayer_requests').update({
+          is_approved:true, reviewed_at:new Date().toISOString(), reviewed_by:auth.user.id
+        }).eq('id', b.getAttribute('data-secretary-approve'));
+        if (e) alert('تعذر اعتماد الطلب: ' + e.message); else await renderPrayerReview();
+      }));
+      host.querySelectorAll('[data-secretary-reject]').forEach(b => b.addEventListener('click', async () => {
+        const { error: e } = await supabaseClient.from('ccs_prayer_requests').update({
+          is_approved:false, status:'closed', reviewed_at:new Date().toISOString(), reviewed_by:auth.user.id
+        }).eq('id', b.getAttribute('data-secretary-reject'));
+        if (e) alert('تعذر إغلاق الطلب: ' + e.message); else await renderPrayerReview();
+      }));
+    } catch (error) {
+      host.innerHTML = '<div class="ccs-panel"><h3>تعذر فتح مراجعة الطلبات</h3><p class="ccs-error">' +
+        esc(error.message || error) + '</p></div>';
+    }
+  }
+
   async function render() {
     const host = $('ccs-content');
     if (!host) return;
@@ -234,7 +279,7 @@
     @media(max-width:560px){.ccs-control-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.ccs-admin-control-head{align-items:flex-start;flex-direction:column}.ccs-qr-layout img{width:190px;height:190px}}
   `;
   document.head.appendChild(style);
-  window.SCOCBahriAdminControl = { render };
+  window.SCOCBahriAdminControl = { render, renderPrayerReview };
   if (new URLSearchParams(location.search).get('install') === '1') {
     window.addEventListener('load', () => {
       const promptInstall = () => {
