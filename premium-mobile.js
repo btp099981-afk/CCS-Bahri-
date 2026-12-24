@@ -64,9 +64,11 @@ async function renderHymns(){
    $('#scoc-hymn-status').textContent='تعذر تحديث المكتبة الآن؛ نعرض آخر نسخة محفوظة إن وجدت.';
   }
  }else if(offline?.getContent){remoteRows=await offline.getContent('hymns')||[]}
- let localRows=[];
- try{if(offline?.listLocalHymns)localRows=await offline.listLocalHymns()}catch(e){}
- const rows=[...remoteRows.map(x=>({...x,_local:false})),...localRows.map(x=>({...x,_local:true}))];
+ let localRows=[],savedRows=[];
+ try{if(offline?.listLocalHymns)localRows=await offline.listLocalHymns();if(offline?.listHymnDownloads)savedRows=await offline.listHymnDownloads()}catch(e){}
+ const cloudSaved=savedRows.filter(x=>x.source==='cloud').map(x=>({...x,title:x.label,audio_url:x.originalUrl||x.url,_local:false,_downloaded:true}));
+ const savedUrls=new Set(cloudSaved.map(x=>x.audio_url));
+ const rows=[...remoteRows.filter(x=>!savedUrls.has(x.audio_url)).map(x=>({...x,_local:false})),...cloudSaved,...localRows.map(x=>({...x,_local:true}))];
  window.__scocHymns=rows;
  const localUrls=[];let shown=[];
  const draw=()=>{
@@ -75,12 +77,13 @@ async function renderHymns(){
   const list=rows.filter(x=>((x.title||x.label||'')+' '+(x.author_name||'')+' '+(x.category||'')).toLowerCase().includes(q));shown=list;
   box.innerHTML=list.length?list.map((x,i)=>{
    const title=esc(x.title||x.label||'ترنيمة');
-   const src=x._local?URL.createObjectURL(x.blob):safeUrl(x.audio_url||'');
-   if(x._local)localUrls.push(src);
-   return '<article class="scoc-hymn-row"><div style="display:flex;align-items:center;gap:10px"><span style="font-size:24px">🎵</span><div style="flex:1;min-width:0"><b>'+title+'</b><div class="muted" style="font-size:11px">'+esc(x._local?'ملف من الهاتف • خاص بهذا الجهاز':x.author_name||x.category||'SCOC Bahri')+'</div></div>'+(x.audio_url||x._local?'<button type="button" data-hymn-play="'+i+'">▶ تشغيل</button>':'<span class="pill">لا يوجد تسجيل</span>')+'</div>'+(x.audio_url||x._local?'<audio controls preload="none" playsinline style="width:100%;margin-top:10px" data-hymn-audio="'+i+'" src="'+esc(src)+'"></audio>':'')+(x._local?'<small class="pill" style="display:inline-block;margin-top:8px">محفوظ محلياً • لم يعتمد للنشر</small>':'')+(x.lyrics?'<details style="margin-top:9px"><summary>كلمات الترنيمة</summary><p style="white-space:pre-wrap;line-height:2">'+esc(x.lyrics)+'</p></details>':'')+(x.video_url?'<p><a href="'+safeUrl(x.video_url)+'" target="_blank" rel="noopener">مشاهدة الفيديو ↗</a></p>':'')+(x._local?'<button type="button" data-hymn-delete="'+esc(x.id)+'" class="soft" style="margin-top:8px">حذف من هذا الجهاز</button>':'')+'</article>';
+   const src=(x._local||x._downloaded)?URL.createObjectURL(x.blob):safeUrl(x.audio_url||'');
+   if(x._local||x._downloaded)localUrls.push(src);
+   return '<article class="scoc-hymn-row"><div style="display:flex;align-items:center;gap:10px"><span style="font-size:24px">🎵</span><div style="flex:1;min-width:0"><b>'+title+'</b><div class="muted" style="font-size:11px">'+esc(x._local?'ملف من الهاتف • خاص بهذا الجهاز':x.author_name||x.category||'SCOC Bahri')+'</div></div>'+(x.audio_url||x._local||x._downloaded?'<button type="button" data-hymn-play="'+i+'">▶ تشغيل</button>':'<span class="pill">لا يوجد تسجيل</span>')+'</div>'+(x.audio_url||x._local||x._downloaded?'<audio controls preload="none" playsinline style="width:100%;margin-top:10px" data-hymn-audio="'+i+'" src="'+esc(src)+'"></audio>':'')+(x._local?'<small class="pill" style="display:inline-block;margin-top:8px">محفوظ محلياً • لم يعتمد للنشر</small>':x._downloaded?'<small class="pill" style="display:inline-block;margin-top:8px">محفوظ للاستماع دون إنترنت</small>':'')+(x.lyrics?'<details style="margin-top:9px"><summary>كلمات الترنيمة</summary><p style="white-space:pre-wrap;line-height:2">'+esc(x.lyrics)+'</p></details>':'')+(x.video_url?'<p><a href="'+safeUrl(x.video_url)+'" target="_blank" rel="noopener">مشاهدة الفيديو ↗</a></p>':'')+((x._local||x._downloaded)?'<button type="button" data-hymn-delete="'+esc(x.id)+'" class="soft" style="margin-top:8px">حذف من هذا الجهاز</button>':x.audio_url?'<button type="button" data-hymn-download="'+i+'" class="soft" style="margin-top:8px">تنزيل للاستماع دون إنترنت</button>':'')+'</article>';
   }).join(''):'<p class="empty">لا توجد ترانيم محفوظة أو منشورة تطابق بحثك.</p>';
   $$('[data-hymn-play]',box).forEach(b=>b.onclick=()=>{const a=$('[data-hymn-audio="'+b.dataset.hymnPlay+'"]',box);if(!a)return;$$('audio',box).forEach(other=>{if(other!==a)other.pause()});attachAudio(a,shown[Number(b.dataset.hymnPlay)]?.title||shown[Number(b.dataset.hymnPlay)]?.label);a.play().catch(()=>{$('#scoc-hymn-status').textContent='تعذر تشغيل هذا الملف على الجهاز.'})});
-  $$('[data-hymn-delete]',box).forEach(b=>b.onclick=async()=>{if(!offline?.removeDownload)return;await offline.removeDownload(b.dataset.hymnDelete);await renderHymns()});
+  $('[data-hymn-delete]',box).forEach(b=>b.onclick=async()=>{if(!offline?.removeDownload)return;await offline.removeDownload(b.dataset.hymnDelete);await renderHymns()});
+  $('[data-hymn-download]',box).forEach(b=>b.onclick=async()=>{const x=shown[Number(b.dataset.hymnDownload)],status=$('#scoc-hymn-status');if(!navigator.onLine){status.textContent='اتصل بالإنترنت لتنزيل الترنيمة.';return}if(!offline?.downloadHymn)return;const button=b;button.disabled=true;status.textContent='جارٍ تنزيل الترنيمة...';try{await offline.downloadHymn(x.audio_url,x.title||'ترنيمة');status.textContent='تم حفظ الترنيمة للاستماع دون إنترنت.';await renderHymns()}catch(e){status.textContent='تعذر التنزيل: '+(e.message||e);button.disabled=false}});
   $$('audio',box).forEach(a=>a.addEventListener('play',()=>attachAudio(a,shown[Number(a.dataset.hymnAudio)]?.title||shown[Number(a.dataset.hymnAudio)]?.label),{once:true}));
  };
  draw();
