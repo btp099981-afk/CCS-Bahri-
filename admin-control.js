@@ -18,7 +18,7 @@
     if (typeof supabaseClient === 'undefined' || !supabaseClient) throw new Error('خدمة الاتصال غير جاهزة.');
     const { data: auth, error: authError } = await supabaseClient.auth.getUser();
     if (authError || !auth.user) throw new Error('سجّل الدخول بحساب الإدارة أولاً.');
-    const { data: profile, error } = await window.supabaseClient
+    const { data: profile, error } = await supabaseClient
       .from('ccs_profiles').select('id,display_name,role,is_active')
       .eq('id', auth.user.id).maybeSingle();
     if (error) throw error;
