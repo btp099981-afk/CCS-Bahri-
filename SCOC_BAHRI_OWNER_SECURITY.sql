@@ -33,12 +33,19 @@ security definer
 set search_path = public
 as $$
   select public.ccs_is_admin()
-    or exists (
-      select 1
-      from public.ccs_publisher_access a
-      where a.phone_e164 = (auth.jwt() ->> 'phone')
-        and a.is_active = true
-        and p_module = any(a.permissions)
+    or (
+      exists (
+        select 1 from public.ccs_profiles p
+        where p.id = (select auth.uid())
+          and p.is_active is distinct from false
+      )
+      and exists (
+        select 1
+        from public.ccs_publisher_access a
+        where a.phone_e164 = (auth.jwt() ->> 'phone')
+          and a.is_active = true
+          and p_module = any(a.permissions)
+      )
     );
 $$;
 
