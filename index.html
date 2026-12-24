@@ -1136,7 +1136,7 @@ session().then(()=>load(allowedTabs.includes(requestedTab)?requestedTab:'activit
 @media(max-width:650px){#scocBackBtn{top:auto;bottom:82px;right:12px}.scoc-bible-settings>*{max-width:100%}}
 </style>
 <button id="scocBackBtn" type="button" aria-label="رجوع">← رجوع</button><style>
-#ccs-open.ccs-menu-entry{position:static!important;display:block;width:100%;margin:8px 0;box-shadow:none;z-index:auto}
+#ccs-open.ccs-menu-entry{position:static!important;display:inline-flex;width:auto;margin:0 8px;padding:9px 12px;box-shadow:none;z-index:auto;white-space:nowrap;font-size:11px}@media(max-width:650px){#ccs-open.ccs-menu-entry{padding:7px 9px;font-size:9px;margin:0 4px}}
 #scocBackBtn{display:none!important}
 .scoc-home-actions{position:fixed;right:12px;bottom:calc(82px + env(safe-area-inset-bottom));z-index:39;display:none;gap:8px;flex-direction:column}
 #page-home.active~.scoc-home-actions{display:flex}
@@ -1149,8 +1149,8 @@ session().then(()=>load(allowedTabs.includes(requestedTab)?requestedTab:'activit
 </div>
 <script>
 (function(){
- const open=document.getElementById('ccs-open'),menu=document.getElementById('mobileMenu');
- if(open&&menu&&!menu.contains(open))menu.appendChild(open);
+ const open=document.getElementById('ccs-open'),nav=document.querySelector('.nav');
+ if(open&&nav&&!nav.contains(open))nav.appendChild(open);
  const actions=document.getElementById('scocHomeActions'),home=document.getElementById('page-home');
  function update(){if(actions)actions.style.display=home?.classList.contains('active')?'flex':'none'}
  const observer=new MutationObserver(update);if(home)observer.observe(home,{attributes:true,attributeFilter:['class']});update();
@@ -1244,7 +1244,7 @@ function setupBack(){
  const original=window.showPage;
  function render(name){if(!name)return;restoring=true;original.call(window,name);restoring=false;current=name;if(name==='hymns')refreshHymns();update()}
  if(typeof original==='function'&&!original.__scocWrapped){const wrapped=function(name){if(!name)return original.apply(this,arguments);if(name!==current&&!restoring){stack.push(current);if(stack.length>40)stack.shift();try{history.pushState({scocPage:name},'',location.href)}catch(_){}current=name}const result=original.apply(this,arguments);update();if(name==='hymns')refreshHymns();return result};wrapped.__scocWrapped=true;window.showPage=wrapped}
- try{history.replaceState({...(history.state||{}),scocPage:current},'',location.href);history.pushState({scocPage:current},'',location.href)}catch(_){}
+ try{history.replaceState({...(history.state||{}),scocPage:current},'',location.href)}catch(_){}
  function update(){if(btn){btn.classList.remove('visible');btn.setAttribute('aria-hidden','true')}}
  function goBack(){const cloud=$('ccs-cloud');if(cloud?.classList.contains('open')){$('ccs-close')?.click();return}const modal=document.querySelector('.modal-backdrop.show');if(modal){modal.classList.remove('show');return}if(stack.length){try{history.back()}catch(_){render(stack.pop()||'home')}}else if(current!=='home'){render('home')}else{window.history.length>1?history.back():null}}
  window.addEventListener('popstate',event=>{const target=event.state?.scocPage||stack.pop()||'home';if(stack.length&&stack[stack.length-1]===target)stack.pop();render(target)});
