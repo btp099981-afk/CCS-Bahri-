@@ -50,6 +50,12 @@ async function importAudioFile(file,title){
 }
 async function getDownload(key){return tx('downloads','readonly',s=>{const r=s.get(key);return new Promise((resolve,reject)=>{r.onsuccess=()=>resolve(r.result||null);r.onerror=()=>reject(r.error)})})}
 async function listLocalHymns(){return (await all('downloads')).filter(x=>x.category==='hymn'&&x.source==='device')}
+async function downloadBibleAudio(url,title){
+ const item=await download(url,title||'صوت الكتاب المقدس');
+ if(!String(item.type||'').startsWith('audio/')){await removeDownload(item.id);throw new Error('الرابط لم ينتج ملفاً صوتياً.')}
+ item.category='bible-audio';item.source='cloud';item.originalUrl=url;
+ await tx('downloads','readwrite',s=>s.put(item));emit();return item;
+}
 async function downloadHymn(url,title){
  const item=await download(url,title||'ترنيمة');
  if(!String(item.type||'').startsWith('audio/')){await removeDownload(item.id);throw new Error('الرابط لم ينتج ملفاً صوتياً.')}
@@ -128,7 +134,7 @@ function setup(){
  window.addEventListener('online',()=>{if(!panel.hidden)render();processQueue()});window.addEventListener('offline',()=>{if(!panel.hidden)render()});window.addEventListener('scoc-offline-change',()=>{if(!panel.hidden)render()});
  if(navigator.onLine)processQueue();
 }
-window.SCOCOffline={saveNote,deleteNote,download,removeDownload,queue,processQueue,stats,saveContent,getContent,importAudioFile,getDownload,listLocalHymns,downloadHymn,listHymnDownloads,listDownloads:()=>all('downloads'),listNotes:()=>all('notes'),listOutbox:()=>all('outbox')};
+window.SCOCOffline={saveNote,deleteNote,download,removeDownload,queue,processQueue,stats,saveContent,getContent,importAudioFile,getDownload,listLocalHymns,downloadHymn,downloadBibleAudio,listHymnDownloads,listDownloads:()=>all('downloads'),listNotes:()=>all('notes'),listOutbox:()=>all('outbox')};
 if('serviceWorker'in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='SCOC_SYNC_REQUEST')processQueue()});
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup);else setup();
 })();
