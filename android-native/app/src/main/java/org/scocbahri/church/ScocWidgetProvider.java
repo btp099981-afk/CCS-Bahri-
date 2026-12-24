@@ -1,5 +1,7 @@
 package org.scocbahri.church;
 
+import org.scocbahri.church.mobile.R;
+
 import android.app.PendingIntent;
 import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProvider;
