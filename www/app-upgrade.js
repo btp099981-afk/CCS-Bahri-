@@ -101,6 +101,47 @@ async function renderLatest(){
  draw();
 }
 function escapeText(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+
+function ensureSupportPage(){
+ if($('#page-support'))return;
+ const main=$('main');if(!main)return;
+ const page=document.createElement('section');page.className='page';page.id='page-support';
+ page.innerHTML='<div class="container"><div class="page-title"><h1>الدعم والمشاركة</h1><p>طرق المساندة تختلف حسب البلد والاحتياج؛ ليس الدعم مالياً فقط.</p></div><div class="card" style="margin-bottom:14px"><label for="scoc-support-country">بلدك أو المنطقة</label><select id="scoc-support-country" class="search"><option value="SD">السودان</option><option value="EG">مصر</option><option value="UG">أوغندا</option><option value="RW">رواندا</option><option value="BF">بوركينا فاسو</option><option value="GB">المملكة المتحدة</option><option value="ALL">دولي / غير محدد</option></select><button id="scoc-support-refresh" class="btn soft" type="button">تحديث الطرق المتاحة ↻</button></div><div class="grid grid-3" id="scoc-support-types"><article class="card"><h3>التطوع والخدمة</h3><p>المساعدة في الأنشطة والزيارات وتنظيم الاجتماعات.</p></article><article class="card"><h3>النشر والتسويق</h3><p>مشاركة الرسائل والأنشطة والمحتوى الكنسي الموثوق.</p></article><article class="card"><h3>الترجمة</h3><p>ترجمة المواد ومراجعة النصوص والمساعدة اللغوية.</p></article><article class="card"><h3>الدعم التقني</h3><p>المساعدة في التطبيق والصوت والملفات والتجهيزات.</p></article><article class="card"><h3>التعليم والإرشاد</h3><p>المشاركة في التعليم والتدريب والمساندة.</p></article><article class="card"><h3>الصلاة والمساندة</h3><p>المشاركة في الصلاة والتشجيع والرعاية.</p></article></div><h2 style="margin-top:22px">فرص المساندة المنشورة في منطقتك</h2><p id="scoc-support-status" class="muted" aria-live="polite">جارٍ تحميل الفرص...</p><div id="scoc-support-opportunities" class="grid grid-3"></div><h2 style="margin-top:22px">وسائل الدعم المالي المتاحة</h2><div id="scoc-support-accounts" class="grid grid-3"><p class="empty">جارٍ تحميل وسائل الدعم...</p></div></div>';
+ main.appendChild(page);
+ const menu=$('#mobileMenu');if(menu&&!$('[data-open-support]',menu)){const b=document.createElement('button');b.className='btn soft';b.textContent='🤝 الدعم والمشاركة';b.dataset.openSupport='1';b.onclick=()=>{if(window.showPage)window.showPage('support')};menu.appendChild(b)}
+ const nav=$('.navlinks');if(nav&&!$('[data-page="support"]',nav)){const b=document.createElement('button');b.dataset.page='support';b.textContent='الدعم';b.onclick=()=>{if(window.showPage)window.showPage('support')};nav.appendChild(b)}
+ $('#scoc-support-country').onchange=renderSupport;
+ $('#scoc-support-refresh').onclick=renderSupport;
+}
+async function renderSupport(){
+ const opportunitiesBox=$('#scoc-support-opportunities'),accountsBox=$('#scoc-support-accounts');if(!opportunitiesBox||!accountsBox)return;
+ const status=$('#scoc-support-status'),country=$('#scoc-support-country')?.value||'SD',client=typeof supabaseClient!=='undefined'?supabaseClient:null,offline=window.SCOCOffline;
+ let opportunities=[],accounts=[],campaigns=[];
+ if(client&&navigator.onLine){
+  const results=await Promise.all([
+   client.from('ccs_support_opportunities').select('id,title,country_code,support_type,description,contact_instructions,display_order').eq('is_active',true).order('display_order'),
+   client.from('ccs_support_accounts').select('id,bank_name,account_name,account_number,branch,currency,instructions,is_active,display_order,country_code,method_type,provider_name').eq('is_active',true).order('display_order'),
+   client.from('ccs_support_campaigns').select('id,title,purpose,details,country_code,support_types,status,created_at').eq('status','active').order('created_at',{ascending:false})
+  ]);
+  if(!results[0].error)opportunities=results[0].data||[];
+  if(!results[1].error)accounts=results[1].data||[];
+  if(!results[2].error)campaigns=results[2].data||[];
+  if(offline?.saveContent){await offline.saveContent('support-opportunities',opportunities);await offline.saveContent('support-accounts',accounts);await offline.saveContent('support-campaigns',campaigns)}
+ }else if(offline?.getContent){
+  opportunities=await offline.getContent('support-opportunities')||[];
+  accounts=await offline.getContent('support-accounts')||[];
+  campaigns=await offline.getContent('support-campaigns')||[];
+ }
+ const matches=x=>!x.country_code||x.country_code==='ALL'||x.country_code===country;
+ const typeNames={volunteer:'التطوع والخدمة',marketing:'النشر والتسويق',publishing:'النشر والتحرير',translation:'الترجمة والمراجعة',prayer:'الصلاة والمساندة',technical:'الدعم التقني',education:'التعليم والإرشاد',logistics:'الدعم اللوجستي',financial:'الدعم المالي',other:'مساندة أخرى'};
+ const list=opportunities.filter(matches);
+ const camp=campaigns.filter(matches);
+ opportunitiesBox.innerHTML=list.length?list.map(x=>'<article class="card"><span class="pill">'+(typeNames[x.support_type]||'مساندة')+'</span><h3 style="margin-top:10px">'+escapeText(x.title)+'</h3><p>'+escapeText(x.description||'')+'</p>'+(x.contact_instructions?'<p class="muted">'+escapeText(x.contact_instructions)+'</p>':'')+'</article>').join(''):'<div class="empty">لا توجد فرص مساندة منشورة لهذه المنطقة حالياً. يمكن للإدارة إضافة فرص تطوع أو ترجمة أو نشر أو مساندة أخرى.</div>';
+ if(camp.length)opportunitiesBox.insertAdjacentHTML('afterbegin',camp.map(x=>'<article class="card feature"><span class="pill">مبادرة دعم</span><h3>'+escapeText(x.title)+'</h3><p>'+escapeText(x.purpose||x.details||'')+'</p></article>').join(''));
+ const localAccounts=accounts.filter(matches);
+ accountsBox.innerHTML=localAccounts.length?localAccounts.map(x=>'<article class="card"><span class="pill">'+escapeText(x.method_type||'bank')+' • '+escapeText(x.currency||'')+'</span><h3 style="margin-top:10px">'+escapeText(x.provider_name||x.bank_name||'وسيلة دعم')+'</h3><p><b>اسم الحساب:</b> '+escapeText(x.account_name||'')+'</p><p><b>رقم الحساب:</b> '+escapeText(x.account_number||'')+'</p>'+(x.branch?'<p><b>الفرع:</b> '+escapeText(x.branch)+'</p>':'')+(x.instructions?'<p>'+escapeText(x.instructions)+'</p>':'')+'</article>').join(''):'<div class="empty">لم تضف الإدارة وسائل دعم مالي موثقة لهذه المنطقة بعد. لن نعرض أرقام حسابات أو وسائل دفع غير معتمدة.</div>';
+ status.textContent=navigator.onLine?'البيانات المعروضة من وسائل الدعم والفرص التي نشرتها الإدارة.':'وضع دون إنترنت — نعرض آخر البيانات المحفوظة على هذا الجهاز.';
+}
 function ensureHomeActions(){
  if($('#scoc-home-actions'))return;
  const style=document.createElement('style');style.textContent=`
@@ -138,9 +179,9 @@ function installBack(){
  window.addEventListener('scoc:android-back',()=>{if(!window.__scocHandleAndroidBack())window.dispatchEvent(new Event('scoc:android-back-unhandled'))});
 }
 function boot(){
- ensureSettings();ensureLatestPage();ensureHomeActions();apply();renderSettings();installBack();
+ ensureSettings();ensureLatestPage();ensureSupportPage();ensureHomeActions();apply();renderSettings();installBack();
  const oldShow=window.showPage;
- if(typeof oldShow==='function'&&!window.__scocUpgradePageWrapped){window.showPage=function(name){oldShow(name);if(name==='latest')renderLatest()};window.__scocUpgradePageWrapped=true}
+ if(typeof oldShow==='function'&&!window.__scocUpgradePageWrapped){window.showPage=function(name){oldShow(name);if(name==='latest')renderLatest();if(name==='support')renderSupport()};window.__scocUpgradePageWrapped=true}
  const observer=new MutationObserver(syncHomeActions);observer.observe(document.body,{subtree:true,attributes:true,attributeFilter:['class','hidden']});syncHomeActions();
  window.addEventListener('scoc:language-change',()=>{prefs.language=document.documentElement.lang==='en'?'en':'ar';localStorage.setItem(KEY,JSON.stringify(prefs));renderSettings()});
  window.addEventListener('scoc:page-change',syncHomeActions);
@@ -149,5 +190,5 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 if(window.matchMedia){const media=window.matchMedia('(prefers-color-scheme: dark)');media.addEventListener?.('change',()=>{if(prefs.theme==='system')apply()})}
  const oldToggle=window.toggleTheme;
  window.toggleTheme=function(){prefs.theme=prefs.theme==='dark'?'light':'dark';save()};
- window.SCOCAppSettings={get:()=>({...prefs}),apply,open:()=>{if(typeof window.showPage==='function')window.showPage('settings')}};window.SCOCAppUpgrade={renderLatest};
+ window.SCOCAppSettings={get:()=>({...prefs}),apply,open:()=>{if(typeof window.showPage==='function')window.showPage('settings')}};window.SCOCAppUpgrade={renderLatest,renderSupport};
 })();
