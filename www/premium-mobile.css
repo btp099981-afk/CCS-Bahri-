@@ -32,8 +32,8 @@ body{padding-bottom:calc(92px + var(--scoc-safe-bottom))}
  .mobile-nav button span{font-size:19px;line-height:1.2}
  .mobile-nav button.active{background:#eaf1fb;border-radius:12px;font-weight:900}
  .section{padding:16px 0 28px}
- #scocOfflineLauncher{bottom:calc(82px + var(--scoc-safe-bottom))!important;left:10px!important;z-index:38!important;padding:9px 13px!important}
- .scoc-offline-panel{bottom:calc(138px + var(--scoc-safe-bottom))!important}
+ #scocOfflineLauncher{bottom:calc(148px + var(--scoc-safe-bottom))!important;left:auto!important;right:10px!important;z-index:38!important;padding:9px 13px!important}
+ .scoc-offline-panel{bottom:calc(204px + var(--scoc-safe-bottom))!important}
  .scoc-player{position:fixed;z-index:39;left:9px;right:9px;bottom:calc(78px + var(--scoc-safe-bottom));display:none;align-items:center;gap:9px;padding:9px 11px;background:#102d56;color:#fff;border:1px solid #d6ad5570;border-radius:15px;box-shadow:0 10px 26px #071b3650}
  .scoc-player.visible{display:flex}
  .scoc-player button{border:0;background:#ffffff18;color:#fff;border-radius:10px;width:34px;height:34px;font-size:17px}
