@@ -91,3 +91,10 @@ jobs:
           grep -q 'ccs_claim_member_identity' SCOC_Bahri_Member_Registry.sql
           grep -q 'ccs-membership-number' index.html
           grep -q 'scoc-member-registry' member-center.js
+
+          grep -q 'ccs_is_admin' SCOC_BAHRI_OWNER_SECURITY.sql
+          grep -q 'ccs_support_opportunities' SCOC_BAHRI_REGIONAL_SUPPORT.sql
+          grep -q 'ccs_bible_explanations' SCOC_BAHRI_BIBLE_STUDY.sql
+          grep -q 'ccs_bible_chapter_audio' SCOC_BAHRI_BIBLE_AUDIO.sql
+          grep -q 'ccs_bible_editor_access' SCOC_BAHRI_BIBLE_STUDY.sql
+          grep -q '"@capacitor/android": "8.6.0"' package.json
