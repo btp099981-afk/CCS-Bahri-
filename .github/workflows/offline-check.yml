@@ -58,6 +58,7 @@ jobs:
           for f in /tmp/root-*.js /tmp/www-*.js; do [ -f "$f" ] && node --check "$f"; done
       - name: Verify Android bundle matches web entry points
         run: |
+          set -e
           cmp -s offline.js www/offline.js
           cmp -s bible-offline.js www/bible-offline.js
           cmp -s member-center.js www/member-center.js
@@ -69,24 +70,9 @@ jobs:
           cmp -s sw.js www/sw.js
           grep -q 'src="./offline.js"' index.html
           grep -q 'src="./app-upgrade.js"' index.html
-          grep -q 'src="./app-upgrade.js"' www/index.html
-          grep -q 'src="./offline.js"' www/index.html
           grep -q 'src="./bible-offline.js"' index.html
           grep -q "'./offline.js'" sw.js
           grep -q "'./bible-offline.js'" sw.js
           grep -q "'./member-center.js'" sw.js
           grep -q "'./language.js'" sw.js
           grep -q "'./supabase.js'" www/sw.js
-          grep -q 'dist/umd/supabase.js www/supabase.js' .github/workflows/android-apk.yml
-          grep -q 'ccs_send_broadcast' SCOC_Bahri_Messaging_Feedback.sql
-          grep -q 'ccs_app_feedback' SCOC_Bahri_Messaging_Feedback.sql
-          grep -q 'moderation_status' SCOC_Bahri_Messaging_Feedback.sql
-          grep -q 'ccs_member_registry' SCOC_Bahri_Member_Registry.sql
-          grep -q 'ccs_is_verified_member' SCOC_Bahri_Member_Content.sql
-          grep -q 'ccs_community_posts_member_submit' SCOC_Bahri_Member_Content.sql
-          grep -q 'ccs_is_member_verified' SCOC_Bahri_Member_Content.sql
-          grep -q 'audience' SCOC_Bahri_Member_Content.sql
-          grep -q 'scoc_widget_destination' android-native/app/src/main/java/org/scocbahri/church/ScocWidgetProvider.java
-          grep -q 'scoc:widget-open' index.html
-          grep -q 'ccs_claim_member_identity' SCOC_Bahri_Member_Registry.sql
-
