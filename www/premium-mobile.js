@@ -4,6 +4,7 @@
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>Array.from(r.querySelectorAll(s));
 const tiles=[
  ['latest','📰','كل الجديد','أخبار ورسائل وترانيم ومسرحيات'],
+ ['support','🤝','الدعم والمشاركة','مساندة حسب المنطقة والاحتياج'],
  ['bible','📖','الكتاب المقدس','قراءة وبحث دون إنترنت'],
  ['hymns','🎵','الترانيم والموسيقى','استماع ومكتبة صوتية'],
  ['prayer','🙏','الصلاة','طلبات وتذكيرات'],
@@ -110,7 +111,7 @@ function go(name,historyPush=true){
  current=name;
  if(historyPush&&!changing){history.pushState({scocPage:name},'', '#'+name)}
  const nav=$('.mobile-nav');if(nav)$('[data-scoc-bottom]',nav).forEach(b=>b.classList.toggle('active',b.dataset.scocBottom===name));
- if(name==='hymns')renderHymns();if(name==='latest'&&window.SCOCAppUpgrade?.renderLatest)window.SCOCAppUpgrade.renderLatest();
+ if(name==='hymns')renderHymns();if(name==='latest'&&window.SCOCAppUpgrade?.renderLatest)window.SCOCAppUpgrade.renderLatest();if(name==='support'&&window.SCOCAppUpgrade?.renderSupport)window.SCOCAppUpgrade.renderSupport();
 }
 function installNavigation(){
  if(typeof window.showPage==='function'&&!window.__scocNavWrapped){
