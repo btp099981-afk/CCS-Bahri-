@@ -22,6 +22,9 @@ jobs:
       - name: Check JavaScript syntax in app and offline modules
         run: |
           node --check offline.js
+          node --check www/offline.js
+          node --check language.js
+          node --check www/language.js
           node --check bible-offline.js
           node --check www/bible-offline.js
           node --check sw.js
@@ -65,11 +68,32 @@ jobs:
           cmp -s premium-mobile.js www/premium-mobile.js
           cmp -s premium-mobile.css www/premium-mobile.css
           cmp -s app-upgrade.js www/app-upgrade.js
+          cmp -s offline.js www/offline.js
+          cmp -s language.js www/language.js
+          cmp -s premium-mobile.js www/premium-mobile.js
           cmp -s index.html www/index.html
           cmp -s sw.js www/sw.js
           grep -q 'src="./offline.js"' index.html
           grep -q 'src="./app-upgrade.js"' index.html
           grep -q 'src="./app-upgrade.js"' www/index.html
+          python3 - <<'PY'
+          import pathlib, re, subprocess, tempfile
+          for html_name in ("index.html", "www/index.html"):
+              source = pathlib.Path(html_name).read_text()
+              pattern = re.compile(r"<script\\b([^>]*)>([\\s\\S]*?)</script>", re.I)
+              for number, match in enumerate(pattern.finditer(source)):
+                  attrs, code = match.groups()
+                  if re.search(r"\\bsrc\\s*=", attrs, re.I):
+                      continue
+                  kind = re.search(r"""\\btype\\s*=\\s*['"]([^'"]+)['"]""", attrs, re.I)
+                  if kind and kind.group(1).lower() not in ("text/javascript", "application/javascript", "module"):
+                      continue
+                  if not code.strip():
+                      continue
+                  path = pathlib.Path(tempfile.gettempdir()) / f"scoc-inline-{html_name.replace('/', '-')}-{number}.js"
+                  path.write_text(code)
+                  subprocess.run(["node", "--check", str(path)], check=True)
+          PY
           grep -q 'src="./offline.js"' www/index.html
           grep -q 'src="./bible-offline.js"' index.html
           grep -q "'./offline.js'" sw.js
@@ -94,4 +118,8 @@ jobs:
           grep -q 'ccs_is_admin' SCOC_BAHRI_OWNER_SECURITY.sql
           grep -q 'ccs_support_opportunities' SCOC_BAHRI_REGIONAL_SUPPORT.sql
           grep -q 'ccs_bible_explanations' SCOC_BAHRI_BIBLE_STUDY.sql
+          grep -q 'ccs_bible_chapter_audio' SCOC_BAHRI_BIBLE_AUDIO.sql
+          grep -q 'ccs_bible_editor_access' SCOC_BAHRI_BIBLE_EDITORS.sql
+          grep -q '"@capacitor/android": "8.6.0"' package.json
+          grep -q 'APP_VERSION_CODE' .github/workflows/android-apk.yml
           grep -q 'ccs_assign_bible_editor' SCOC_BAHRI_BIBLE_EDITORS.sql
