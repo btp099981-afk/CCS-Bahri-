@@ -89,6 +89,7 @@ function improveBottomNav(){
 }
 function boot(){
  makeDashboard();addHymnsPage();ensurePlayer();improveBottomNav();installNavigation();
+ const refresh=$('#scoc-hymn-refresh');if(refresh)refresh.onclick=renderHymns;
  document.addEventListener('keydown',e=>{if(e.key==='Escape'){const modal=$('.modal-backdrop.show');if(modal)modal.classList.remove('show')}});
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
