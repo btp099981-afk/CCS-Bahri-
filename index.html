@@ -1246,7 +1246,8 @@ function setupBack(){
  if(typeof original==='function'&&!original.__scocWrapped){const wrapped=function(name){if(!name)return original.apply(this,arguments);if(name!==current&&!restoring){stack.push(current);if(stack.length>40)stack.shift();try{history.pushState({scocPage:name},'',location.href)}catch(_){}current=name}const result=original.apply(this,arguments);update();if(name==='hymns')refreshHymns();return result};wrapped.__scocWrapped=true;window.showPage=wrapped}
  try{history.replaceState({...(history.state||{}),scocPage:current},'',location.href)}catch(_){}
  function update(){if(btn){btn.classList.remove('visible');btn.setAttribute('aria-hidden','true')}}
- function goBack(){const cloud=$('ccs-cloud');if(cloud?.classList.contains('open')){$('ccs-close')?.click();return}const modal=document.querySelector('.modal-backdrop.show');if(modal){modal.classList.remove('show');return}if(stack.length){try{history.back()}catch(_){render(stack.pop()||'home')}}else if(current!=='home'){render('home')}else{window.history.length>1?history.back():null}}
+ function goBack(){const cloud=$('ccs-cloud');if(cloud?.classList.contains('open')){$('ccs-close')?.click();return true}const modal=document.querySelector('.modal-backdrop.show');if(modal){modal.classList.remove('show');return true}if(stack.length){try{history.back()}catch(_){render(stack.pop()||'home')}return true}else if(current!=='home'){render('home');return true}return false}
+ window.__scocHandleAndroidBack=goBack;
  window.addEventListener('popstate',event=>{const target=event.state?.scocPage||stack.pop()||'home';if(stack.length&&stack[stack.length-1]===target)stack.pop();render(target)});
  if(btn)btn.onclick=goBack;
  document.addEventListener('keydown',event=>{if(event.key==='Escape'&&current!=='home'){event.preventDefault();goBack()}});
