@@ -668,7 +668,7 @@ init();
 <div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><div><h2>SCOC Bahri — المنصة الكنسية</h2><div class="muted">محتوى مشترك محفوظ في Supabase</div></div><button id="ccs-close">إغلاق ✕</button></div>
 <div class="ccs-toolbar-actions"><button id="ccs-back-sections" type="button">↩ الأقسام</button><button id="ccs-home-shortcut" type="button">⌂ الرئيسية</button><button data-tab="announcements" type="button">📢 إعلانات الكنيسة</button><button data-tab="support" type="button">🤝 دعم الكنيسة</button><button id="ccs-login-open" type="button">🔐 دخول الناشرين والمسؤول</button><button id="ccs-games-open" type="button">🎮 الألعاب التفاعلية</button></div>
 <div class="ccs-panel"><div class="ccs-tabs">
-<button type="button" onclick="window.location.href='./mini.html'">📱 التطبيق المصغّر</button><button data-tab="activities">الأنشطة والإعلانات</button><button data-tab="bulletins">النشرة الأسبوعية</button><button data-tab="bible">📖 مكتبة الكتاب المقدس</button><button data-tab="hymns">الترانيم</button><button data-tab="sermons">العظات</button><button data-tab="guides">الأدلة</button><button data-tab="knowledge">المعرفة والمهن</button><button data-tab="memory">حفظ الآيات</button><button data-tab="library">المكتبة والملفات</button><button data-tab="announcements">الإعلانات</button><button data-tab="prayers">طلبات الصلاة</button><button data-tab="ministries">فرص الخدمة والتطوع</button><button data-tab="support">الدعم</button><button data-tab="dashboard" id="ccs-dashboard-tab" style="display:none">لوحة الإدارة</button><button data-tab="content-manager" id="ccs-content-manager-tab" style="display:none">إدارة المحتوى</button><button data-tab="bible-admin" id="ccs-bible-admin-tab" style="display:none">إدارة الكتاب المقدس</button><button data-tab="settings" id="ccs-settings-tab" style="display:none">إعدادات المنصة</button><button data-tab="audit" id="ccs-audit-tab" style="display:none">سجل الإدارة</button><button data-tab="members" id="ccs-members-tab" style="display:none">إدارة الأعضاء</button><button data-tab="admin" id="ccs-admin-tab" style="display:none">إدارة المحتوى والنشر</button><button data-tab="publishers" id="ccs-publishers-tab" style="display:none">اعتماد الناشرين</button><button data-tab="leader-channel" id="ccs-leader-channel-tab" style="display:none">🔒 قناة الإدارة وقائد اليوم</button><button data-tab="platform-control" id="ccs-platform-control-tab" style="display:none">مركز التحكم الكامل</button>
+<button type="button" onclick="window.location.href='./mini.html'">📱 التطبيق المصغّر</button><button data-tab="activities">الأنشطة والإعلانات</button><button data-tab="bulletins">النشرة الأسبوعية</button><button data-tab="bible">📖 مكتبة الكتاب المقدس</button><button data-tab="hymns">الترانيم</button><button data-tab="sermons">العظات</button><button data-tab="guides">الأدلة</button><button data-tab="knowledge">المعرفة والمهن</button><button data-tab="memory">حفظ الآيات</button><button data-tab="library">المكتبة والملفات</button><button data-tab="announcements">الإعلانات</button><button data-tab="prayers">طلبات الصلاة</button><button data-tab="ministries">فرص الخدمة والتطوع</button><button data-tab="support">الدعم</button><button data-tab="dashboard" id="ccs-dashboard-tab" style="display:none">لوحة الإدارة</button><button data-tab="content-manager" id="ccs-content-manager-tab" style="display:none">إدارة المحتوى</button><button data-tab="bible-admin" id="ccs-bible-admin-tab" style="display:none">إدارة الكتاب المقدس</button><button data-tab="settings" id="ccs-settings-tab" style="display:none">إعدادات المنصة</button><button data-tab="audit" id="ccs-audit-tab" style="display:none">سجل الإدارة</button><button data-tab="members" id="ccs-members-tab" style="display:none">إدارة الأعضاء</button><button data-tab="admin" id="ccs-admin-tab" style="display:none">إدارة المحتوى والنشر</button><button data-tab="publishers" id="ccs-publishers-tab" style="display:none">اعتماد الناشرين</button><button data-tab="leader-channel" id="ccs-leader-channel-tab" style="display:none">🔒 قناة الإدارة وقائد اليوم</button><button data-tab="platform-control" id="ccs-platform-control-tab" style="display:none">مركز التحكم الكامل</button><button data-tab="prayer-review" id="ccs-prayer-review-tab" style="display:none">مراجعة طلبات الصلاة</button>
 </div></div>
 <div id="ccs-content" class="ccs-panel"><p>جارٍ الاتصال...</p></div>
 </div></div>
@@ -688,8 +688,9 @@ const URL='https://nlppdubxifkoniucbdkw.supabase.co';
 const KEY='sb_publishable_ub2QRb5QWDodPjeJQz4_Mg_6xKN-ULZ';
 const el=id=>document.getElementById(id);
 const client=window.supabase?.createClient(URL,KEY);
+window.SCOCAdminClient=client;
 if(!client){el('ccs-msg').textContent='تعذر تحميل مكتبة الاتصال. تحقق من الإنترنت.';return;}
-let user=null,isAdmin=false,isPublisher=false,isDailyLeader=false,isChannelParticipant=false,tab='activities',books=[];
+let user=null,isAdmin=false,isPublisher=false,isDailyLeader=false,isChannelParticipant=false,isPrayerModerator=false,tab='activities',books=[];
 const msg=t=>el('ccs-msg').textContent=t;
 window.openCCSLogin=()=>{el('ccs-login-modal').classList.add('show');};
 window.closeCCSLogin=()=>el('ccs-login-modal').classList.remove('show');
@@ -726,6 +727,8 @@ async function session(){
  el('ccs-logout').style.display=user?'inline-block':'none';
  const p=user?await client.from('ccs_profiles').select('role,is_active').eq('id',user.id).maybeSingle():{data:null};
  if(user&&p.data?.is_active===false){await client.auth.signOut();user=null;msg('تم إيقاف هذا الحساب من الإدارة. تواصل مع مسؤول المنصة.')}isAdmin=p.data?.role==='admin'&&p.data?.is_active!==false&&String(user?.email||'').toLowerCase()==='btp099981@gmail.com';isDailyLeader=p.data?.role==='daily_leader'&&p.data?.is_active!==false;
+ const prayerMod=user?await client.from('ccs_prayer_moderators').select('user_id').eq('user_id',user.id).eq('is_active',true).maybeSingle():{data:null};
+ isPrayerModerator=!!prayerMod.data;
  el('ccs-dashboard-tab').style.display=isAdmin?'inline-block':'none';el('ccs-members-tab').style.display=isAdmin?'inline-block':'none';
  ['ccs-content-manager-tab','ccs-bible-admin-tab','ccs-settings-tab','ccs-audit-tab'].forEach(id=>el(id).style.display=isAdmin?'inline-block':'none');
  const channelAccess=user?await client.from('ccs_leader_channels').select('id').eq('is_active',true).limit(1):{data:[]};
@@ -734,7 +737,7 @@ async function session(){
  if(user&&!isAdmin){const a=await client.from('ccs_publisher_access').select('permissions,is_active').eq('phone_e164',user.phone||'').maybeSingle();access=a.data;}
  isPublisher=!!(access?.is_active&&Array.isArray(access.permissions)&&access.permissions.length);
  el('ccs-admin-tab').style.display=(isAdmin||isPublisher)?'inline-block':'none';
- el('ccs-leader-channel-tab').style.display=(isAdmin||isChannelParticipant)?'inline-block':'none';el('ccs-platform-control-tab').style.display=isAdmin?'inline-block':'none';
+ el('ccs-leader-channel-tab').style.display=(isAdmin||isChannelParticipant)?'inline-block':'none';el('ccs-platform-control-tab').style.display=isAdmin?'inline-block':'none';el('ccs-prayer-review-tab').style.display=(isAdmin||isPrayerModerator)?'inline-block':'none';
  el('ccs-publishers-tab').style.display=isAdmin?'inline-block':'none';
 }
 function normalizePhone(v){let n=(v||'').replace(/[\s()-]/g,'');if(n.startsWith('00'))n='+'+n.slice(2);return n}
@@ -845,7 +848,11 @@ async function renderLeaderChannel(){
 async function load(t){
  tab=t;content.innerHTML='<p>جارٍ تحميل البيانات...</p>';
  try{
- if(t==='platform-control'){
+ if(t==='prayer-review'){
+  if(!isAdmin&&!isPrayerModerator){content.innerHTML='<p>هذه الصفحة للسكرتير المعيّن من الإدارة فقط.</p>';return}
+  if(!window.SCOCBahriAdminControl){content.innerHTML='<p>تعذر تحميل وحدة مراجعة الطلبات.</p>';return}
+  await window.SCOCBahriAdminControl.renderPrayerReview();
+ }else if(t==='platform-control'){
   if(!isAdmin){content.innerHTML='<p>مركز التحكم متاح للمسؤول فقط.</p>';return}
   if(!window.SCOCBahriAdminControl){content.innerHTML='<p>تعذر تحميل وحدة مركز التحكم.</p>';return}
   await window.SCOCBahriAdminControl.render();
