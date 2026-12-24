@@ -21,6 +21,24 @@ public class MainActivity extends BridgeActivity {
         routeFromWidget(intent);
     }
 
+
+    @Override
+    public void onBackPressed() {
+        Bridge bridge = getBridge();
+        if (bridge == null || bridge.getWebView() == null) {
+            super.onBackPressed();
+            return;
+        }
+        bridge.getWebView().evaluateJavascript(
+            "window.__scocHandleAndroidBack ? window.__scocHandleAndroidBack() : false",
+            value -> {
+                if (!"true".equals(value)) {
+                    runOnUiThread(() -> MainActivity.super.onBackPressed());
+                }
+            }
+        );
+    }
+
     private void routeFromWidget(Intent intent) {
         if (intent == null) return;
         String destination = intent.getStringExtra("scoc_widget_destination");
