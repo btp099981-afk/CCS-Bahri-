@@ -17,17 +17,17 @@ p = Path(sys.argv[1])
 s = p.read_text()
 widgets = [("ScocVerseWidget","verse"),("ScocPrayerWidget","prayer"),("ScocHymnsWidget","hymns"),("ScocGospelWidget","gospel"),("ScocChurchWidget","church"),("ScocJourneyWidget","journey"),("ScocShortcutsWidget","shortcuts")]
 if "android.permission.POST_NOTIFICATIONS" not in s:
-    s = s.replace("<application", '    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\\n    <application', 1)
+    s = s.replace("<application", '    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <application', 1)
 if "android.permission.RECEIVE_BOOT_COMPLETED" not in s:
-    s = s.replace("<application", '    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />\\n    <application', 1)
+    s = s.replace("<application", '    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />\n    <application', 1)
 if "ScocPrayerReminderReceiver" not in s:
-    s = s.replace("</application>", '        <receiver android:name=".ScocPrayerReminderReceiver" android:exported="false" />\\n    </application>')
+    s = s.replace("</application>", '        <receiver android:name=".ScocPrayerReminderReceiver" android:exported="false" />\n    </application>')
 if "ScocPrayerBootReceiver" not in s:
-    s = s.replace("</application>", '        <receiver android:name=".ScocPrayerBootReceiver" android:enabled="true" android:exported="false"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" /></intent-filter></receiver>\\n    </application>')
+    s = s.replace("</application>", '        <receiver android:name=".ScocPrayerBootReceiver" android:enabled="true" android:exported="false"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" /></intent-filter></receiver>\n    </application>')
 if "ScocVerseWidget" not in s:
-    block = "\\n        <!-- SCOC Bahri home-screen widgets -->\\n"
+    block = "\n        <!-- SCOC Bahri home-screen widgets -->\n"
     for cls,key in widgets:
-        block += f'        <receiver android:name=".{cls}" android:exported="true" android:label="SCOC Bahri — {key}"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/scoc_widget_{key}" /></receiver>\\n'
+        block += f'        <receiver android:name=".{cls}" android:exported="true" android:label="SCOC Bahri — {key}"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/scoc_widget_{key}" /></receiver>\n'
     s=s.replace("</application>",block+"    </application>")
 s=s.replace('android:icon="@mipmap/ic_launcher"', 'android:icon="@drawable/scoc_app_icon"')
 s=s.replace('android:roundIcon="@mipmap/ic_launcher_round"', 'android:roundIcon="@drawable/scoc_app_icon"')
