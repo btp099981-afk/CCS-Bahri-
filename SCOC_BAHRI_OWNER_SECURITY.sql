@@ -65,7 +65,7 @@ $$;
 revoke all on function private.scoc_is_channel_admin() from public, anon;
 grant execute on function private.scoc_is_channel_admin() to authenticated;
 
-do $
+do $$
 begin
   if to_regclass('public.ccs_publisher_access') is not null then
     execute 'drop policy if exists ccs_publisher_self_read on public.ccs_publisher_access';
