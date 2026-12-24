@@ -4,6 +4,7 @@
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const hash=async value=>{const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value));return Array.from(new Uint8Array(d)).map(x=>x.toString(16).padStart(2,'0')).join('')};
  const code=()=>String(crypto.getRandomValues(new Uint32Array(1))[0]%10000000000).padStart(10,'0');
+ const memberNumber=()=> 'BH-'+Date.now().toString(36).toUpperCase()+'-'+code().slice(-4);
  async function render(){
   const host=document.getElementById('ccs-content'),db=client();
   if(!host||!db)return;
@@ -13,11 +14,11 @@
   if(profileResult.data?.role!=='admin'||profileResult.data.is_active===false){host.innerHTML='<p>هذه الصفحة للمسؤول المعتمد فقط.</p>';return;}
   const result=await db.from('ccs_church_members').select('id,member_number,full_name,google_email,linked_user_id,status,created_at').order('created_at',{ascending:false}).limit(1000);
   if(result.error){host.innerHTML='<p>تعذر تحميل سجل العضوية: '+esc(result.error.message)+'</p>';return;}
-  host.innerHTML='<section class="ccs-panel"><h3>سجل أعضاء كنيسة المسيح – محلية بحري</h3><p class="muted">هذا السجل خاص بالإدارة. رقم العضوية فريد ولا يعتمد النظام على تشابه الأسماء. إذا أدخلت بريد Google الصحيح المعتمد للعضو فسيُربط حسابه تلقائياً عند تسجيل الدخول. وإذا لم يتوفر البريد، أنشئ رمز ربط لمرة واحدة وسلّمه للعضو مباشرة.</p><form id="scoc-member-add" class="ccs-grid"><input id="scoc-member-no" required maxlength="40" placeholder="رقم عضوية فريد (إلزامي)"><input id="scoc-member-name" required maxlength="160" placeholder="الاسم الكامل كما في سجل الكنيسة"><input id="scoc-member-google" type="email" placeholder="بريد Google المعتمد (اختياري)"><button type="submit">إضافة عضو واحد</button></form><hr><p class="muted">أو ارفع ملف CSV بالأعمدة: member_number, full_name, google_email. البريد اختياري، ويمكن تركه فارغاً.</p><input id="scoc-member-csv" type="file" accept=".csv,text/csv"><button type="button" id="scoc-import-csv">استيراد قائمة الأعضاء</button><p id="scoc-import-result" class="muted" role="status"></p><p id="scoc-member-result" role="status" class="muted"></p><div id="scoc-member-claim-code" hidden class="ccs-item"></div></section><section class="ccs-panel"><h3>الأعضاء المسجلون ('+(result.data?.length||0)+')</h3><p class="muted">الحالة توضح إن كان الحساب مرتبطاً. لا تظهر هذه القائمة إلا للإدارة.</p><div class="ccs-list">'+(result.data||[]).map(renderRow).join('')+'</div></section>';
+  host.innerHTML='<section class="ccs-panel"><h3>سجل أعضاء كنيسة المسيح – محلية بحري</h3><p class="muted">هذا السجل خاص بالإدارة. رقم العضوية فريد ولا يعتمد النظام على تشابه الأسماء. إذا أدخلت بريد Google الصحيح المعتمد للعضو فسيُربط حسابه تلقائياً عند تسجيل الدخول. وإذا لم يتوفر البريد، أنشئ رمز ربط لمرة واحدة وسلّمه للعضو مباشرة.</p><form id="scoc-member-add" class="ccs-grid"><input id="scoc-member-no" maxlength="40" placeholder="رقم عضوية (اختياري – يُنشأ تلقائياً إن تركته فارغاً)"><input id="scoc-member-name" required maxlength="160" placeholder="الاسم الكامل كما في سجل الكنيسة"><input id="scoc-member-google" type="email" placeholder="بريد Google المعتمد (اختياري)"><button type="submit">إضافة عضو واحد</button></form><hr><p class="muted">أو ارفع ملف CSV بالأعمدة: member_number, full_name, google_email. البريد اختياري، ويمكن تركه فارغاً.</p><input id="scoc-member-csv" type="file" accept=".csv,text/csv"><button type="button" id="scoc-import-csv">استيراد قائمة الأعضاء</button><p id="scoc-import-result" class="muted" role="status"></p><p id="scoc-member-result" role="status" class="muted"></p><div id="scoc-member-claim-code" hidden class="ccs-item"></div></section><section class="ccs-panel"><h3>الأعضاء المسجلون ('+(result.data?.length||0)+')</h3><p class="muted">الحالة توضح إن كان الحساب مرتبطاً. لا تظهر هذه القائمة إلا للإدارة.</p><div class="ccs-list">'+(result.data||[]).map(renderRow).join('')+'</div></section>';
   const form=host.querySelector('#scoc-member-add');
   form.onsubmit=async ev=>{
    ev.preventDefault();
-   const number=host.querySelector('#scoc-member-no').value.trim(),name=host.querySelector('#scoc-member-name').value.trim(),email=host.querySelector('#scoc-member-google').value.trim().toLowerCase()||null;
+   const number=host.querySelector('#scoc-member-no').value.trim()||memberNumber(),name=host.querySelector('#scoc-member-name').value.trim(),email=host.querySelector('#scoc-member-google').value.trim().toLowerCase()||null;
    if(!number||!name)return;
    const oneTime=code(),claimHash=await hash(oneTime);
    const {error}=await db.from('ccs_church_members').insert({member_number:number,full_name:name,google_email:email,claim_code_hash:claimHash,claim_expires_at:new Date(Date.now()+7*86400000).toISOString(),created_by:auth.user.id});
@@ -26,7 +27,7 @@
    const box=host.querySelector('#scoc-member-claim-code');box.hidden=false;
    box.innerHTML='<b>رمز الربط لمرة واحدة</b><p>سلّم هذا الرمز للعضو مباشرة. لا يُحفظ الرمز بصورته الأصلية، وينتهي بعد 7 أيام أو بعد استخدامه.</p><strong dir="ltr" style="font-size:1.5rem;letter-spacing:.15em">'+esc(oneTime)+'</strong><button type="button" id="scoc-copy-member-code">نسخ الرمز</button>';
    box.querySelector('#scoc-copy-member-code').onclick=async()=>{try{await navigator.clipboard.writeText(oneTime);message.textContent='تم نسخ رمز الربط.'}catch(_){message.textContent='انسخ الرمز يدوياً.'}};
-   message.textContent=email?'تمت الإضافة. سيرتبط الحساب تلقائياً إذا كان بريد Google مطابقاً ومؤكداً. احتفظ برمز الربط كخيار بديل.':'تمت الإضافة. أعطِ رمز الربط للعضو شخصياً للتحقق من هويته.';
+   message.textContent='رقم العضوية: '+number+' · '+(email?'سيرتبط الحساب تلقائياً إذا كان بريد Google مطابقاً ومؤكداً. ':'')+'أعطِ رمز الربط للعضو شخصياً كخيار تحقق بديل.';
    form.reset();await refreshRows();
   };
   const importButton=host.querySelector('#scoc-import-csv');
@@ -40,8 +41,10 @@
    if(/member_number|رقم/i.test(matrix[0][0]||'')||/full_name|الاسم/i.test(matrix[0][1]||''))start=1;
    const issued=[],errors=[];let added=0;
    for(const row of matrix.slice(start)){
-    const number=String(row[0]||'').trim(),name=String(row[1]||'').trim(),email=String(row[2]||'').trim().toLowerCase()||null;
-    if(!number||!name)continue;
+    let number=String(row[0]||'').trim(),name=String(row[1]||'').trim(),email=String(row[2]||'').trim().toLowerCase()||null;
+    if(!name&&row.length===1){name=number;number='';}
+    if(!name)continue;
+    if(!number)number=memberNumber();
     const oneTime=code(),claimHash=await hash(oneTime);
     const {error}=await db.from('ccs_church_members').insert({member_number:number,full_name:name,google_email:email,claim_code_hash:claimHash,claim_expires_at:new Date(Date.now()+7*86400000).toISOString(),created_by:auth.user.id});
     if(error){errors.push(number+': '+error.message);continue;}
