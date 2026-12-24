@@ -15,8 +15,8 @@
   }[c]));
 
   async function ownerClient() {
-    if (!window.supabaseClient) throw new Error('خدمة الاتصال غير جاهزة.');
-    const { data: auth, error: authError } = await window.supabaseClient.auth.getUser();
+    if (typeof supabaseClient === 'undefined' || !supabaseClient) throw new Error('خدمة الاتصال غير جاهزة.');
+    const { data: auth, error: authError } = await supabaseClient.auth.getUser();
     if (authError || !auth.user) throw new Error('سجّل الدخول بحساب الإدارة أولاً.');
     const { data: profile, error } = await window.supabaseClient
       .from('ccs_profiles').select('id,display_name,role,is_active')
@@ -26,7 +26,7 @@
         String(auth.user.email || '').toLowerCase() !== 'btp099981@gmail.com') {
       throw new Error('هذه الصفحة مخصصة لحساب مالك المنصة المعتمد.');
     }
-    return { client: window.supabaseClient, user: auth.user };
+    return { client: supabaseClient, user: auth.user };
   }
 
   function installUrl() {
