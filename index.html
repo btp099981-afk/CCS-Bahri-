@@ -1075,11 +1075,18 @@ session().then(()=>load(allowedTabs.includes(requestedTab)?requestedTab:'activit
 <script>
 /* SCOC navigation recovery: keep section navigation independent of other scripts. */
 (function(){
-  function activatePage(name){
+  var handlingPopState=false;
+  function activatePage(name,fromHistory){
     if(!name) return;
     var pages=document.querySelectorAll("main .page");
     var target=document.getElementById("page-"+name);
     if(!target) return;
+    var current=document.querySelector("main .page.active");
+    if(!fromHistory&&current&&current!==target){
+      var currentName=current.id.replace(/^page-/,"");
+      if(!history.state||!history.state.scocPage)history.replaceState({scocPage:currentName},"","#"+currentName);
+      history.pushState({scocPage:name},"","#"+name);
+    }
     pages.forEach(function(p){p.classList.toggle("active",p===target);});
     document.querySelectorAll("[data-page]").forEach(function(b){b.classList.toggle("active",b.getAttribute("data-page")===name);});
     var menu=document.getElementById("mobileMenu");
@@ -1096,6 +1103,11 @@ session().then(()=>load(allowedTabs.includes(requestedTab)?requestedTab:'activit
     }catch(e){console.error("SCOC section render:",e);}
   }
   window.showPage=activatePage;
+  window.addEventListener("popstate",function(event){
+    var name=event.state&&event.state.scocPage;
+    if(!name){var hash=location.hash.replace(/^#/,"");name=document.getElementById("page-"+hash)?hash:"home";}
+    activatePage(name,true);
+  });
   document.addEventListener("scoc:widget-open",function(event){
     var destination=event.detail&&event.detail.destination;
     if(destination==="offline"){
