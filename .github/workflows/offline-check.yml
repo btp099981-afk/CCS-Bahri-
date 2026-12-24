@@ -70,7 +70,7 @@ jobs:
           grep -q 'src="./offline.js"' index.html
           grep -q 'src="./app-upgrade.js"' index.html
           grep -q 'src="./app-upgrade.js"' www/index.html
-         grep -q 'src="./offline.js"' www/index.html
+          grep -q 'src="./offline.js"' www/index.html
           grep -q 'src="./bible-offline.js"' index.html
           grep -q "'./offline.js'" sw.js
           grep -q "'./bible-offline.js'" sw.js
