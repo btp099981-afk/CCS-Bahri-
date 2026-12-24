@@ -5,6 +5,7 @@ on:
     branches:
       - feature/scoc-bahri-offline-android
       - feature/scoc-bahri-complete-offline-upgrade
+      - feature/scoc-bahri-admin-control
   pull_request:
     branches:
       - feature/scoc-bahri-daily-leader-channel
