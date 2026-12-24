@@ -214,7 +214,7 @@ async function refreshBibleEditorTools(){
  }catch(e){panel.hidden=true;console.warn('Bible editor tools:',e.message)}
 }
 function ensureBibleAdminPanel(){
- const side=$('#page-admin .admin-side'),main=$('#page-admin .admin-main');if(!side||!main||$('#admin-bible'))return;
+ const side=$('#page-admin .admin-side'),main=$('#page-admin .admin-main');if(!side||!main)return;if($('#admin-bible')){loadBibleEditors();return}
  const nav=document.createElement('button');nav.type='button';nav.dataset.admin='bible';nav.textContent='📖 إدارة شروح الكتاب المقدس';nav.onclick=()=>{if(typeof window.adminTab==='function')window.adminTab('bible',nav)};side.insertBefore(nav,side.querySelector('[data-admin="settings"]')||null);
  const panel=document.createElement('div');panel.className='admin-panel';panel.id='admin-bible';
  panel.innerHTML='<div class="card"><h3>تكليف مترجم أو مراجع</h3><form id="scoc-bible-assign-form"><div class="field"><label>البريد الإلكتروني لحساب الشخص</label><input id="scoc-bible-editor-email" type="email" required></div><label><input id="scoc-bible-can-translate" type="checkbox" checked> يمكنه كتابة وترجمة الشروح</label><label><input id="scoc-bible-can-review" type="checkbox"> يمكنه مراجعة الشروح وإعادتها للمحرر</label><button class="btn primary" type="submit">تكليف الشخص</button></form><p id="scoc-bible-assign-status" class="muted"></p><div id="scoc-bible-editors-list"></div></div><div class="card" style="margin-top:14px"><h3>سير مراجعة الشروح</h3><p>المحرر يرسل مسودة، والمراجع يعيدها للتصحيح عند الحاجة، والمالك وحده يعتمد النشر العام.</p><button class="btn soft" id="scoc-bible-refresh-queue" type="button">تحديث قائمة الشروح</button></div>';
@@ -226,8 +226,8 @@ function ensureBibleAdminPanel(){
 async function loadBibleEditors(){
  const box=$('#scoc-bible-editors-list');if(!box)return;const client=typeof supabaseClient!=='undefined'?supabaseClient:null;if(!client)return;
  const {data,error}=await client.rpc('ccs_list_bible_editors');if(error){box.textContent='تعذر تحميل قائمة المحررين.';return}
- box.innerHTML='<h4>المحررون المكلفون</h4>'+(data?.length?data.map(x=>'<div class="ccs-item"><b>'+escapeText(x.display_name||'عضو')+'</b><p class="muted">'+(x.can_translate?'ترجمة وكتابة':'')+(x.can_review?' • مراجعة':'')+(x.is_active?' • نشط':' • موقوف')+'</p><button type="button" class="btn soft" data-editor-toggle="'+x.user_id+'" data-active="'+x.is_active+'">'+(x.is_active?'إيقاف التكليف':'إعادة التفعيل')+'</button></div>').join(''):'<p class="muted">لم يتم تكليف محررين بعد.</p>');
- box.querySelectorAll('[data-editor-toggle]').forEach(b=>b.onclick=async()=>{const {error}=await client.rpc('ccs_update_bible_editor',{p_user_id:b.dataset.editorToggle,p_can_translate:true,p_can_review:false,p_is_active:b.dataset.active!=='true'});if(error)alert(error.message);else loadBibleEditors()});
+ box.innerHTML='<h4>المحررون المكلفون</h4>'+(data?.length?data.map(x=>'<div class="ccs-item"><b>'+escapeText(x.display_name||'عضو')+'</b><p class="muted">'+(x.can_translate?'ترجمة وكتابة':'')+(x.can_review?' • مراجعة':'')+(x.is_active?' • نشط':' • موقوف')+'</p><button type="button" class="btn soft" data-editor-toggle="'+x.user_id+'" data-active="'+x.is_active+'" data-can-translate="'+x.can_translate+'" data-can-review="'+x.can_review+'">'+(x.is_active?'إيقاف التكليف':'إعادة التفعيل')+'</button></div>').join(''):'<p class="muted">لم يتم تكليف محررين بعد.</p>');
+ box.querySelectorAll('[data-editor-toggle]').forEach(b=>b.onclick=async()=>{const {error}=await client.rpc('ccs_update_bible_editor',{p_user_id:b.dataset.editorToggle,p_can_translate:b.dataset.canTranslate==='true',p_can_review:b.dataset.canReview==='true',p_is_active:b.dataset.active!=='true'});if(error)alert(error.message);else loadBibleEditors()});
 }
 function ensureHomeActions(){
  if($('#scoc-home-actions'))return;
