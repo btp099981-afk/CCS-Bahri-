@@ -48,6 +48,59 @@ function renderSettings(){
  const s=$('#scoc-pref-scale');if(s)s.value=String(prefs.readingScale);
  const m=$('#scoc-pref-motion');if(m)m.checked=!!prefs.reducedMotion;
 }
+
+function safeLink(value){try{const u=new URL(value,location.href);return ['https:','http:'].includes(u.protocol)?u.href:''}catch(_){return ''}}
+function ensureLatestPage(){
+ if($('#page-latest'))return;
+ const main=$('main');if(!main)return;
+ const page=document.createElement('section');page.className='page';page.id='page-latest';
+ page.innerHTML='<div class="container"><div class="page-title"><h1>كل الجديد</h1><p>آخر ما يخدم المؤمنين: أخبار الكنيسة، الترانيم، الرسائل، المسرحيات، العظات والأنشطة.</p></div><div class="toolbar"><input id="scoc-latest-search" class="search" placeholder="ابحث في المستجدات"><button class="btn soft" id="scoc-latest-refresh" type="button">تحديث المحتوى ↻</button></div><div class="toolbar" id="scoc-latest-filters"><button class="btn soft" data-latest-filter="all">الكل</button><button class="btn soft" data-latest-filter="news">الأخبار والرسائل</button><button class="btn soft" data-latest-filter="hymn">الترانيم</button><button class="btn soft" data-latest-filter="sermon">العظات والدروس</button><button class="btn soft" data-latest-filter="event">الأنشطة</button><button class="btn soft" data-latest-filter="bulletin">النشرات</button></div><p id="scoc-latest-status" class="muted" aria-live="polite">يعرض آخر محتوى متاح على الجهاز أو من المنصة عند الاتصال.</p><div id="scoc-latest-feed" class="grid grid-3"><p class="empty">جارٍ تجهيز المستجدات...</p></div></div>';
+ main.appendChild(page);
+ const menu=$('#mobileMenu');if(menu&&!$('[data-open-latest]',menu)){const b=document.createElement('button');b.className='btn soft';b.textContent='📰 كل الجديد';b.dataset.openLatest='1';b.onclick=()=>{if(window.showPage)window.showPage('latest')};menu.appendChild(b)}
+ const nav=$('.navlinks');if(nav&&!$('[data-page="latest"]',nav)){const b=document.createElement('button');b.dataset.page='latest';b.textContent='كل الجديد';b.onclick=()=>{if(window.showPage)window.showPage('latest')};nav.appendChild(b)}
+}
+async function renderLatest(){
+ const feed=$('#scoc-latest-feed');if(!feed)return;
+ const status=$('#scoc-latest-status'),client=typeof supabaseClient!=='undefined'?supabaseClient:null,offline=window.SCOCOffline;
+ let rows=[],errors=0;
+ if(client&&navigator.onLine){
+  const specs=[
+   ['ccs_announcements','id,title,body,created_at,published_at,attachment_url','published_at','news'],
+   ['ccs_hymns','id,title,lyrics,audio_url,video_url,category,created_at','created_at','hymn'],
+   ['ccs_sermons','id,title,description,media_url,published_at,category','published_at','sermon'],
+   ['ccs_activities','id,title,description,starts_at,venue,created_at','starts_at','event'],
+   ['ccs_bulletins','id,title,intro,pdf_url,issue_date,created_at','issue_date','bulletin']
+  ];
+  const results=await Promise.all(specs.map(async spec=>{
+   const [table,fields,order,kind]=spec;
+   const {data,error}=await client.from(table).select(fields).eq('status','published').order(order,{ascending:false}).limit(40);
+   if(error){errors++;return []}
+   return (data||[]).map(x=>({id:table+':'+x.id,kind,title:x.title||'محتوى جديد',body:x.body||x.description||x.intro||x.lyrics||'',date:x.published_at||x.starts_at||x.issue_date||x.created_at||'',url:x.audio_url||x.video_url||x.media_url||x.pdf_url||x.attachment_url||'',venue:x.venue||''}));
+  }));
+  rows=results.flat();
+  if(rows.length&&offline?.saveContent)await offline.saveContent('latest-feed',rows);
+ }
+ if(!rows.length&&offline?.getContent)rows=await offline.getContent('latest-feed')||[];
+ if(!rows.length){feed.innerHTML='<div class="empty">لا توجد مستجدات محفوظة بعد. اتصل بالإنترنت عند توفره لتنزيل آخر المحتوى.</div>';status.textContent=navigator.onLine?'لم يتم نشر محتوى جديد بعد.':'لا توجد نسخة محفوظة للمستجدات على هذا الجهاز.';return}
+ rows.sort((a,b)=>new Date(b.date||0)-new Date(a.date||0));
+ status.textContent=navigator.onLine?(errors?'تم تحميل المتاح؛ بعض الأقسام لم تستجب.':'تم تحديث المحتوى وحفظ نسخة محلية.'):'وضع دون إنترنت — هذه آخر نسخة محفوظة على الجهاز.';
+ let activeFilter='all';
+ const draw=()=>{
+  const q=($('#scoc-latest-search')?.value||'').trim().toLowerCase();
+  const list=rows.filter(x=>(activeFilter==='all'||x.kind===activeFilter)&&((x.title+' '+x.body+' '+x.venue).toLowerCase().includes(q)));
+  feed.innerHTML=list.length?list.map(x=>{
+   const label={news:'خبر أو رسالة',hymn:'ترنيمة',sermon:'عظة أو درس',event:'نشاط كنسي',bulletin:'نشرة'}[x.kind]||'محتوى';
+   const url=safeLink(x.url);
+   const media=x.kind==='hymn'&&url&&/\.(mp3|m4a|ogg|oga|wav|aac|opus)(?:[?#].*)?$/i.test(url)?'<audio controls preload="none" style="width:100%;margin-top:10px" src="'+url+'"></audio>':url?'<a class="btn soft" style="margin-top:10px" href="'+url+'" target="_blank" rel="noopener">فتح المحتوى ↗</a>':'';
+   return '<article class="card"><span class="pill">'+label+'</span><h3 style="margin-top:10px">'+escapeText(x.title)+'</h3><p>'+escapeText(x.body).slice(0,600)+'</p>'+(x.venue?'<p class="muted">المكان: '+escapeText(x.venue)+'</p>':'')+'<small class="muted">'+(x.date?escapeText(new Date(x.date).toLocaleDateString()):'')+'</small>'+media+'</article>';
+  }).join(''):'<div class="empty">لا توجد نتائج لهذا البحث أو التصنيف.</div>';
+ };
+ $('#scoc-latest-search').oninput=draw;
+ $('#scoc-latest-filters').querySelectorAll('[data-latest-filter]').forEach(b=>b.onclick=()=>{activeFilter=b.dataset.latestFilter;draw()});
+ $('#scoc-latest-refresh').onclick=()=>{if(!navigator.onLine){status.textContent='لا يوجد اتصال. نعرض النسخة المحفوظة.';return}renderLatest()};
+ draw();
+}
+function escapeText(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function ensureHomeActions(){
  if($('#scoc-home-actions'))return;
  const style=document.createElement('style');style.textContent=`
@@ -85,7 +138,9 @@ function installBack(){
  window.addEventListener('scoc:android-back',()=>{if(!window.__scocHandleAndroidBack())window.dispatchEvent(new Event('scoc:android-back-unhandled'))});
 }
 function boot(){
- ensureSettings();ensureHomeActions();apply();renderSettings();installBack();
+ ensureSettings();ensureLatestPage();ensureHomeActions();apply();renderSettings();installBack();
+ const oldShow=window.showPage;
+ if(typeof oldShow==='function'&&!window.__scocUpgradePageWrapped){window.showPage=function(name){oldShow(name);if(name==='latest')renderLatest()};window.__scocUpgradePageWrapped=true}
  const observer=new MutationObserver(syncHomeActions);observer.observe(document.body,{subtree:true,attributes:true,attributeFilter:['class','hidden']});syncHomeActions();
  window.addEventListener('scoc:language-change',()=>{prefs.language=document.documentElement.lang==='en'?'en':'ar';localStorage.setItem(KEY,JSON.stringify(prefs));renderSettings()});
  window.addEventListener('scoc:page-change',syncHomeActions);
@@ -94,5 +149,5 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 if(window.matchMedia){const media=window.matchMedia('(prefers-color-scheme: dark)');media.addEventListener?.('change',()=>{if(prefs.theme==='system')apply()})}
  const oldToggle=window.toggleTheme;
  window.toggleTheme=function(){prefs.theme=prefs.theme==='dark'?'light':'dark';save()};
- window.SCOCAppSettings={get:()=>({...prefs}),apply,open:()=>{if(typeof window.showPage==='function')window.showPage('settings')}};
+ window.SCOCAppSettings={get:()=>({...prefs}),apply,open:()=>{if(typeof window.showPage==='function')window.showPage('settings')}};window.SCOCAppUpgrade={renderLatest};
 })();
