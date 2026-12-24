@@ -260,7 +260,10 @@ function installBack(){
   const popup=$('.ccs-popup.show');if(popup){popup.classList.remove('show');return true}
   const modal=$('.modal-backdrop.show');if(modal){modal.classList.remove('show');return true}
   const menu=$('#mobileMenu');if(menu&&!menu.classList.contains('hidden')){menu.classList.add('hidden');return true}
-  const active=$('.page.active');if(active&&active.id!=='page-home'){if(window.history.state?.scocPage||location.hash){history.back()}else if(typeof window.showPage==='function'){window.showPage('home')}return true}
+  const active=$('.page.active');
+  if(!active||active.id==='page-home')return false;
+  if(window.history.state?.scocPage){history.back();return true}
+  if(typeof window.showPage==='function'){window.showPage('home');return true}
   return false;
  };
  window.addEventListener('scoc:android-back',()=>{if(!window.__scocHandleAndroidBack())window.dispatchEvent(new Event('scoc:android-back-unhandled'))});
