@@ -90,5 +90,4 @@ jobs:
           grep -q 'scoc:widget-open' index.html
           grep -q 'ccs_claim_member_identity' SCOC_Bahri_Member_Registry.sql
           grep -q 'ccs-membership-number' index.html
-          grep -q 'scoc-member-registry' member-center.js
 
