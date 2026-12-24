@@ -50,6 +50,17 @@ function renderSettings(){
 }
 function ensureHomeActions(){
  if($('#scoc-home-actions'))return;
+ const style=document.createElement('style');style.textContent=`
+ #scoc-home-actions{display:none;position:fixed;z-index:75;left:12px;right:12px;bottom:calc(96px + env(safe-area-inset-bottom,0px));justify-content:space-between;gap:10px;pointer-events:none}
+ #scoc-home-actions.visible{display:flex}
+ #scoc-home-actions button{pointer-events:auto;border:1px solid #d6ad55;border-radius:16px;padding:12px 16px;background:linear-gradient(135deg,#102d56,#246bb5);color:#fff;font:700 13px system-ui,Arial,sans-serif;box-shadow:0 8px 24px #102d5650}
+ #scoc-home-actions button:last-child{background:linear-gradient(135deg,#d6ad55,#f0d99e);color:#102d56}
+ #scoc-home-actions button:focus-visible{outline:3px solid #e6c778;outline-offset:3px}
+ .scoc-reduced-motion *,html.scoc-reduced-motion{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+ #page-bible .bible-verse,#page-bible #publicBiblePassage{font-size:calc(1rem * var(--scoc-reading-scale,1));line-height:2.25}
+ #page-settings select{margin-top:12px}
+ @media(min-width:760px){#scoc-home-actions{left:auto;right:max(24px,calc((100vw - 1180px)/2));width:340px;bottom:26px}}
+ `;document.head.appendChild(style);
  const box=document.createElement('div');box.id='scoc-home-actions';box.innerHTML='<button type="button" id="scoc-home-messages" aria-label="الرسائل">✉ الرسائل</button><button type="button" id="scoc-home-qr" aria-label="مسح رمز QR">▦ مسح QR</button>';
  document.body.appendChild(box);
  const input=document.createElement('input');input.type='file';input.accept='image/*';input.setAttribute('capture','environment');input.hidden=true;input.id='scoc-qr-image';document.body.appendChild(input);
@@ -80,5 +91,8 @@ function boot(){
  window.addEventListener('scoc:page-change',syncHomeActions);
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
-window.SCOCAppSettings={get:()=>({...prefs}),apply,open:()=>{if(typeof window.showPage==='function')window.showPage('settings')}};
+if(window.matchMedia){const media=window.matchMedia('(prefers-color-scheme: dark)');media.addEventListener?.('change',()=>{if(prefs.theme==='system')apply()})}
+ const oldToggle=window.toggleTheme;
+ window.toggleTheme=function(){prefs.theme=prefs.theme==='dark'?'light':'dark';save()};
+ window.SCOCAppSettings={get:()=>({...prefs}),apply,open:()=>{if(typeof window.showPage==='function')window.showPage('settings')}};
 })();
