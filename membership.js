@@ -37,12 +37,17 @@
    status.textContent='جارٍ قراءة القائمة...';
    const matrix=parseCSV(await file.text());
    if(!matrix.length){status.textContent='الملف فارغ أو غير صالح.';return;}
-   let start=0;
-   if(/member_number|رقم/i.test(matrix[0][0]||'')||/full_name|الاسم/i.test(matrix[0][1]||''))start=1;
+   const header=matrix[0].map(x=>String(x||'').trim().toLowerCase());
+   const hasHeader=header.some(x=>/member_number|full_name|google_email|رقم العضوية|الاسم|بريد/i.test(x));
+   const colNumber=hasHeader?header.findIndex(x=>/member_number|رقم العضوية/i.test(x)):0;
+   const colName=hasHeader?header.findIndex(x=>/full_name|الاسم/i.test(x)):(matrix[0].length===1?0:1);
+   const colEmail=hasHeader?header.findIndex(x=>/google_email|email|بريد/i.test(x)):2;
+   const rowsToImport=matrix.slice(hasHeader?1:0);
    const issued=[],errors=[];let added=0;
-   for(const row of matrix.slice(start)){
-    let number=String(row[0]||'').trim(),name=String(row[1]||'').trim(),email=String(row[2]||'').trim().toLowerCase()||null;
-    if(!name&&row.length===1){name=number;number='';}
+   for(const row of rowsToImport){
+    let number=colNumber>=0?String(row[colNumber]||'').trim():'';
+    let name=colName>=0?String(row[colName]||'').trim():'';
+    let email=colEmail>=0?String(row[colEmail]||'').trim().toLowerCase()||null:null;
     if(!name)continue;
     if(!number)number=memberNumber();
     const oneTime=code(),claimHash=await hash(oneTime);
