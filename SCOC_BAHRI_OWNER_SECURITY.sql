@@ -65,8 +65,19 @@ $$;
 revoke all on function private.scoc_is_channel_admin() from public, anon;
 grant execute on function private.scoc_is_channel_admin() to authenticated;
 
-do $$
+do $
 begin
+  if to_regclass('public.ccs_publisher_access') is not null then
+    execute 'drop policy if exists ccs_publisher_self_read on public.ccs_publisher_access';
+    execute 'create policy ccs_publisher_self_read on public.ccs_publisher_access for select to authenticated using (phone_e164 = (auth.jwt() ->> ''phone'') or public.ccs_is_admin())';
+    execute 'drop policy if exists ccs_publisher_admin_insert on public.ccs_publisher_access';
+    execute 'create policy ccs_publisher_admin_insert on public.ccs_publisher_access for insert to authenticated with check (public.ccs_is_admin())';
+    execute 'drop policy if exists ccs_publisher_admin_update on public.ccs_publisher_access';
+    execute 'create policy ccs_publisher_admin_update on public.ccs_publisher_access for update to authenticated using (public.ccs_is_admin()) with check (public.ccs_is_admin())';
+    execute 'drop policy if exists ccs_publisher_admin_delete on public.ccs_publisher_access';
+    execute 'create policy ccs_publisher_admin_delete on public.ccs_publisher_access for delete to authenticated using (public.ccs_is_admin())';
+  end if;
+
   if to_regclass('public.ccs_member_registry') is not null then
     execute 'drop policy if exists ccs_member_registry_admin_all on public.ccs_member_registry';
     execute 'create policy ccs_member_registry_admin_all on public.ccs_member_registry for all to authenticated using (public.ccs_is_admin()) with check (public.ccs_is_admin())';
