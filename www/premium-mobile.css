@@ -1,0 +1,47 @@
+/* SCOC Bahri premium mobile experience */
+:root{--scoc-safe-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:82px}
+body{padding-bottom:calc(92px + var(--scoc-safe-bottom))}
+.demo-banner{font-size:10px;padding:4px 10px;line-height:1.5}
+@media(max-width:760px){
+ .header{position:sticky;top:0}
+ .nav{height:62px}
+ .brand{gap:8px}.brand strong{font-size:15px}.brand small{font-size:9px}
+ .hero{padding:18px 0 12px}
+ .hero-grid{display:block}
+ .hero-art{display:none!important}
+ .hero h1,.hero p,.hero-note,.hero-actions{display:none!important}
+ .scoc-dashboard{display:block}
+ .scoc-welcome{padding:19px;border-radius:22px;background:linear-gradient(135deg,#102d56,#246bb5);color:#fff;box-shadow:0 14px 32px #102d5628}
+ .scoc-welcome small{color:#e5edf9}.scoc-welcome h1{display:block!important;font-size:25px!important;margin:4px 0 5px!important;line-height:1.4}
+ .scoc-welcome p{display:block!important;font-size:12px!important;line-height:1.7!important;color:#e5edf9!important;margin:0!important}
+ .scoc-home-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:13px}
+ .scoc-home-tile{min-height:112px;border:1px solid #dbe4f1;background:var(--surface);color:var(--text);border-radius:17px;padding:14px 12px;text-align:right;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 5px 16px #102d5610}
+ .scoc-home-tile:active{transform:scale(.98)}
+ .scoc-home-tile .tile-icon{width:39px;height:39px;border-radius:13px;background:#eaf1fb;color:#174d83;display:grid;place-items:center;font-size:22px}
+ .scoc-home-tile b{font-size:13px}.scoc-home-tile small{font-size:10px;color:var(--muted)}
+ .scoc-home-tile.scoc-tile-feature{background:linear-gradient(135deg,#173b67,#246bb5);color:#fff;border:0}
+ .scoc-home-tile.scoc-tile-feature small{color:#e5edf9}.scoc-home-tile.scoc-tile-feature .tile-icon{background:#ffffff20;color:#f0d99e}
+ .scoc-home-section-title{display:flex;align-items:center;justify-content:space-between;margin:20px 2px 8px;font-weight:900;font-size:15px}
+ .scoc-home-shortcuts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+ .scoc-shortcut{border:1px solid var(--line);background:var(--surface);color:var(--text);border-radius:14px;padding:11px 5px;display:grid;justify-items:center;gap:5px;font-size:10px}
+ .scoc-shortcut span{font-size:19px}
+ .stats{display:none!important}
+ .mobile-nav{bottom:calc(8px + var(--scoc-safe-bottom));left:8px;right:8px;border-radius:18px;padding:5px 3px;min-height:62px}
+ .mobile-nav button{flex:1;min-width:0;font-size:9px;padding:4px 1px;gap:2px}
+ .mobile-nav button span{font-size:19px;line-height:1.2}
+ .mobile-nav button.active{background:#eaf1fb;border-radius:12px;font-weight:900}
+ .section{padding:16px 0 28px}
+ #scocOfflineLauncher{bottom:calc(82px + var(--scoc-safe-bottom))!important;left:10px!important;z-index:38!important;padding:9px 13px!important}
+ .scoc-offline-panel{bottom:calc(138px + var(--scoc-safe-bottom))!important}
+ .scoc-player{position:fixed;z-index:39;left:9px;right:9px;bottom:calc(78px + var(--scoc-safe-bottom));display:none;align-items:center;gap:9px;padding:9px 11px;background:#102d56;color:#fff;border:1px solid #d6ad5570;border-radius:15px;box-shadow:0 10px 26px #071b3650}
+ .scoc-player.visible{display:flex}
+ .scoc-player button{border:0;background:#ffffff18;color:#fff;border-radius:10px;width:34px;height:34px;font-size:17px}
+ .scoc-player-meta{min-width:0;flex:1}.scoc-player-meta b{display:block;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.scoc-player-meta small{font-size:9px;color:#d6e2f4}
+ .scoc-player audio{display:none}
+ .page{padding-top:20px}
+ .page-title h1{font-size:23px}
+ .scoc-hymn-row{padding:13px;border:1px solid var(--line);border-radius:16px;background:var(--surface);margin:9px 0}
+ .scoc-hymn-row button{border:0;border-radius:12px;background:#eaf1fb;color:#174d83;padding:9px 12px;font-weight:800}
+}
+@media(min-width:761px){.scoc-dashboard{max-width:1180px;margin:auto}.scoc-home-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:20px}.scoc-home-tile{border:1px solid var(--line);background:var(--surface);border-radius:18px;padding:18px;text-align:start;min-height:125px;color:var(--text);display:flex;flex-direction:column;gap:10px}.scoc-home-tile .tile-icon{font-size:24px}.scoc-welcome{padding:26px;border-radius:24px;background:linear-gradient(120deg,#102d56,#246bb5);color:white}.scoc-welcome h1{display:block!important;font-size:32px;margin:0 0 8px}.scoc-welcome p{display:block!important;color:#e5edf9!important;margin:0}.scoc-home-section-title{font-weight:900;margin:22px 0 8px}.scoc-home-shortcuts{display:flex;gap:10px}.scoc-shortcut{border:1px solid var(--line);background:var(--surface);border-radius:14px;padding:12px 18px;color:var(--text)}.scoc-player{position:fixed;z-index:39;bottom:18px;left:20px;display:none;align-items:center;gap:10px;background:#102d56;color:white;padding:10px 14px;border-radius:16px;box-shadow:0 10px 26px #071b3650}.scoc-player.visible{display:flex}.scoc-player button{border:0;background:#ffffff18;color:#fff;border-radius:9px;padding:8px 12px}.scoc-player-meta b{display:block;font-size:12px}.scoc-player-meta small{color:#d6e2f4;font-size:10px}.scoc-player audio{display:none}}
