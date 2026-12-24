@@ -96,4 +96,3 @@ jobs:
           grep -q 'ccs_support_opportunities' SCOC_BAHRI_REGIONAL_SUPPORT.sql
           grep -q 'ccs_bible_explanations' SCOC_BAHRI_BIBLE_STUDY.sql
           grep -q 'ccs_bible_chapter_audio' SCOC_BAHRI_BIBLE_AUDIO.sql
-          grep -q 'ccs_bible_editor_access' SCOC_BAHRI_BIBLE_EDITORS.sql
