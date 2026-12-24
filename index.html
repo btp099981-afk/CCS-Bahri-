@@ -482,10 +482,26 @@ async function renderPublicBible(){
    if(data===null)throw new Error("لا يوجد اتصال أو نسخة محفوظة لهذا الإصحاح. اتصل بالإنترنت لتنزيل الكتاب المقدس أولاً.");
    passage.innerHTML='<h2 style="margin:12px 0">'+esc(book.name_ar)+' '+n+'</h2>'+(data||[]).map(v=>'<p class="bible-verse" style="line-height:2.1;padding:8px 10px;border-bottom:1px solid var(--line)"><sup style="color:var(--gold);font-weight:800">'+v.verse_number+'</sup> '+esc(v.verse_text)+' <button type="button" class="textlink" data-copy-verse="'+esc(v.verse_text)+'" title="نسخ الآية">نسخ</button> <button type="button" class="textlink" data-save-bible-verse="'+v.book_id+'" data-chapter="'+v.chapter_number+'" data-number="'+v.verse_number+'" data-text="'+esc(v.verse_text)+'">☆ حفظ</button></p>').join('')||'<p>لا توجد آيات مسجلة لهذا الإصحاح.</p>';
    try{localStorage.setItem('scoc_bible_progress',JSON.stringify({translationId:translation.id,bookId:book.id,bookName:book.name_ar,chapter:n,updatedAt:Date.now()}))}catch(_){}
-   await loadExplanations(book,n);
+   await loadExplanations(book,n);await loadChapterAudio(book,n);
    passage.querySelectorAll('[data-copy-verse]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.copyVerse);toast("تم نسخ الآية")}catch(e){toast("تعذر النسخ في هذا المتصفح")}});
    passage.querySelectorAll('[data-save-bible-verse]').forEach(b=>b.onclick=()=>{const saved=JSON.parse(localStorage.getItem('scoc_saved_verses')||'[]');const key=[b.dataset.saveBibleVerse,b.dataset.chapter,b.dataset.number].join(':');if(saved.some(x=>x.key===key)){toast('هذه الآية محفوظة بالفعل.');return}saved.unshift({key,book:book.name_ar,chapter:b.dataset.chapter,number:b.dataset.number,text:b.dataset.text});localStorage.setItem('scoc_saved_verses',JSON.stringify(saved));b.textContent='★ محفوظة';toast('أضيفت الآية إلى قائمتك المحفوظة.')});
    passage.querySelectorAll('.bible-verse').forEach(p=>p.addEventListener('click',e=>{if(e.target.tagName!=="BUTTON")p.style.background=p.style.background?"":"var(--surface)"}));
+  }
+  async function loadChapterAudio(book,n){
+   let box=document.getElementById('publicBibleAudio');
+   if(!box){box=document.createElement('div');box.id='publicBibleAudio';box.className='card';box.style.marginTop='14px';passage.insertAdjacentElement('afterend',box)}
+   if(window.__scocBibleAudioObjectUrl){URL.revokeObjectURL(window.__scocBibleAudioObjectUrl);window.__scocBibleAudioObjectUrl=null}
+   const key='bible-audio-meta:'+translation.id+':'+book.id+':'+n;let item=null;
+   if(navigator.onLine){try{const ar=await supabaseClient.from('ccs_bible_chapter_audio').select('id,audio_url,duration_seconds,file_size_bytes,language_code').eq('translation_id',translation.id).eq('book_id',book.id).eq('chapter_number',n).eq('is_published',true).maybeSingle();if(!ar.error){item=ar.data||null;if(window.SCOCOffline?.saveContent)await window.SCOCOffline.saveContent(key,item)}}catch(_){}}
+   if(item===null&&window.SCOCOffline?.getContent)item=await window.SCOCOffline.getContent(key);
+   if(!item){box.innerHTML='<p class="muted">لا يوجد تسجيل صوتي منشور لهذا الإصحاح بعد. يمكنك الاستماع إلى النص باستخدام صوت الهاتف.</p>';return}
+   let saved=null;try{const downloads=await window.SCOCOffline?.listDownloads?.()||[];saved=downloads.find(x=>x.category==='bible-audio'&&(x.originalUrl===item.audio_url||x.url===item.audio_url))||null}catch(_){}
+   let src='';
+   if(saved?.blob){src=URL.createObjectURL(saved.blob);window.__scocBibleAudioObjectUrl=src}
+   else if(navigator.onLine)src=safeUrl(item.audio_url);
+   const size=item.file_size_bytes?(' • '+(item.file_size_bytes/1048576).toFixed(1)+' MB'):'';
+   box.innerHTML='<h3>🎧 صوت '+esc(book.name_ar)+' — الإصحاح '+n+'</h3>'+(src?'<audio controls preload="none" playsinline style="width:100%" src="'+esc(src)+'"></audio>':'<p class="muted">التسجيل متاح عبر الإنترنت أو بعد تنزيله على الجهاز.</p>')+'<p class="muted">'+(item.duration_seconds?Math.round(item.duration_seconds/60)+' دقيقة':'')+size+'</p>'+(saved?'<span class="pill">محفوظ دون إنترنت</span>':navigator.onLine?'<button type="button" class="btn soft" id="publicBibleDownloadAudio">تنزيل الصوت للاستماع دون إنترنت</button>':'');
+   const dl=document.getElementById('publicBibleDownloadAudio');if(dl)dl.onclick=async()=>{dl.disabled=true;dl.textContent='جارٍ التنزيل...';try{await window.SCOCOffline.downloadBibleAudio(item.audio_url,'صوت '+book.name_ar+' '+n);await loadChapterAudio(book,n);toast('تم تنزيل صوت الإصحاح.')}catch(e){dl.disabled=false;dl.textContent='إعادة المحاولة';toast('تعذر تنزيل الصوت: '+(e.message||e))}};
   }
   function setChapters(ch=1){const book=books.find(b=>String(b.id)===bookSel.value);chapterSel.innerHTML=Array.from({length:book.chapter_count},(_,i)=>'<option value="'+(i+1)+'">الإصحاح '+(i+1)+'</option>').join('');chapterSel.value=String(ch);loadChapter()}
   async function loadExplanations(book,n){
