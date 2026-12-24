@@ -694,7 +694,7 @@ init();
 #ccs-cloud .muted{color:#a9bfd3;font-size:.9em}#ccs-cloud h2,#ccs-cloud h3{color:#72ddf0}
 #ccs-cloud .ccs-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
 </style>
-<button id="ccs-open" style="position:fixed;right:14px;top:calc(86px + env(safe-area-inset-top));bottom:auto;z-index:9999;box-shadow:0 5px 25px #0008" title="فتح أقسام منصة SCOC Bahri">☁ فتح أقسام المنصة</button>
+<button id="ccs-open" class="ccs-menu-entry" type="button" title="فتح أقسام منصة SCOC Bahri">☁ فتح أقسام المنصة</button>
 <div id="ccs-cloud" aria-modal="true">
 <div class="ccs-wrap">
 <div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><div><h2>SCOC Bahri — المنصة الكنسية</h2><div class="muted">محتوى مشترك محفوظ في Supabase</div></div><button id="ccs-close">إغلاق ✕</button></div>
@@ -1135,7 +1135,29 @@ session().then(()=>load(allowedTabs.includes(requestedTab)?requestedTab:'activit
 #page-hymns .card{margin-bottom:14px}
 @media(max-width:650px){#scocBackBtn{top:auto;bottom:82px;right:12px}.scoc-bible-settings>*{max-width:100%}}
 </style>
-<button id="scocBackBtn" type="button" aria-label="رجوع">← رجوع</button>
+<button id="scocBackBtn" type="button" aria-label="رجوع">← رجوع</button><style>
+#ccs-open.ccs-menu-entry{position:static!important;display:block;width:100%;margin:8px 0;box-shadow:none;z-index:auto}
+#scocBackBtn{display:none!important}
+.scoc-home-actions{position:fixed;right:12px;bottom:calc(82px + env(safe-area-inset-bottom));z-index:39;display:none;gap:8px;flex-direction:column}
+#page-home.active~.scoc-home-actions{display:flex}
+.scoc-home-actions button{border:0;border-radius:18px;padding:11px 15px;background:var(--navy);color:#fff;font-weight:800;box-shadow:0 5px 18px #0003}
+.scoc-home-actions button:first-child{background:#d6ad55;color:#102d56}
+</style>
+<div class="scoc-home-actions" id="scocHomeActions">
+ <button type="button" id="scocHomeMessage">✉ رسالة للكنيسة</button>
+ <button type="button" id="scocHomeLatest">▦ الأخبار والجديد</button>
+</div>
+<script>
+(function(){
+ const open=document.getElementById('ccs-open'),menu=document.getElementById('mobileMenu');
+ if(open&&menu&&!menu.contains(open))menu.appendChild(open);
+ const actions=document.getElementById('scocHomeActions'),home=document.getElementById('page-home');
+ function update(){if(actions)actions.style.display=home?.classList.contains('active')?'flex':'none'}
+ const observer=new MutationObserver(update);if(home)observer.observe(home,{attributes:true,attributeFilter:['class']});update();
+ document.getElementById('scocHomeMessage')?.addEventListener('click',()=>{if(typeof window.showPage==='function')window.showPage('prayer')});
+ document.getElementById('scocHomeLatest')?.addEventListener('click',()=>{open?.click();setTimeout(()=>document.querySelector('#ccs-cloud [data-tab="announcements"]')?.click(),250)});
+})();
+</script>
 <script>
 /* SCOC Bahri: personal hymns, Bible reading preferences, multi-verse sharing and navigation. */
 (function(){
@@ -1218,12 +1240,17 @@ function enhanceSavedStars(){
   if(!b.dataset.starBound){b.dataset.starBound='1';b.onclick=()=>{let list=JSON.parse(localStorage.getItem('scoc_saved_verses')||'[]');const i=list.findIndex(x=>x.key===key);if(i>=0)list.splice(i,1);else list.unshift({key,book:$('publicBibleBook')?.selectedOptions[0]?.textContent||'',chapter:b.dataset.chapter,number:b.dataset.number,text:b.dataset.text});localStorage.setItem('scoc_saved_verses',JSON.stringify(list));enhanceSavedStars();toastSafe(i>=0?'أزيلت الآية من المحفوظات.':'حُفظت الآية بالنجمة.')}}});
 }
 function setupBack(){
- const btn=$('scocBackBtn');if(!btn)return;
- const stack=[];let current='home';
+ const btn=$('scocBackBtn');const stack=[];let current=document.querySelector('main .page.active')?.id?.replace('page-','')||'home';let restoring=false;
  const original=window.showPage;
- if(typeof original==='function'&&!original.__scocWrapped){const wrapped=function(name){if(name&&name!==current){stack.push(current);if(stack.length>30)stack.shift();current=name}const r=original.apply(this,arguments);update();if(name==='hymns')refreshHymns();return r};wrapped.__scocWrapped=true;window.showPage=wrapped}
- function update(){btn.classList.toggle('visible',current!=='home');btn.textContent='← رجوع'}
- btn.onclick=()=>{const prev=stack.pop()||'home';current=prev;if(typeof window.showPage==='function')window.showPage(prev);else document.getElementById('page-'+prev)?.classList.add('active');update()};
+ function render(name){if(!name)return;restoring=true;original.call(window,name);restoring=false;current=name;if(name==='hymns')refreshHymns();update()}
+ if(typeof original==='function'&&!original.__scocWrapped){const wrapped=function(name){if(!name)return original.apply(this,arguments);if(name!==current&&!restoring){stack.push(current);if(stack.length>40)stack.shift();try{history.pushState({scocPage:name},'',location.href)}catch(_){}current=name}const result=original.apply(this,arguments);update();if(name==='hymns')refreshHymns();return result};wrapped.__scocWrapped=true;window.showPage=wrapped}
+ try{history.replaceState({...(history.state||{}),scocPage:current},'',location.href);history.pushState({scocPage:current},'',location.href)}catch(_){}
+ function update(){if(btn){btn.classList.remove('visible');btn.setAttribute('aria-hidden','true')}}
+ function goBack(){const cloud=$('ccs-cloud');if(cloud?.classList.contains('open')){$('ccs-close')?.click();return}const modal=document.querySelector('.modal-backdrop.show');if(modal){modal.classList.remove('show');return}if(stack.length){try{history.back()}catch(_){render(stack.pop()||'home')}}else if(current!=='home'){render('home')}else{window.history.length>1?history.back():null}}
+ window.addEventListener('popstate',event=>{const target=event.state?.scocPage||stack.pop()||'home';if(stack.length&&stack[stack.length-1]===target)stack.pop();render(target)});
+ if(btn)btn.onclick=goBack;
+ document.addEventListener('keydown',event=>{if(event.key==='Escape'&&current!=='home'){event.preventDefault();goBack()}});
+ document.addEventListener('backbutton',goBack,false);
  update();
 }
 function init(){setupBack();setupHymns();setupPrayerReminder();const p=$('publicBiblePassage');if(p){new MutationObserver(()=>{biblePrefs();enhanceSavedStars()}).observe(p,{childList:true,subtree:true});setTimeout(()=>{biblePrefs();enhanceSavedStars()},900)}}
