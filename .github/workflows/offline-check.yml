@@ -7,6 +7,7 @@ on:
     branches:
       - feature/scoc-bahri-offline-android
       - feature/scoc-bahri-complete-offline-upgrade
+      - feature/scoc-bahri-admin-control
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -33,6 +34,8 @@ jobs:
           node --check www/member-center.js
           node --check premium-mobile.js
           node --check app-upgrade.js
+          node --check admin-control.js
+          node --check www/admin-control.js
           node --check www/premium-mobile.js
           node --check www/app-upgrade.js
           bash -n android-native/install-native-widgets.sh
@@ -66,5 +69,6 @@ jobs:
           cmp -s premium-mobile.js www/premium-mobile.js
           cmp -s premium-mobile.css www/premium-mobile.css
           cmp -s app-upgrade.js www/app-upgrade.js
+          cmp -s admin-control.js www/admin-control.js
           cmp -s index.html www/index.html
           cmp -s sw.js www/sw.js
