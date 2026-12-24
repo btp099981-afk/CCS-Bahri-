@@ -52,12 +52,12 @@
         .select('user_id,is_active').eq('user_id', auth.user.id).eq('is_active', true).maybeSingle();
       if (!owner && (modError || !mod)) throw new Error('هذه الصفحة للسكرتير المعيّن من الإدارة فقط.');
       const { data: prayers, error } = await window.SCOCAdminClient.from('ccs_prayer_requests')
-        .select('id,display_name,request_text,status,created_at,is_approved')
+        .select('id,requester_name,request_text,status,created_at,is_approved')
         .eq('is_approved', false).order('created_at', { ascending:false }).limit(100);
       if (error) throw error;
       host.innerHTML = '<h3>مراجعة طلبات الصلاة</h3><p class="muted">هذه الطلبات خاصة. راجع النص قبل اعتماد أي مشاركة؛ لا توجد بيانات اتصال شخصية في هذه الصفحة.</p>' +
         ((prayers || []).map(p => '<article class="ccs-prayer-review"><div><b>' +
-          esc(p.display_name || 'بدون اسم') + '</b><small>' +
+          esc(p.requester_name || 'بدون اسم') + '</b><small>' +
           esc(new Date(p.created_at).toLocaleString('ar')) + '</small></div><p>' +
           esc(p.request_text || '') + '</p><div class="ccs-control-actions">' +
           '<button data-secretary-approve="' + esc(p.id) + '">اعتماد المراجعة</button>' +
@@ -103,7 +103,7 @@
         .from('ccs_prayer_moderators').select('user_id,is_active,assigned_at');
       const { data: prayers, error: prayerError } = await client
         .from('ccs_prayer_requests')
-        .select('id,display_name,request_text,status,created_at,is_approved')
+        .select('id,requester_name,request_text,status,created_at,is_approved')
         .eq('is_approved', false).order('created_at', { ascending:false }).limit(60);
 
       const url = installUrl();
@@ -161,7 +161,7 @@
             ${prayerError ? '<p class="ccs-error">تعذر تحميل الطلبات. تحقق من تطبيق ترحيل الصلاحيات: '+esc(prayerError.message)+'</p>' :
               ((prayers || []).map(p => `
                 <article class="ccs-prayer-review">
-                  <div><b>${esc(p.display_name || 'بدون اسم')}</b><small>${esc(new Date(p.created_at).toLocaleString('ar'))}</small></div>
+                  <div><b>${esc(p.requester_name || 'بدون اسم')}</b><small>${esc(new Date(p.created_at).toLocaleString('ar'))}</small></div>
                   <p>${esc(p.request_text || '')}</p>
                   <div class="ccs-control-actions">
                     <button data-approve-prayer="${esc(p.id)}">اعتماد المراجعة</button>
