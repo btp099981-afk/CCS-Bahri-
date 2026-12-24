@@ -1,7 +1,7 @@
 /* SCOC Bahri complete Bible offline store. Data is downloaded from the active public-domain translation and kept on this device. */
 (function(){
 'use strict';
-const DB='scoc-bahri-bible',VERSION=1,STORE='verses',META='meta';
+const DB='scoc-bahri-bible',VERSION=2,STORE='verses',META='meta',WORDS='words';
 let opening;
 function open(){
  if(opening)return opening;
@@ -16,6 +16,7 @@ function open(){
     s.createIndex('translationId','translationId',{unique:false});
    }
    if(!db.objectStoreNames.contains(META))db.createObjectStore(META,{keyPath:'key'});
+   if(!db.objectStoreNames.contains(WORDS)){const w=db.createObjectStore(WORDS,{keyPath:'id'});w.createIndex('translationId','translationId',{unique:false});}
   };
   req.onsuccess=()=>resolve(req.result);
   req.onerror=()=>reject(req.error||new Error('تعذر فتح تخزين الكتاب المقدس'));
@@ -82,6 +83,61 @@ async function stats(translationId){
   r.onsuccess=()=>resolve(r.result||0);r.onerror=()=>reject(r.error);
  });
 }
+async function buildWordIndex(translationId,books,onProgress){
+ const db=await open();
+ const rows=await new Promise((resolve,reject)=>{
+  const t=db.transaction(STORE,'readonly'),r=t.objectStore(STORE).index('translationId').getAll(translationId);
+  r.onsuccess=()=>resolve(r.result||[]);r.onerror=()=>reject(r.error);
+ });
+ if(!rows.length)throw new Error('نزّل نص الكتاب المقدس أولاً قبل بناء المعجم المحلي.');
+ const bookNames=new Map((books||[]).map(b=>[String(b.id),b.name_ar||b.name_en||String(b.id)]));
+ const index=new Map();
+ let processed=0;
+ for(const verse of rows){
+  const tokens=String(verse.verse_text||'').match(/[\\p{L}\\p{M}]+/gu)||[];
+  const frequency=new Map();
+  for(const token of tokens){
+   const word=normalize(token);
+   if(word.length<2)continue;
+   frequency.set(word,(frequency.get(word)||0)+1);
+  }
+  const ref=(bookNames.get(String(verse.book_id))||String(verse.book_id))+' '+verse.chapter_number+':'+verse.verse_number;
+  for(const [word,count] of frequency){
+   let item=index.get(word);
+   if(!item){item={id:translationId+':'+word,translationId,normalizedWord:word,displayWord:tokens.find(t=>normalize(t)===word)||word,occurrenceCount:0,sampleReferences:[]};index.set(word,item)}
+   item.occurrenceCount+=count;
+   if(item.sampleReferences.length<12&&!item.sampleReferences.includes(ref))item.sampleReferences.push(ref);
+  }
+  processed++;
+  if(onProgress&&processed%1000===0)onProgress(processed,'index');
+ }
+ const keys=await new Promise((resolve,reject)=>{
+  const t=db.transaction(WORDS,'readonly'),r=t.objectStore(WORDS).index('translationId').getAllKeys(translationId);
+  r.onsuccess=()=>resolve(r.result||[]);r.onerror=()=>reject(r.error);
+ });
+ if(keys.length)await done(db,WORDS,'readwrite',s=>keys.forEach(k=>s.delete(k)));
+ const items=[...index.values()];
+ for(let i=0;i<items.length;i+=500){
+  const batch=items.slice(i,i+500);
+  await done(db,WORDS,'readwrite',s=>batch.forEach(v=>s.put(v)));
+  if(onProgress)onProgress(Math.min(i+batch.length,items.length),'index-words');
+ }
+ await done(db,META,'readwrite',s=>s.put({key:'word-index:'+translationId,count:items.length,savedAt:Date.now()}));
+ return items.length;
+}
+async function lookupWord(translationId,query,limit){
+ const q=normalize(query);if(q.length<2)return [];
+ const db=await open();
+ return new Promise((resolve,reject)=>{
+  const t=db.transaction(WORDS,'readonly'),r=t.objectStore(WORDS).index('translationId').getAll(translationId);
+  r.onsuccess=()=>{
+   const rows=(r.result||[]).filter(x=>x.normalizedWord.startsWith(q));
+   rows.sort((a,b)=>b.occurrenceCount-a.occurrenceCount||a.normalizedWord.localeCompare(b.normalizedWord));
+   resolve(rows.slice(0,Math.max(1,limit||35)).map(x=>({normalized_word:x.normalizedWord,display_word:x.displayWord,occurrence_count:x.occurrenceCount,sample_references:x.sampleReferences||[]})));
+  };
+  r.onerror=()=>reject(r.error);
+ });
+}
 async function downloadAll(client,translationId,books,translations,onProgress){
  await saveMeta(books,translations);
  let offset=0,total=0;
@@ -100,9 +156,10 @@ async function downloadAll(client,translationId,books,translations,onProgress){
   offset+=1000;
  }
  if(!total)throw new Error('لم تصل أي آيات من الخادم');
+ const wordCount=await buildWordIndex(translationId,books,onProgress);
  const db=await open();
- await done(db,META,'readwrite',s=>s.put({key:'download:'+translationId,total,savedAt:Date.now()}));
+ await done(db,META,'readwrite',s=>s.put({key:'download:'+translationId,total,wordCount,savedAt:Date.now()}));
  return total;
 }
-window.SCOCBibleOffline={saveMeta,getMeta,saveRows,getChapter,search,stats,downloadAll};
+window.SCOCBibleOffline={saveMeta,getMeta,saveRows,getChapter,search,stats,downloadAll,buildWordIndex,lookupWord};
 })();
