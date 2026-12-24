@@ -95,7 +95,12 @@ jobs:
           PY
 
       - name: Build debug APK
-        run: cd android && chmod +x gradlew && ./gradlew assembleDebug
+        env:
+          ANDROID_KEYSTORE_FILE: ${{ github.workspace }}/android/app/scoc-bahri-upload.jks
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: export ANDROID_KEYSTORE_FILE="$GITHUB_WORKSPACE/android/app/scoc-bahri-upload.jks" && cd android && chmod +x gradlew && ./gradlew assembleDebug
 
       - name: Build signed release APK and AAB
         env:
