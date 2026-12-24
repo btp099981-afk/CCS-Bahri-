@@ -104,6 +104,7 @@ html[dir="ltr"] .reveal{transform:translate(-14px,16px)}
    <button data-page="bible" onclick="showPage('bible')">الكتاب المقدس</button>
    <button data-page="service" onclick="showPage('service')">الخدمة</button>
    <button data-page="prayer" onclick="showPage('prayer')">الصلاة</button>
+   <button data-page="about-app" onclick="showPage('about-app')">حول التطبيق</button>
   </nav>
   <div class="navtools">
    <button class="iconbtn" title="تغيير المظهر" onclick="toggleTheme()">◐</button>
@@ -224,6 +225,19 @@ html[dir="ltr"] .reveal{transform:translate(-14px,16px)}
  <div id="publicServiceList"><p>جارٍ تحميل فرص الخدمة...</p></div>
  <div class="card" id="publicServiceFormCard" style="display:none;margin-top:18px"><h3>طلب الانضمام إلى فريق خدمة</h3><form id="publicServiceForm"><input id="publicServiceOpportunity" type="hidden"><div class="field"><label>الاسم</label><input id="publicServiceName" maxlength="120" required></div><div class="field"><label>رقم الهاتف أو البريد</label><input id="publicServiceContact" maxlength="160" required></div><div class="field"><label>كيف ترغب في المساهمة؟</label><textarea id="publicServiceMessage" rows="4" maxlength="2000"></textarea></div><button class="btn primary" type="submit">إرسال طلب التطوع</button><p id="publicServiceStatus" class="muted" aria-live="polite"></p></form></div>
  <div class="card" id="publicServiceAdmin" style="display:none;margin-top:18px"><h3>إضافة فرصة خدمة</h3><form id="publicServiceCreate"><div class="field"><label>اسم فريق الخدمة أو الفرصة</label><input id="newServiceTitle" maxlength="160" required></div><div class="field"><label>الوصف والمهام</label><textarea id="newServiceDescription" rows="4" maxlength="3000"></textarea></div><div class="field"><label>المهارات المطلوبة</label><input id="newServiceSkills" placeholder="مثال: تنظيم، موسيقى، تعليم"></div><div class="field"><label>وسيلة التواصل</label><input id="newServiceContact" maxlength="160"></div><button class="btn primary" type="submit">نشر فرصة الخدمة</button><p id="newServiceStatus" class="muted" aria-live="polite"></p></form></div>
+</div></section>
+<section class="page" id="page-about-app"><div class="container">
+<div class="page-title"><h1>حول تطبيق SCOC Bahri</h1><p>معلومات التطبيق والملكية وحقوق الاستخدام.</p></div>
+<div class="card" style="border-color:#d6ad5570;background:linear-gradient(145deg,var(--surface),var(--surface2));padding:24px">
+<div style="display:flex;align-items:center;gap:14px;margin-bottom:18px"><div class="logo" aria-hidden="true"><span style="font-size:25px">✝</span></div><div><h2 style="margin:0">SCOC Bahri</h2><small style="color:var(--muted)">كنيسة المسيح السودانية – محلية بحري</small></div></div>
+<p style="line-height:2;color:var(--muted)">تطبيق رقمي للتواصل الكنسي، والقراءة الروحية، والترانيم، والصلاة، والخدمة، والأنشطة التعليمية والترفيهية.</p></div>
+<div class="grid grid-3" style="margin-top:14px">
+<div class="card"><span class="pill">صاحب المشروع والحقوق</span><h2 style="margin:12px 0 6px">Bill Elzubair</h2><p>المالك الشخصي للمشروع والحقوق البرمجية والتصميمية الأصلية التي أنشأها أو يملكها قانوناً، مع احتفاظه بالتحكم في تطوير التطبيق وإدارته.</p></div>
+<div class="card"><span class="pill">بيانات الإصدار</span><h2 style="margin:12px 0 6px">الإصدار 1.1.0</h2><p>اسم التطبيق: SCOC Bahri<br>المنصة: Android<br>اللغة: العربية والإنجليزية<br>التحديث: ديسمبر 2026</p></div>
+<div class="card"><span class="pill">حقوق الاستخدام</span><h3 style="margin-top:12px">© 2026 Bill Elzubair</h3><p>جميع الحقوق محفوظة للمالك في الأجزاء الأصلية التي يملكها.</p></div></div>
+<div class="card" style="margin-top:14px"><h3>بيان الملكية وحقوق الاستخدام</h3>
+<p style="line-height:2;color:var(--muted)">لا يُعد إتاحة التطبيق للاستخدام الكنسي أو المجتمعي تنازلاً عن ملكية الحقوق البرمجية والتصميمية الأصلية التي يملكها المطور. لا يجوز نسخ الأجزاء المملوكة أو إعادة بيعها أو إعادة توزيعها أو إنشاء نسخة مشتقة منها دون إذن كتابي من صاحب الحقوق، مع مراعاة حقوق الأطراف الثالثة والتراخيص المفتوحة وأي مواد كنسية أو كتابية لا يملكها مطور التطبيق.</p>
+<p style="line-height:2;color:var(--muted)">هذا البيان يوضح مطالبة المالك بحقوقه داخل التطبيق، لكنه لا يُعد بديلاً عن التسجيل القانوني أو إثبات الملكية لدى الجهات المختصة، ولا يدّعي تسجيل علامة تجارية باسم SCOC Bahri.</p></div>
 </div></section>
 <section class="page" id="page-admin"><div class="container">
  <div class="page-title"><h1>مركز الإدارة</h1><p>إدارة محتوى الموقع ومتابعة إعداداته.</p></div>
