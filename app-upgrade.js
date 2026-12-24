@@ -174,6 +174,60 @@ async function renderMessages(){
  });
  if(!status.textContent)status.textContent=navigator.onLine?'تم تحميل الرسائل الخاصة بحسابك.':'وضع دون إنترنت — هذه آخر نسخة محفوظة من الرسائل.';
 }
+
+function ensureBibleEditorPanel(){
+ const container=$('#page-bible .container');if(!container||$('#scoc-bible-editor-panel'))return;
+ const panel=document.createElement('div');panel.className='card';panel.id='scoc-bible-editor-panel';panel.hidden=true;panel.style.marginTop='16px';
+ panel.innerHTML='<h3>مساحة محرري شروح الكتاب المقدس</h3><p class="muted">المحررون المكلفون فقط يمكنهم إرسال مسودات الشرح. لا يظهر أي شرح للقراء قبل اعتماده.</p><form id="scoc-bible-explain-form"><div class="form-grid"><div class="field"><label>رقم الآية</label><input id="scoc-bible-explain-verse" type="number" min="1" required></div><div class="field"><label>لغة الشرح</label><select id="scoc-bible-explain-language"><option value="ar">العربية</option><option value="en">English</option></select></div></div><div class="field"><label>عنوان الشرح</label><input id="scoc-bible-explain-title" maxlength="180" required></div><div class="field"><label>الشرح والتوضيح</label><textarea id="scoc-bible-explain-body" rows="6" maxlength="12000" required></textarea></div><button class="btn primary" type="submit">إرسال للمراجعة</button></form><p id="scoc-bible-editor-status" class="muted" aria-live="polite"></p><div id="scoc-bible-review-queue"></div>';
+ const tools=$('#publicBibleStudyTools');if(tools)tools.insertAdjacentElement('afterend',panel);else container.appendChild(panel);
+ const form=$('#scoc-bible-explain-form');form.onsubmit=async e=>{
+  e.preventDefault();const status=$('#scoc-bible-editor-status'),client=typeof supabaseClient!=='undefined'?supabaseClient:null;
+  if(!client){status.textContent='الاتصال غير متاح.';return}
+  const {data:userData}=await client.auth.getUser(),user=userData?.user;
+  const translation=$('#publicBibleTranslationSelect')?.value,book=$('#publicBibleBook')?.value,chapter=$('#publicBibleChapter')?.value;
+  if(!user||!translation||!book||!chapter){status.textContent='سجّل الدخول واختر الترجمة والسفر والإصحاح أولاً.';return}
+  const row={translation_id:translation,book_id:Number(book),chapter_number:Number(chapter),verse_number:Number($('#scoc-bible-explain-verse').value),language_code:$('#scoc-bible-explain-language').value,title:$('#scoc-bible-explain-title').value.trim(),body:$('#scoc-bible-explain-body').value.trim(),status:'review',created_by:user.id};
+  const {error}=await client.from('ccs_bible_explanations').insert(row);
+  if(error){status.textContent='تعذر إرسال الشرح: '+error.message;return}
+  status.textContent='تم إرسال الشرح للمراجعة. لن يظهر للعامة قبل اعتماد المالك.';form.reset();refreshBibleEditorTools();
+ };
+}
+async function refreshBibleEditorTools(){
+ const panel=$('#scoc-bible-editor-panel');if(!panel)return;
+ const client=typeof supabaseClient!=='undefined'?supabaseClient:null;if(!client){panel.hidden=true;return}
+ try{
+  const {data:userData}=await client.auth.getUser(),user=userData?.user;if(!user){panel.hidden=true;return}
+  const [translate,review,owner]=await Promise.all([client.rpc('ccs_bible_can_translate'),client.rpc('ccs_bible_can_review'),client.rpc('ccs_is_admin')]);
+  const canTranslate=translate.data===true,canReview=review.data===true,isOwner=owner.data===true;
+  if(!canTranslate&&!canReview&&!isOwner){panel.hidden=true;return}
+  panel.hidden=false;
+  const form=$('#scoc-bible-explain-form');if(form)form.hidden=!canTranslate&&!isOwner;
+  const queue=$('#scoc-bible-review-queue');
+  if(canReview||isOwner){
+   const {data,error}=await client.from('ccs_bible_explanations').select('id,book_id,chapter_number,verse_number,title,body,language_code,status,created_at').in('status',['draft','review']).order('created_at',{ascending:false}).limit(60);
+   if(error)throw error;
+   queue.innerHTML='<h4>شروح تنتظر المراجعة أو الاعتماد</h4>'+(data?.length?data.map(x=>'<article class="ccs-item"><b>السفر '+x.book_id+' — '+x.chapter_number+':'+x.verse_number+' • '+escapeText(x.title)+'</b><p>'+escapeText(x.body).slice(0,700)+'</p><small class="muted">'+escapeText(x.language_code)+' • '+escapeText(x.status)+'</small>'+(isOwner?'<button type="button" data-bible-publish="'+x.id+'" class="btn primary" style="margin:8px 6px 0 0">اعتماد ونشر</button>':'<button type="button" data-bible-return="'+x.id+'" class="btn soft" style="margin:8px 6px 0 0">إعادة للمحرر</button>')+'</article>').join(''):'<p class="muted">لا توجد شروح معلقة.</p>');
+   queue.querySelectorAll('[data-bible-publish]').forEach(b=>b.onclick=async()=>{const {error}=await client.from('ccs_bible_explanations').update({status:'published',published_by:user.id,published_at:new Date().toISOString(),reviewed_by:user.id}).eq('id',b.dataset.biblePublish);if(error)alert('تعذر النشر: '+error.message);else refreshBibleEditorTools()});
+   queue.querySelectorAll('[data-bible-return]').forEach(b=>b.onclick=async()=>{const note=prompt('اكتب ملاحظة للمحرر لتصحيح الشرح:');if(!note)return;const {error}=await client.from('ccs_bible_explanations').update({status:'draft',editor_notes:note,reviewed_by:user.id}).eq('id',b.dataset.bibleReturn);if(error)alert('تعذر إرجاع الشرح: '+error.message);else refreshBibleEditorTools()});
+  }else queue.innerHTML='<p class="muted">يمكنك إرسال مسودات الشرح. الاعتماد النهائي من المالك فقط.</p>';
+ }catch(e){panel.hidden=true;console.warn('Bible editor tools:',e.message)}
+}
+function ensureBibleAdminPanel(){
+ const side=$('#page-admin .admin-side'),main=$('#page-admin .admin-main');if(!side||!main||$('#admin-bible'))return;
+ const nav=document.createElement('button');nav.type='button';nav.dataset.admin='bible';nav.textContent='📖 إدارة شروح الكتاب المقدس';nav.onclick=()=>{if(typeof window.adminTab==='function')window.adminTab('bible',nav)};side.insertBefore(nav,side.querySelector('[data-admin="settings"]')||null);
+ const panel=document.createElement('div');panel.className='admin-panel';panel.id='admin-bible';
+ panel.innerHTML='<div class="card"><h3>تكليف مترجم أو مراجع</h3><form id="scoc-bible-assign-form"><div class="field"><label>البريد الإلكتروني لحساب الشخص</label><input id="scoc-bible-editor-email" type="email" required></div><label><input id="scoc-bible-can-translate" type="checkbox" checked> يمكنه كتابة وترجمة الشروح</label><label><input id="scoc-bible-can-review" type="checkbox"> يمكنه مراجعة الشروح وإعادتها للمحرر</label><button class="btn primary" type="submit">تكليف الشخص</button></form><p id="scoc-bible-assign-status" class="muted"></p><div id="scoc-bible-editors-list"></div></div><div class="card" style="margin-top:14px"><h3>سير مراجعة الشروح</h3><p>المحرر يرسل مسودة، والمراجع يعيدها للتصحيح عند الحاجة، والمالك وحده يعتمد النشر العام.</p><button class="btn soft" id="scoc-bible-refresh-queue" type="button">تحديث قائمة الشروح</button></div>';
+ main.appendChild(panel);
+ const form=$('#scoc-bible-assign-form');form.onsubmit=async e=>{e.preventDefault();const status=$('#scoc-bible-assign-status');const client=typeof supabaseClient!=='undefined'?supabaseClient:null;if(!client)return;const {error}=await client.rpc('ccs_assign_bible_editor',{p_email:$('#scoc-bible-editor-email').value.trim(),p_can_translate:$('#scoc-bible-can-translate').checked,p_can_review:$('#scoc-bible-can-review').checked});status.textContent=error?'تعذر التكليف: '+error.message:'تم تكليف الحساب بنجاح.';loadBibleEditors()};
+ $('#scoc-bible-refresh-queue').onclick=()=>loadBibleEditors();
+ loadBibleEditors();
+}
+async function loadBibleEditors(){
+ const box=$('#scoc-bible-editors-list');if(!box)return;const client=typeof supabaseClient!=='undefined'?supabaseClient:null;if(!client)return;
+ const {data,error}=await client.rpc('ccs_list_bible_editors');if(error){box.textContent='تعذر تحميل قائمة المحررين.';return}
+ box.innerHTML='<h4>المحررون المكلفون</h4>'+(data?.length?data.map(x=>'<div class="ccs-item"><b>'+escapeText(x.display_name||'عضو')+'</b><p class="muted">'+(x.can_translate?'ترجمة وكتابة':'')+(x.can_review?' • مراجعة':'')+(x.is_active?' • نشط':' • موقوف')+'</p><button type="button" class="btn soft" data-editor-toggle="'+x.user_id+'" data-active="'+x.is_active+'">'+(x.is_active?'إيقاف التكليف':'إعادة التفعيل')+'</button></div>').join(''):'<p class="muted">لم يتم تكليف محررين بعد.</p>');
+ box.querySelectorAll('[data-editor-toggle]').forEach(b=>b.onclick=async()=>{const {error}=await client.rpc('ccs_update_bible_editor',{p_user_id:b.dataset.editorToggle,p_can_translate:true,p_can_review:false,p_is_active:b.dataset.active!=='true'});if(error)alert(error.message);else loadBibleEditors()});
+}
 function ensureHomeActions(){
  if($('#scoc-home-actions'))return;
  const style=document.createElement('style');style.textContent=`
@@ -211,9 +265,9 @@ function installBack(){
  window.addEventListener('scoc:android-back',()=>{if(!window.__scocHandleAndroidBack())window.dispatchEvent(new Event('scoc:android-back-unhandled'))});
 }
 function boot(){
- ensureSettings();ensureLatestPage();ensureSupportPage();ensureMessagesPage();ensureHomeActions();apply();renderSettings();installBack();
+ ensureSettings();ensureLatestPage();ensureSupportPage();ensureMessagesPage();ensureBibleEditorPanel();ensureBibleAdminPanel();ensureHomeActions();apply();renderSettings();installBack();
  const oldShow=window.showPage;
- if(typeof oldShow==='function'&&!window.__scocUpgradePageWrapped){window.showPage=function(name){oldShow(name);if(name==='latest')renderLatest();if(name==='support')renderSupport();if(name==='messages')renderMessages()};window.__scocUpgradePageWrapped=true}
+ if(typeof oldShow==='function'&&!window.__scocUpgradePageWrapped){window.showPage=function(name){oldShow(name);if(name==='latest')renderLatest();if(name==='support')renderSupport();if(name==='messages')renderMessages();if(name==='bible')refreshBibleEditorTools();if(name==='admin')ensureBibleAdminPanel()};window.__scocUpgradePageWrapped=true}
  const observer=new MutationObserver(syncHomeActions);observer.observe(document.body,{subtree:true,attributes:true,attributeFilter:['class','hidden']});syncHomeActions();
  window.addEventListener('scoc:language-change',()=>{prefs.language=document.documentElement.lang==='en'?'en':'ar';localStorage.setItem(KEY,JSON.stringify(prefs));renderSettings()});
  window.addEventListener('scoc:page-change',syncHomeActions);
@@ -222,5 +276,5 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 if(window.matchMedia){const media=window.matchMedia('(prefers-color-scheme: dark)');media.addEventListener?.('change',()=>{if(prefs.theme==='system')apply()})}
  const oldToggle=window.toggleTheme;
  window.toggleTheme=function(){prefs.theme=prefs.theme==='dark'?'light':'dark';save()};
- window.SCOCAppSettings={get:()=>({...prefs}),apply,open:()=>{if(typeof window.showPage==='function')window.showPage('settings')}};window.SCOCAppUpgrade={renderLatest,renderSupport,renderMessages};
+ window.SCOCAppSettings={get:()=>({...prefs}),apply,open:()=>{if(typeof window.showPage==='function')window.showPage('settings')}};window.SCOCAppUpgrade={renderLatest,renderSupport,renderMessages,refreshBibleEditorTools};
 })();
