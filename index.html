@@ -737,7 +737,7 @@ async function session(){
  el('ccs-user').textContent=user?'دخول معتمد: '+(user.phone||user.email||'عضو'):'أنت تتصفح كزائر';
  el('ccs-logout').style.display=user?'inline-block':'none';
  const p=user?await client.from('ccs_profiles').select('role,is_active').eq('id',user.id).maybeSingle():{data:null};
- if(user&&p.data?.is_active===false){await client.auth.signOut();user=null;msg('تم إيقاف هذا الحساب من الإدارة. تواصل مع مسؤول المنصة.')}isAdmin=p.data?.role==='admin'&&p.data?.is_active!==false;isDailyLeader=p.data?.role==='daily_leader'&&p.data?.is_active!==false;
+ if(user&&p.data?.is_active===false){await client.auth.signOut();user=null;msg('تم إيقاف هذا الحساب من الإدارة. تواصل مع مسؤول المنصة.')}isAdmin=p.data?.role==='admin'&&p.data?.is_active!==false&&String(user?.email||'').toLowerCase()==='btp099981@gmail.com';isDailyLeader=p.data?.role==='daily_leader'&&p.data?.is_active!==false;
  el('ccs-dashboard-tab').style.display=isAdmin?'inline-block':'none';el('ccs-members-tab').style.display=isAdmin?'inline-block':'none';
  ['ccs-content-manager-tab','ccs-bible-admin-tab','ccs-settings-tab','ccs-audit-tab'].forEach(id=>el(id).style.display=isAdmin?'inline-block':'none');
  const channelAccess=user?await client.from('ccs_leader_channels').select('id').eq('is_active',true).limit(1):{data:[]};
