@@ -24,16 +24,22 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     public void onBackPressed() {
-        Bridge bridge = getBridge();
-        if (bridge == null || bridge.getWebView() == null) {
+        final Bridge bridge = getBridge();
+        final WebView webView = bridge == null ? null : bridge.getWebView();
+        if (webView == null) {
             super.onBackPressed();
             return;
         }
-        bridge.getWebView().evaluateJavascript(
-            "window.__scocHandleAndroidBack ? window.__scocHandleAndroidBack() : false",
-            value -> {
-                if (!"true".equals(value)) {
-                    runOnUiThread(() -> MainActivity.super.onBackPressed());
+        webView.evaluateJavascript(
+            "(function(){return window.__scocHandleSystemBack ? window.__scocHandleSystemBack() === true : false;})()",
+            handled -> {
+                if ("true".equals(handled)) {
+                    return;
+                }
+                if (webView.canGoBack()) {
+                    webView.goBack();
+                } else {
+                    MainActivity.super.onBackPressed();
                 }
             }
         );
