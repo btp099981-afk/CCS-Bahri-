@@ -7,7 +7,10 @@ JAVA_PACKAGE="com/scoc/bahri"
 JAVA_SOURCE="$TEMPLATE/java/org/scocbahri/church"
 JAVA_TARGET="$APP/java/$JAVA_PACKAGE"
 mkdir -p "$JAVA_TARGET" "$APP/res/layout" "$APP/res/drawable" "$APP/res/xml"
-cp "$JAVA_SOURCE"/*.java "$JAVA_TARGET/"
+cp "$JAVA_SOURCE"/ScocVerseWidget.java "$JAVA_TARGET/"
+cp "$JAVA_SOURCE"/ScocPrayerWidget.java "$JAVA_TARGET/"
+cp "$JAVA_SOURCE"/ScocGospelWidget.java "$JAVA_TARGET/"
+cp "$JAVA_SOURCE"/ScocJourneyWidget.java "$JAVA_TARGET/"
 # Keep the Java package, Android namespace, generated R class, and applicationId aligned.
 find "$JAVA_TARGET" -maxdepth 1 -name '*.java' -type f -print0 | while IFS= read -r -d '' file; do
   sed -i \
@@ -18,7 +21,10 @@ done
 cp "$TEMPLATE"/res/layout/scoc_widget.xml "$APP/res/layout/"
 cp "$TEMPLATE"/res/drawable/scoc_widget_background.xml "$APP/res/drawable/"
 cp "$TEMPLATE"/res/drawable/scoc_app_icon.xml "$APP/res/drawable/"
-cp "$TEMPLATE"/res/xml/scoc_widget_*.xml "$APP/res/xml/"
+cp "$TEMPLATE"/res/xml/scoc_widget_verse.xml "$APP/res/xml/"
+cp "$TEMPLATE"/res/xml/scoc_widget_prayer.xml "$APP/res/xml/"
+cp "$TEMPLATE"/res/xml/scoc_widget_gospel.xml "$APP/res/xml/"
+cp "$TEMPLATE"/res/xml/scoc_widget_journey.xml "$APP/res/xml/"
 MANIFEST="$APP/AndroidManifest.xml"
 GRADLE="$ROOT/android/app/build.gradle"
 python3 - "$MANIFEST" "$GRADLE" <<'PY'
@@ -27,7 +33,7 @@ import sys
 p = Path(sys.argv[1])
 s = p.read_text()
 gradle = Path(sys.argv[2])
-widgets = [("ScocVerseWidget","verse"),("ScocPrayerWidget","prayer"),("ScocHymnsWidget","hymns"),("ScocGospelWidget","gospel"),("ScocChurchWidget","church"),("ScocJourneyWidget","journey"),("ScocShortcutsWidget","shortcuts")]
+widgets = [("ScocVerseWidget","verse"),("ScocPrayerWidget","prayer"),("ScocGospelWidget","gospel"),("ScocJourneyWidget","journey")]
 if "android.permission.CAMERA" not in s:
     s = s.replace("<application", '    <uses-permission android:name="android.permission.CAMERA" />\n    <uses-feature android:name="android.hardware.camera" android:required="false" />\n    <application', 1)
 if "android.permission.POST_NOTIFICATIONS" not in s:
