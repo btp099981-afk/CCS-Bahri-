@@ -41,6 +41,21 @@ jobs:
       - name: Generate Android project
         run: npx cap add android
 
+      - name: Keep bundled Bible data directly readable in APK
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("android/app/build.gradle")
+          source = path.read_text()
+          if "androidResources {" in source and "noCompress" in source:
+              raise SystemExit("Android asset no-compress rule already exists; refusing to duplicate it.")
+          marker = "android {"
+          if marker not in source:
+              raise SystemExit("Could not find Android Gradle configuration block.")
+          source = source.replace(marker, marker + "\\n    androidResources { noCompress += ['json'] }", 1)
+          path.write_text(source)
+          PY
+
       - name: Set monotonic Android update version
         env:
           APP_VERSION_CODE: ${{ github.run_number }}
@@ -151,6 +166,42 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: export ANDROID_KEYSTORE_FILE="$GITHUB_WORKSPACE/android/app/scoc-bahri-upload.jks" && cd android && ./gradlew assembleRelease bundleRelease
+
+      - name: Store DEX for direct runtime mapping and re-sign release APK
+        if: ${{ steps.signing_check.outputs.configured == 'true' }}
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          APK=android/app/build/outputs/apk/release/app-release.apk
+          cp "$APK" "$APK.signed-original"
+          python3 - <<'PY'
+          import zipfile
+          from pathlib import Path
+          apk = Path("android/app/build/outputs/apk/release/app-release.apk")
+          temp = apk.with_suffix(".mapped.apk")
+          with zipfile.ZipFile(apk, "r") as source, zipfile.ZipFile(temp, "w") as target:
+              for item in source.infolist():
+                  name = item.filename
+                  if name.startswith("META-INF/") and name.upper().endswith((".RSA", ".DSA", ".EC", ".SF")):
+                      continue
+                  if name.upper() == "META-INF/MANIFEST.MF":
+                      continue
+                  data = source.read(name)
+                  method = zipfile.ZIP_STORED if name == "classes.dex" else item.compress_type
+                  target.writestr(name, data, compress_type=method)
+          temp.replace(apk)
+          PY
+          BUILD_TOOLS="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          "$BUILD_TOOLS/zipalign" -f -p 4 "$APK" "$APK.aligned"
+          KEYSTORE="$GITHUB_WORKSPACE/android/app/scoc-bahri-upload.jks"
+          "$BUILD_TOOLS/apksigner" sign --ks "$KEYSTORE" --ks-key-alias "$ANDROID_KEY_ALIAS" --ks-pass env:ANDROID_KEYSTORE_PASSWORD --key-pass env:ANDROID_KEY_PASSWORD --out "$APK" "$APK.aligned"
+          "$BUILD_TOOLS/apksigner" verify --verbose "$APK"
+          stat -c 'RELEASE_APK_BYTES=%s' "$APK"
+          ls -lh "$APK"
 
       - name: Verify build outputs and release signatures
         if: ${{ steps.signing_check.outputs.configured == 'true' }}
