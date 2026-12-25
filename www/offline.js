@@ -35,6 +35,12 @@ async function download(url,label){
 }
 async function removeDownload(key){await tx('downloads','readwrite',s=>s.delete(key));emit()}
 async function saveContent(key,data){if(!key)throw new Error('مفتاح المحتوى مطلوب');await tx('content','readwrite',s=>s.put({id:String(key),data,updatedAt:Date.now()}));return true}
+async function clearPersonalData(){
+ const d=await openDB();
+ await new Promise((resolve,reject)=>{const t=d.transaction(['notes','outbox'],'readwrite');t.objectStore('notes').clear();t.objectStore('outbox').clear();t.oncomplete=resolve;t.onerror=()=>reject(t.error);t.onabort=()=>reject(t.error||new Error('تعذر مسح البيانات المحلية'))});
+ try{for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);if(k&&k.startsWith('scoc_member_access:'))localStorage.removeItem(k)}}catch(_){}
+ emit();return true;
+}
 async function getContent(key){return tx('content','readonly',s=>{const r=s.get(String(key));return new Promise((resolve,reject)=>{r.onsuccess=()=>resolve(r.result?.data??null);r.onerror=()=>reject(r.error)})})}
 async function importAudioFile(file,title){
  if(!file||typeof file.size!=='number'||file.size<=0)throw new Error('اختر ملفاً صوتياً صالحاً.');
@@ -134,7 +140,7 @@ function setup(){
  window.addEventListener('online',()=>{if(!panel.hidden)render();processQueue()});window.addEventListener('offline',()=>{if(!panel.hidden)render()});window.addEventListener('scoc-offline-change',()=>{if(!panel.hidden)render()});
  if(navigator.onLine)processQueue();
 }
-window.SCOCOffline={saveNote,deleteNote,download,removeDownload,queue,processQueue,stats,saveContent,getContent,importAudioFile,getDownload,listLocalHymns,downloadHymn,downloadBibleAudio,listHymnDownloads,listDownloads:()=>all('downloads'),listNotes:()=>all('notes'),listOutbox:()=>all('outbox')};
+window.SCOCOffline={saveNote,deleteNote,download,removeDownload,queue,processQueue,stats,saveContent,getContent,clearPersonalData,importAudioFile,getDownload,listLocalHymns,downloadHymn,downloadBibleAudio,listHymnDownloads,listDownloads:()=>all('downloads'),listNotes:()=>all('notes'),listOutbox:()=>all('outbox')};
 if('serviceWorker'in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='SCOC_SYNC_REQUEST')processQueue()});
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup);else setup();
 })();
