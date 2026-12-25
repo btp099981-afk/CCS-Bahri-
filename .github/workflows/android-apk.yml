@@ -65,9 +65,9 @@ jobs:
               raise SystemExit("Could not find Android Gradle configuration block.")
           # Keep the full bundled Bible JSON directly readable from the APK.
           if "aaptOptions {" not in source:
-              source = source.replace(marker, marker + "\\n    aaptOptions { noCompress 'json' }", 1)
+              source = source.replace(marker, marker + "\n    aaptOptions { noCompress 'json' }", 1)
           if "androidResources {" not in source:
-              source = source.replace(marker, marker + "\\n    androidResources { noCompress += ['json'] }", 1)
+              source = source.replace(marker, marker + "\n    androidResources { noCompress += ['json'] }", 1)
           path.write_text(source)
           PY
 
