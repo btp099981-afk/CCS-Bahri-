@@ -107,14 +107,13 @@ async function renderHymns(){
  }
 }function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function safeUrl(v){try{const u=new URL(v,location.href);return ['https:','http:'].includes(u.protocol)?u.href:'#'}catch(e){return '#'}}
-let originalShow=null, current='home', changing=false;
-function go(name,historyPush=true){
+let current='home';
+function go(name){
  if(name==='games'){if(typeof window.openCCSGames==='function')window.openCCSGames();return}
  if(name==='offline'){const b=$('#scocOfflineLauncher');if(b){b.click();return}}
  if(name==='leader-channel'||name==='bulletins'){if(typeof load==='function'){load(name);return}}
  if(typeof window.showPage==='function')window.showPage(name);
  current=name;
- if(historyPush&&!changing){history.pushState({scocPage:name},'', '#'+name)}
  const nav=$('.mobile-nav');if(nav)$('[data-scoc-bottom]',nav).forEach(b=>b.classList.toggle('active',b.dataset.scocBottom===name));
  if(name==='hymns')renderHymns();if(name==='latest'&&window.SCOCAppUpgrade?.renderLatest)window.SCOCAppUpgrade.renderLatest();if(name==='support'&&window.SCOCAppUpgrade?.renderSupport)window.SCOCAppUpgrade.renderSupport();if(name==='bible'&&window.SCOCAppUpgrade?.refreshBibleEditorTools)window.SCOCAppUpgrade.refreshBibleEditorTools();
 }
