@@ -28,7 +28,7 @@ create index if not exists ccs_notifications_unread_idx
   on public.ccs_notifications(user_id, read_at) where read_at is null;
 
 -- Enable realtime delivery to members while their app is open.
-do $
+do $$
 begin
   if exists (select 1 from pg_publication where pubname='supabase_realtime')
      and not exists (
@@ -38,7 +38,7 @@ begin
      ) then
     alter publication supabase_realtime add table public.ccs_notifications;
   end if;
-end $;
+end $$;
 
 create table if not exists public.ccs_app_feedback (
   id uuid primary key default gen_random_uuid(),
@@ -182,7 +182,7 @@ returns table(
   read_count bigint
 )
 language plpgsql stable security definer set search_path = ''
-as $
+as $$
 begin
   if not exists (
     select 1 from public.ccs_profiles p
@@ -200,7 +200,7 @@ begin
   order by b.created_at desc
   limit 30;
 end;
-$;
+$$;
 revoke all on function private.ccs_list_broadcasts_internal() from public, anon;
 grant execute on function private.ccs_list_broadcasts_internal() to authenticated;
 
@@ -214,13 +214,13 @@ returns table(
   read_count bigint
 )
 language sql security invoker set search_path = ''
-as $ select * from private.ccs_list_broadcasts_internal(); $;
+as $$ select * from private.ccs_list_broadcasts_internal(); $$;
 revoke all on function public.ccs_list_broadcasts() from public, anon;
 grant execute on function public.ccs_list_broadcasts() to authenticated;
 
 create or replace function private.ccs_feedback_set_display_name()
 returns trigger language plpgsql security definer set search_path = ''
-as $
+as $$
 begin
   new.display_name := coalesce(
     (select nullif(trim(p.display_name),'') from public.ccs_profiles p where p.id=(select auth.uid())),
@@ -228,7 +228,7 @@ begin
   );
   return new;
 end;
-$;
+$$;
 revoke all on function private.ccs_feedback_set_display_name() from public, anon, authenticated;
 
 drop trigger if exists ccs_app_feedback_set_display_name on public.ccs_app_feedback;
