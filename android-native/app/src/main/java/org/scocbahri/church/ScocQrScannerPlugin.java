@@ -45,7 +45,7 @@ public class ScocQrScannerPlugin extends Plugin {
     private void launchScanner(PluginCall call) {
         try {
             IntentIntegrator integrator = new IntentIntegrator(getActivity());
-            integrator.setDesiredBarcodeFormats(IntentIntegrator.QR_CODE_TYPES);
+            integrator.setDesiredBarcodeFormats(IntentIntegrator.QR_CODE);
             integrator.setPrompt("وجّه الكاميرا نحو رمز SCOC Bahri الرسمي");
             integrator.setBeepEnabled(false);
             integrator.setOrientationLocked(false);
