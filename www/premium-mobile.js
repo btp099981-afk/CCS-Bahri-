@@ -129,7 +129,7 @@ function installNavigation(){
 }
 function improveBottomNav(){
  const nav=$('.mobile-nav');if(!nav)return;
- const items=[['home','⌂','الرئيسية'],['bible','📖','الكتاب'],['hymns','🎵','الترانيم'],['community','👥','المجتمع'],['more','☰','المزيد']];
+ const items=[['home','⌂','الرئيسية'],['bible','📖','الكتاب'],['hymns','🎵','الترانيم'],['more','☰','المزيد']];
  nav.innerHTML=items.map(x=>'<button type="button" data-scoc-bottom="'+x[0]+'"><span>'+x[1]+'</span>'+x[2]+'</button>').join('');
  nav.addEventListener('click',e=>{const b=e.target.closest('[data-scoc-bottom]');if(!b)return;const k=b.dataset.scocBottom;if(k==='more'){$('#mobileMenu')?.classList.toggle('hidden');return}go(k)});
 }
