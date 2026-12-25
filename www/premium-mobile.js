@@ -8,7 +8,7 @@ const tiles=[
  ['bible','📖','الكتاب المقدس','قراءة وبحث دون إنترنت'],
  ['hymns','🎵','الترانيم والموسيقى','استماع ومكتبة صوتية'],
  ['prayer','🙏','الصلاة','طلبات وتذكيرات'],
- ['community','👥','المجتمع','مشاركة وتواصل'],
+ ['visual-library','🗺️','المكتبة البصرية','خرائط وإنفوجرافيك ودراسات كتابية'],
  ['service','🤝','الخدمة','الفرق وفرص التطوع'],
  ['events','📅','الاجتماعات والأنشطة','المواعيد والإعلانات'],
  ['sermons','🎧','العظات والدروس','استمع وتعلّم'],
@@ -16,10 +16,12 @@ const tiles=[
  ['offline','☁️','دون إنترنت','التنزيلات والملاحظات']
 ];
 function makeDashboard(){
- const hero=$('#page-home .hero .hero-grid'); if(!hero||$('.scoc-dashboard'))return;
+ const hero=$('#page-home .hero .hero-grid');
+ const minimal=$('#page-home .scoc-home-minimal');
+ if((!hero&&!minimal)||$('.scoc-dashboard'))return;
  const root=document.createElement('div');root.className='scoc-dashboard';
  root.innerHTML='<div class="scoc-welcome"><small>كنيسة المسيح السودانية • محلية بحري</small><h1>أهلاً بك في عائلة SCOC Bahri</h1><p>كل ما تحتاجه للنمو الروحي والتواصل والخدمة، في مكان واحد.</p></div><div class="scoc-home-grid">'+tiles.map((t,i)=>'<button type="button" class="scoc-home-tile '+(i===1?'scoc-tile-feature':'')+'" data-scoc-go="'+t[0]+'"><span class="tile-icon">'+t[1]+'</span><b>'+t[2]+'</b><small>'+t[3]+'</small></button>').join('')+'</div><div class="scoc-home-section-title">الوصول السريع</div><div class="scoc-home-shortcuts"><button class="scoc-shortcut" data-scoc-go="leader-channel"><span>📣</span>قائد اليوم</button><button class="scoc-shortcut" data-scoc-go="bulletins"><span>📰</span>النشرة</button><button class="scoc-shortcut" data-scoc-go="admin"><span>⚙️</span>الإدارة</button></div>';
- hero.replaceWith(root);
+ if(hero)hero.replaceWith(root);else minimal.insertAdjacentElement('afterend',root);
  root.addEventListener('click',e=>{const b=e.target.closest('[data-scoc-go]');if(!b)return;go(b.dataset.scocGo)});
 }
 function addHymnsPage(){
