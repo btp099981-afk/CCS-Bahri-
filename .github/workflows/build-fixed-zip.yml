@@ -1,4 +1,4 @@
-name: Build SCOC Bahri from Claude ZIP
+name: Build SCOC Bahri from Claude ZIP (Capacitor)
 
 on:
   push:
