@@ -6,6 +6,20 @@ for (const required of ['index.html', 'sw.js', 'manifest.webmanifest']) {
     throw new Error(`Missing www/${required}; refusing to build an incomplete app.`);
   }
 }
+const offline = fs.readFileSync(path.join(web, 'offline.js'), 'utf8');
+const app = fs.readFileSync(path.join(web, 'index.html'), 'utf8');
+for (const api of ['saveDraft', 'getDraft', 'listDrafts', 'deleteDraft', 'saveRecord', 'listRecords', 'deleteRecord', 'savePreference', 'getPreference', 'processQueue']) {
+  if (!offline.includes(api)) {
+    console.error(`Missing offline workspace API: ${api}`);
+    process.exit(1);
+  }
+}
+for (const handler of ['prayer-request', 'ministry-signup']) {
+  if (!app.includes(handler)) {
+    console.error(`Missing offline outbox handler: ${handler}`);
+    process.exit(1);
+  }
+}
 const sw = fs.readFileSync(path.join(web, 'sw.js'), 'utf8');
 const match = sw.match(/const\s+CORE\s*=\s*\[([\s\S]*?)\];/);
 if (!match) throw new Error('Could not read CORE offline asset list from www/sw.js.');
