@@ -349,7 +349,18 @@ function setupPrayerReminder(){
 }
 function init(){document.getElementById("year").textContent=new Date().getFullYear();const cfg=JSON.parse(localStorage.getItem("ccs_supabase_config")||"null")||CONFIG_DEFAULT;initSupabase(cfg);if(navigator.onLine)setTimeout(()=>window.SCOCOffline?.processQueue(),500);renderAll();setupReveal();if(localStorage.getItem("ccs_theme")==="dark")document.documentElement.dataset.theme="dark";window.addEventListener("DOMContentLoaded",showWelcomeVerse,{once:true});}
 function toast(msg){const t=document.getElementById("toast");t.textContent=msg;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),3200)}
-function showPage(name){document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));const page=document.getElementById("page-"+name);if(page)page.classList.add("active");document.querySelectorAll("[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===name));document.getElementById("mobileMenu").classList.add("hidden");window.scrollTo({top:0,behavior:"smooth"});if(name==="admin"&&(!currentUser||!currentProfile||!isOwnerAdmin()||String(currentUser.email||"").toLowerCase()!==OWNER_ADMIN_EMAIL)){toast("لوحة الإدارة خاصة بالمالك المعتمد.");document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));document.getElementById("page-home")?.classList.add("active");return}if(name==="bible")renderPublicBible();if(name==="service")renderPublicService();}
+function showPage(name){
+ const page=document.getElementById("page-"+name);
+ if(!page){console.warn("SCOC page not found:",name);if(typeof toast==="function")toast("هذا القسم غير متاح حالياً.");return}
+ if(name==="admin"&&(!currentUser||!currentProfile||!isOwnerAdmin()||String(currentUser.email||"").toLowerCase()!==OWNER_ADMIN_EMAIL)){if(typeof toast==="function")toast("لوحة الإدارة خاصة بالمالك المعتمد.");return}
+ document.querySelectorAll("main .page").forEach(p=>{const active=p===page;p.classList.toggle("active",active);p.setAttribute("aria-hidden",active?"false":"true")});
+ page.style.display="block";page.style.visibility="visible";
+ document.querySelectorAll("[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===name));
+ const menu=document.getElementById("mobileMenu");if(menu)menu.classList.add("hidden");
+ try{window.scrollTo({top:0,behavior:"auto"})}catch(_){}
+ try{if(name==="bible"&&typeof renderPublicBible==="function")renderPublicBible();if(name==="service"&&typeof renderPublicService==="function")renderPublicService()}
+ catch(error){console.error("SCOC page render failed:",name,error);if(typeof toast==="function")toast("تعذر تحميل محتوى القسم. أعد المحاولة.")}
+}
 function toggleMobileMenu(){document.getElementById("mobileMenu").classList.toggle("hidden")}
 function toggleTheme(){const dark=document.documentElement.dataset.theme!=="dark";document.documentElement.dataset.theme=dark?"dark":"light";localStorage.setItem("ccs_theme",dark?"dark":"light")}
 function toggleLang(){const en=document.body.classList.toggle("en"),language=en?"en":"ar";document.documentElement.lang=language;document.documentElement.dir=en?"ltr":"rtl";document.getElementById("langBtn").textContent=en?"AR":"EN";localStorage.setItem("scoc_language",language);window.dispatchEvent(new CustomEvent("scoc:language-change",{detail:{language}}));toast(en?"English interface enabled.":"تم الرجوع إلى العربية")}
