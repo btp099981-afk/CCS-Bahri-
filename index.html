@@ -248,10 +248,10 @@ html[dir="ltr"] .reveal{transform:translate(-14px,16px)}
 <footer class="footer"><div class="container">
  <div class="footer-grid">
   <div><div class="brand"><div class="logo"><svg viewBox="0 0 64 64" fill="none"><path d="M31 7v28M21 18h20" stroke="#E7C879" stroke-width="4" stroke-linecap="round"/><path d="M8 39c9-7 17-7 24 0 7-7 15-7 24 0v16c-9-6-17-6-24 0-7-6-15-6-24 0V39Z" stroke="#fff" stroke-width="2.7"/></svg></div><div><strong style="color:#fff">SCOC Bahri</strong><small style="color:#aebbd2">كنيسة المسيح السودانية – محلية بحري</small></div></div><p>مساحة رقمية للتواصل والنمو الروحي وخدمة المجتمع.</p></div>
-  <div><h3>روابط سريعة</h3><p><a href="#" onclick="showPage('sermons');return false">العظات والدروس</a><br><a href="#" onclick="showPage('library');return false">المكتبة الرقمية</a><br><a href="#" onclick="showPage('events');return false">الاجتماعات والأنشطة</a></p></div>
+  <div><h3>روابط سريعة</h3><p><a href="#" onclick="showPage('sermons');return false">العظات والدروس</a><br><a href="#" onclick="showPage('library');return false">المكتبة الرقمية</a><br><a href="#" onclick="showPage('events');return false">الاجتماعات والأنشطة</a><br><a href="./privacy.html">سياسة الخصوصية</a><br><a href="./delete-account.html">حذف الحساب والبيانات</a></p></div>
   <div><h3>تواصل معنا</h3><p>تُضاف وسائل التواصل الرسمية وموقع الكنيسة بعد اعتمادها من القيادة.</p><button class="btn gold" onclick="openLogin()">دخول الأعضاء</button></div>
  </div>
- <div class="footer-bottom"><span>© <span id="year"></span> SCOC Bahri — نموذج تجريبي قابل للتطوير</span><span>إيمان • محبة • خدمة</span></div>
+ <div class="footer-bottom"><span>© <span id="year"></span> SCOC Bahri</span><span>إيمان • محبة • خدمة</span></div>
 </div></footer>
 
 <nav class="mobile-nav">
@@ -1356,10 +1356,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       const verse = verseNode && verseNode.textContent.trim()
         ? (verseNode.textContent.trim() + (refNode && refNode.textContent.trim() ? " — " + refNode.textContent.trim() : ""))
         : "افتح SCOC Bahri لقراءة كلمة اليوم";
-      let churchNotice = "مواعيد الكنيسة للأعضاء المعتمدين — افتح التطبيق";
-      let journeyNotice = "ابدأ رحلتك اليومية بتأمل وصلاة وملاحظة شخصية";
       let gospelNotice = "كلمة رجاء وتشجيع متاحة لك اليوم";
-      let hymnsNotice = "افتح التطبيق لاختيار ترنيمة محفوظة وتشغيلها";
+      let journeyNotice = "ابدأ رحلتك اليومية بتأمل وصلاة وملاحظة شخصية";
       try {
         if (typeof supabaseClient !== "undefined" && supabaseClient) {
           const wisdom = await supabaseClient.from("ccs_bible_wisdom")
@@ -1367,38 +1365,25 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
             .order("created_at",{ascending:false}).limit(1);
           if (wisdom.data && wisdom.data[0]) {
             const item=wisdom.data[0];
-            gospelNotice=[item.title,item.body,item.scripture_reference].filter(Boolean).join(" — ").replace(/<[^>]*>/g," ").slice(0,220);localStorage.setItem('scoc_gospel_cache',gospelNotice);
+            gospelNotice=[item.title,item.body,item.scripture_reference].filter(Boolean).join(" — ").replace(/<[^>]*>/g," ").slice(0,220);
+            localStorage.setItem("scoc_gospel_cache",gospelNotice);
           }
-          const {data} = await supabaseClient.from("ccs_activities")
-            .select("title,starts_at,venue").eq("status","published")
-            .gte("starts_at",new Date().toISOString())
-            .order("starts_at",{ascending:true}).limit(1);
-          if (data && data[0]) {
-            const event=data[0], date=event.starts_at?new Date(event.starts_at).toLocaleString():"";
-            churchNotice=[event.title,date,event.venue].filter(Boolean).join(" • ").slice(0,220);localStorage.setItem('scoc_church_cache',churchNotice);
-          }
-        }
-        if (window.SCOCOffline && window.SCOCOffline.listDownloads) {
-          const downloads=await window.SCOCOffline.listDownloads();
-          const audioCount=downloads.filter(x=>(x.type||'').startsWith('audio/')||/(mp3|m4a|ogg|oga|wav|aac|opus)(?:[?#].*)?$/i.test(x.url||'')).length;
-          if(audioCount)hymnsNotice="لديك "+audioCount+" تسجيلات صوتية محفوظة دون إنترنت";
         }
         if (window.SCOCOffline && window.SCOCOffline.listNotes) {
           const notes=await window.SCOCOffline.listNotes();
           const today=new Date().toDateString();
           const countToday=notes.filter(n=>new Date(n.updatedAt).toDateString()===today).length;
-          journeyNotice=countToday?("سجلت "+countToday+" ملاحظة اليوم — واصل رحلتك"):"افتح مركز العمل دون إنترنت وسجّل تأملك اليوم";
+          journeyNotice=countToday
+            ? ("سجلت "+countToday+" ملاحظة اليوم — واصل رحلتك")
+            : "افتح مركز العمل دون إنترنت وسجّل تأملك اليوم";
         }
+        gospelNotice=localStorage.getItem("scoc_gospel_cache")||gospelNotice;
       } catch (_) {}
-      try { gospelNotice=localStorage.getItem('scoc_gospel_cache')||gospelNotice; churchNotice=localStorage.getItem('scoc_church_cache')||churchNotice; } catch (_) {}
       await native.updateWidgets({
-        verse: verse.slice(0, 240),
+        verse: verse.slice(0,240),
         prayer: "تذكيرك بالصلاة — افتح التطبيق",
-        hymns: hymnsNotice,
         gospel: gospelNotice,
-        church: churchNotice,
-        journey: journeyNotice,
-        shortcuts: "الكتاب المقدس • الصلاة • الترانيم • رسالة الرجاء"
+        journey: journeyNotice
       });
     } catch (error) {
       console.warn("SCOC home widgets sync skipped:", error);
