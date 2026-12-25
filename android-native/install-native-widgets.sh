@@ -3,8 +3,18 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 APP="$ROOT/android/app/src/main"
 TEMPLATE="$ROOT/android-native/app/src/main"
-mkdir -p "$APP/java/org/scocbahri/church" "$APP/res/layout" "$APP/res/drawable" "$APP/res/xml"
-cp "$TEMPLATE"/java/org/scocbahri/church/*.java "$APP/java/org/scocbahri/church/"
+JAVA_PACKAGE="com/scoc/bahri"
+JAVA_SOURCE="$TEMPLATE/java/org/scocbahri/church"
+JAVA_TARGET="$APP/java/$JAVA_PACKAGE"
+mkdir -p "$JAVA_TARGET" "$APP/res/layout" "$APP/res/drawable" "$APP/res/xml"
+cp "$JAVA_SOURCE"/*.java "$JAVA_TARGET/"
+# Keep the Java package, Android namespace, generated R class, and applicationId aligned.
+find "$JAVA_TARGET" -maxdepth 1 -name '*.java' -type f -print0 | while IFS= read -r -d '' file; do
+  sed -i \
+    -e 's/^package org\.scocbahri\.church;/package com.scoc.bahri;/' \
+    -e 's/^import org\.scocbahri\.church\.mobile\.R;/import com.scoc.bahri.R;/' \
+    "$file"
+done
 cp "$TEMPLATE"/res/layout/scoc_widget.xml "$APP/res/layout/"
 cp "$TEMPLATE"/res/drawable/scoc_widget_background.xml "$APP/res/drawable/"
 cp "$TEMPLATE"/res/drawable/scoc_app_icon.xml "$APP/res/drawable/"
@@ -45,4 +55,4 @@ if "zxing-android-embedded" not in g:
     g = g.replace(marker, marker + "\n    implementation 'com.journeyapps:zxing-android-embedded:4.3.0'", 1)
     gradle.write_text(g)
 PY
-echo "Installed SCOC Bahri launcher icon, native widgets, and QR scanner."
+echo "Installed SCOC Bahri native Android classes in package com.scoc.bahri."
