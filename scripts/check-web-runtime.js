@@ -4,15 +4,15 @@ const vm=require('node:vm');
 const root=path.resolve('www');
 const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
 let checked=0;
-for(const match of html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script\\s*>/gi)){
+for(const match of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)){
  const attrs=match[1],body=match[2];
- const src=(attrs.match(/\\bsrc\\s*=\\s*["']([^"']+)["']/i)||[])[1];
+ const src=(attrs.match(/\bsrc\s*=\s*["']([^"']+)["']/i)||[])[1];
  if(src){
   if(src.startsWith('./')){const target=path.resolve(root,src.slice(2));if(!target.startsWith(root+path.sep)||!fs.existsSync(target))throw new Error('Missing local script: '+src)}
   continue;
  }
  if(!body.trim())continue;
- const type=(attrs.match(/\\btype\\s*=\\s*["']([^"']+)["']/i)||[])[1]||'text/javascript';
+ const type=(attrs.match(/\btype\s*=\s*["']([^"']+)["']/i)||[])[1]||'text/javascript';
  if(type==='module'||type==='text/javascript'||type==='application/javascript'){
   try{new vm.Script(body,{filename:'www/index.html:inline-'+(++checked)+'.js'})}
   catch(error){console.error(error.stack);process.exit(1)}
