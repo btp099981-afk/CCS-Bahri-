@@ -237,7 +237,7 @@ jobs:
             adb wait-for-device
             BOOTED=""
             for attempt in $(seq 1 90); do
-              BOOTED="$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\\r' || true)"
+              BOOTED="$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
               [ "$BOOTED" = "1" ] && break
               sleep 1
             done
@@ -254,12 +254,12 @@ jobs:
 
             # am start -W waits for Android to complete the Activity launch.
             START_OUTPUT="$(adb shell am start -W -n com.scoc.bahri/.MainActivity 2>&1)" || {
-              printf '%s\\n' "$START_OUTPUT"
+              printf '%s\n' "$START_OUTPUT"
               adb logcat -d -t 1200 || true
               exit 1
             }
-            printf '%s\\n' "$START_OUTPUT"
-            printf '%s\\n' "$START_OUTPUT" | grep -q 'Status: ok' || {
+            printf '%s\n' "$START_OUTPUT"
+            printf '%s\n' "$START_OUTPUT" | grep -q 'Status: ok' || {
               echo "Android did not report a successful Activity launch."
               adb shell dumpsys activity activities || true
               adb logcat -d -t 1200 || true
@@ -269,7 +269,7 @@ jobs:
             # Confirm the app process and resumed Activity stay alive briefly.
             APP_PID=""
             for attempt in $(seq 1 20); do
-              APP_PID="$(adb shell pidof com.scoc.bahri 2>/dev/null | tr -d '\\r' || true)"
+              APP_PID="$(adb shell pidof com.scoc.bahri 2>/dev/null | tr -d '\r' || true)"
               [ -n "$APP_PID" ] && break
               sleep 1
             done
@@ -291,11 +291,11 @@ jobs:
             CRASH_LOG="$(adb logcat -d -t 1600 -s AndroidRuntime:E 2>/dev/null | grep -A 8 -B 2 'FATAL EXCEPTION' | grep -B 2 -A 8 'com.scoc.bahri' || true)"
             if [ -n "$CRASH_LOG" ]; then
               echo "SCOC reported a fatal Android runtime exception."
-              printf '%s\\n' "$CRASH_LOG"
+              printf '%s\n' "$CRASH_LOG"
               exit 1
             fi
             echo "PASS: SCOC installed, launched, remained alive, and owns the resumed Android Activity (PID $APP_PID)."
-            printf '%s\\n' "$ACTIVITY_STATE"
+            printf '%s\n' "$ACTIVITY_STATE"
 
       - name: Verify Android 9 to Android 16 compatibility
         run: |
