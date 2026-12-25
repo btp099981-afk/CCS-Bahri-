@@ -114,16 +114,27 @@ async function queue(type,payload){
  try{if('serviceWorker'in navigator){const reg=await navigator.serviceWorker.ready;if(reg.sync)await reg.sync.register('scoc-outbox');}}catch(_){}
  return item;
 }
+let processingQueue=null;
 async function processQueue(){
- if(!navigator.onLine)return {sent:0,pending:(await all('outbox')).length};
- const items=(await all('outbox')).sort((a,b)=>a.createdAt-b.createdAt);let sent=0;
- for(const item of items){
-  const handler=window.SCOC_OFFLINE_HANDLERS&&window.SCOC_OFFLINE_HANDLERS[item.type];
-  if(typeof handler!=='function')continue;
-  try{const ok=await handler(item.payload,item);if(ok===true){await tx('outbox','readwrite',s=>s.delete(item.id));sent++}else{item.attempts++;item.lastError='لم يؤكد المعالج نجاح المزامنة';await tx('outbox','readwrite',s=>s.put(item));}}
-  catch(e){item.attempts++;item.lastError=String(e&&e.message||e).slice(0,300);await tx('outbox','readwrite',s=>s.put(item));}
- }
- emit();return {sent,pending:(await all('outbox')).length};
+ if(processingQueue)return processingQueue;
+ processingQueue=(async()=>{
+  if(!navigator.onLine)return {sent:0,pending:(await all('outbox')).length};
+  const items=(await all('outbox')).sort((a,b)=>a.createdAt-b.createdAt);let sent=0,failed=0;
+  for(const item of items){
+   const handler=window.SCOC_OFFLINE_HANDLERS&&window.SCOC_OFFLINE_HANDLERS[item.type];
+   if(typeof handler!=='function')continue;
+   try{
+    const ok=await handler(item.payload,item);
+    if(ok===true){await tx('outbox','readwrite',s=>s.delete(item.id));sent++}
+    else{item.attempts=(item.attempts||0)+1;item.lastError='لم يؤكد معالج المزامنة نجاح العملية';item.lastAttemptAt=Date.now();await tx('outbox','readwrite',s=>s.put(item));failed++}
+   }catch(e){
+    item.attempts=(item.attempts||0)+1;item.lastError=String(e&&e.message||e).slice(0,300);item.lastAttemptAt=Date.now();
+    await tx('outbox','readwrite',s=>s.put(item));failed++;
+   }
+  }
+  emit();return {sent,failed,pending:(await all('outbox')).length};
+ })();
+ try{return await processingQueue}finally{processingQueue=null}
 }
 async function stats(){const [d,n,o]=await Promise.all([all('downloads'),all('notes'),all('outbox')]);return {downloads:d.length,notes:n.length,pending:o.length,bytes:d.reduce((a,x)=>a+(x.size||0),0)}}
 function emit(){window.dispatchEvent(new CustomEvent('scoc-offline-change'))}
@@ -159,7 +170,7 @@ function setup(){
  const launch=document.createElement('button');launch.id='scocOfflineLauncher';launch.className='scoc-offline-launcher';launch.type='button';launch.textContent='☁ العمل دون إنترنت';
  const panel=document.createElement('section');panel.id='scocOfflinePanel';panel.className='scoc-offline-panel';panel.hidden=true;panel.setAttribute('aria-label','مركز العمل دون إنترنت');
  document.body.append(launch,panel);launch.onclick=()=>{panel.hidden=!panel.hidden;if(!panel.hidden)render()};
- window.addEventListener('online',()=>{if(!panel.hidden)render();processQueue()});window.addEventListener('offline',()=>{if(!panel.hidden)render()});window.addEventListener('scoc-offline-change',()=>{if(!panel.hidden)render()});
+ window.addEventListener('online',()=>{if(!panel.hidden)render();processQueue()});window.addEventListener('focus',()=>{if(navigator.onLine)processQueue()});window.addEventListener('pageshow',()=>{if(navigator.onLine)processQueue()});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&navigator.onLine)processQueue()});window.addEventListener('offline',()=>{if(!panel.hidden)render()});window.addEventListener('scoc-offline-change',()=>{if(!panel.hidden)render()});
  if(navigator.onLine)processQueue();
 }
 window.SCOCOffline={saveNote,deleteNote,download,removeDownload,queue,processQueue,stats,saveContent,getContent,listContent,saveDraft,getDraft,listDrafts,deleteDraft,saveRecord,listRecords,deleteRecord,savePreference,getPreference,clearPersonalData,importAudioFile,getDownload,listLocalHymns,downloadHymn,downloadBibleAudio,listHymnDownloads,listDownloads:()=>all('downloads'),listNotes:()=>all('notes'),listOutbox:()=>all('outbox')};
