@@ -1,0 +1,101 @@
+name: Build SCOC Bahri from Claude ZIP
+
+on:
+  push:
+    paths:
+      - "SCOC-Bahri-fixed.zip"
+      - ".github/workflows/build-fixed-zip.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Extract supplied project
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s SCOC-Bahri-fixed.zip
+          mkdir -p "$GITHUB_WORKSPACE/unpacked"
+          unzip -q "$GITHUB_WORKSPACE/SCOC-Bahri-fixed.zip" -d "$GITHUB_WORKSPACE/unpacked"
+          echo "ZIP contents extracted:"
+          find "$GITHUB_WORKSPACE/unpacked" -maxdepth 4 -type f | head -250
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Build supplied Android project
+        shell: bash
+        run: |
+          set -euo pipefail
+          ROOT="$GITHUB_WORKSPACE/unpacked"
+          GRADLE_WRAPPER="$(find "$ROOT" -type f -name gradlew -print -quit)"
+          FLUTTER_PROJECT="$(find "$ROOT" -type f -name pubspec.yaml -print -quit)"
+
+          if [ -n "$GRADLE_WRAPPER" ]; then
+            PROJECT_DIR="$(dirname "$GRADLE_WRAPPER")"
+            cd "$PROJECT_DIR"
+            chmod +x ./gradlew
+            ./gradlew --no-daemon assembleRelease --stacktrace
+          elif [ -n "$FLUTTER_PROJECT" ]; then
+            PROJECT_DIR="$(dirname "$FLUTTER_PROJECT")"
+            echo "Flutter project detected at $PROJECT_DIR"
+            echo "FLUTTER_PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+          else
+            echo "::error::No Gradle wrapper or Flutter pubspec.yaml found in the supplied ZIP."
+            exit 1
+          fi
+
+      - name: Set up Flutter if project requires it
+        if: \${{ env.FLUTTER_PROJECT_DIR != '' }}
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Build Flutter release APK
+        if: \${{ env.FLUTTER_PROJECT_DIR != '' }}
+        working-directory: \${{ env.FLUTTER_PROJECT_DIR }}
+        run: |
+          flutter pub get
+          flutter build apk --release
+
+      - name: Collect APK and build diagnostics
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/build-report"
+          find "$GITHUB_WORKSPACE/unpacked" -type f \( -name "*.apk" -o -name "*.aab" \) -print 2>/dev/null | tee "$GITHUB_WORKSPACE/build-report/artifacts.txt" || true
+          find "$GITHUB_WORKSPACE/unpacked" -maxdepth 5 -type f \( -name "settings.gradle" -o -name "settings.gradle.kts" -o -name "build.gradle" -o -name "build.gradle.kts" -o -name "pubspec.yaml" -o -name "gradle-wrapper.properties" \) -print 2>/dev/null > "$GITHUB_WORKSPACE/build-report/project-files.txt" || true
+
+      - name: Upload release APK
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: SCOC-Bahri-Release-APK
+          path: |
+            unpacked/**/build/outputs/apk/release/*.apk
+            unpacked/**/build/app/outputs/flutter-apk/*.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload build report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: SCOC-Bahri-Build-Report
+          path: build-report/
+          if-no-files-found: warn
+          retention-days: 14
