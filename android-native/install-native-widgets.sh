@@ -7,10 +7,11 @@ JAVA_PACKAGE="com/scoc/bahri"
 JAVA_SOURCE="$TEMPLATE/java/org/scocbahri/church"
 JAVA_TARGET="$APP/java/$JAVA_PACKAGE"
 mkdir -p "$JAVA_TARGET" "$APP/res/layout" "$APP/res/drawable" "$APP/res/xml"
-cp "$JAVA_SOURCE"/ScocVerseWidget.java "$JAVA_TARGET/"
-cp "$JAVA_SOURCE"/ScocPrayerWidget.java "$JAVA_TARGET/"
-cp "$JAVA_SOURCE"/ScocGospelWidget.java "$JAVA_TARGET/"
-cp "$JAVA_SOURCE"/ScocJourneyWidget.java "$JAVA_TARGET/"
+# Install the complete native bridge and its four approved home widgets.
+for source in MainActivity.java ScocWidgetProvider.java ScocWidgetsPlugin.java ScocQrScannerPlugin.java ScocPrayerReminderReceiver.java ScocPrayerBootReceiver.java ScocVerseWidget.java ScocPrayerWidget.java ScocGospelWidget.java ScocJourneyWidget.java; do
+  test -f "$JAVA_SOURCE/$source" || { echo "Missing native Android source: $source" >&2; exit 1; }
+  cp "$JAVA_SOURCE/$source" "$JAVA_TARGET/"
+done
 # Keep the Java package, Android namespace, generated R class, and applicationId aligned.
 find "$JAVA_TARGET" -maxdepth 1 -name '*.java' -type f -print0 | while IFS= read -r -d '' file; do
   sed -i \
