@@ -250,8 +250,21 @@ function ensureHomeActions(){
  document.body.appendChild(box);
  const input=document.createElement('input');input.type='file';input.accept='image/*';input.setAttribute('capture','environment');input.hidden=true;input.id='scoc-qr-image';document.body.appendChild(input);
  $('#scoc-home-messages').onclick=()=>{if(typeof window.showPage==='function')window.showPage('messages');renderMessages()};
- $('#scoc-home-qr').onclick=()=>input.click();
- input.onchange=async()=>{const file=input.files&&input.files[0];input.value='';if(!file)return;try{if(!('BarcodeDetector'in window))throw new Error('manual');const detector=new BarcodeDetector({formats:['qr_code']});const bitmap=await createImageBitmap(file);const codes=await detector.detect(bitmap);bitmap.close?.();const raw=codes[0]?.rawValue;if(!raw)throw new Error('لم يتم العثور على رمز QR في الصورة.');const u=new URL(raw);if(!['https:','http:'].includes(u.protocol))throw new Error('الرابط داخل الرمز غير آمن.');if(confirm('تم العثور على الرابط:\n'+u.href+'\nهل تريد فتحه؟'))location.href=u.href}catch(e){const raw=prompt(e.message==='manual'?'هذا الجهاز لا يدعم قراءة QR من الصور هنا. أدخل الرابط يدوياً:':e.message+'\nيمكنك إدخال الرابط يدوياً:');if(raw){try{const u=new URL(raw);if(['https:','http:'].includes(u.protocol))location.href=u.href;else alert('يسمح فقط بروابط HTTP أو HTTPS.')}catch(_){alert('الرابط غير صالح.')}}}};
+ $('#scoc-home-qr').onclick=async()=>{
+  const nativeScanner=window.Capacitor?.registerPlugin?.('ScocQrScanner')||window.Capacitor?.Plugins?.ScocQrScanner;
+  if(nativeScanner?.scan){
+   try{
+    const result=await nativeScanner.scan();
+    const u=new URL(result.content);
+    const allowedOrigins=new Set([location.origin,'https://scoc-bahri-complete.onrender.com']);
+    if(u.protocol!=='https:'||!allowedOrigins.has(u.origin)||u.username||u.password)throw new Error('هذا ليس رمز SCOC Bahri الرسمي.');
+    if(confirm('تم التعرف على رابط SCOC Bahri الرسمي.\nسيظل تسجيل الدخول والتحقق من العضوية مطلوبَين. هل تريد المتابعة؟'))location.href=u.href;
+   }catch(e){if(!String(e?.message||e).toLowerCase().includes('cancel'))alert(e?.message||'تعذر مسح رمز QR.');}
+   return;
+  }
+  input.click();
+ };
+ input.onchange=async()=>{const file=input.files&&input.files[0];input.value='';if(!file)return;try{if(!('BarcodeDetector'in window))throw new Error('manual');const detector=new BarcodeDetector({formats:['qr_code']});const bitmap=await createImageBitmap(file);const codes=await detector.detect(bitmap);bitmap.close?.();const raw=codes[0]?.rawValue;if(!raw)throw new Error('لم يتم العثور على رمز QR في الصورة.');const u=new URL(raw);if(u.protocol!=='https:'||![location.origin,'https://scoc-bahri-complete.onrender.com'].includes(u.origin)||u.username||u.password)throw new Error('هذا ليس رمز SCOC Bahri الرسمي.');if(confirm('تم العثور على الرابط:\n'+u.href+'\nهل تريد فتحه؟'))location.href=u.href}catch(e){const raw=prompt(e.message==='manual'?'هذا الجهاز لا يدعم قراءة QR من الصور هنا. أدخل الرابط يدوياً:':e.message+'\nيمكنك إدخال الرابط يدوياً:');if(raw){try{const u=new URL(raw);if(['https:','http:'].includes(u.protocol))location.href=u.href;else alert('يسمح فقط بروابط HTTP أو HTTPS.')}catch(_){alert('الرابط غير صالح.')}}}};
 }
 function syncHomeActions(){
  const onHome=!!$('#page-home.active');const box=$('#scoc-home-actions');if(box)box.classList.toggle('visible',onHome);
