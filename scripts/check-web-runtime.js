@@ -11,7 +11,7 @@ for(const match of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)){
   if(src.startsWith('./')){
    const target=path.resolve(root,src.slice(2));
    if(!target.startsWith(root+path.sep)||!fs.existsSync(target))throw new Error('Missing local script: '+src);
-   if(/\\.js(?:[?#].*)?$/.test(src)){
+   if(/\.js(?:[?#].*)?$/.test(src)){
     try{new vm.Script(fs.readFileSync(target,'utf8'),{filename:src});checked++}
     catch(error){console.error(error.stack);process.exit(1)}
    }
