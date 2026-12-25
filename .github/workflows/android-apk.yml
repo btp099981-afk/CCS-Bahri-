@@ -230,6 +230,7 @@ jobs:
       - name: Verify APK contains complete bundled offline content and native widgets
         run: |
           python3 - <<'PY'
+          import json
           import zipfile
           from pathlib import Path
           apk = Path("android/app/build/outputs/apk/debug/app-debug.apk")
@@ -276,7 +277,13 @@ jobs:
                   raise SystemExit("APK missing required offline/native assets: " + ", ".join(missing))
               if present_forbidden:
                   raise SystemExit("APK contains removed widgets: " + ", ".join(present_forbidden))
+              library = json.loads(Path("www/content/learning-library-ar.json").read_text(encoding="utf-8"))
+              visual_assets = ["assets/public/content/" + item["file"] for item in library.get("visuals", [])]
+              missing_visuals = [item for item in visual_assets if item not in names]
+              if len(visual_assets) < 50 or missing_visuals:
+                  raise SystemExit("APK is missing part of the expanded offline visual library: " + ", ".join(missing_visuals[:20]))
               print("APK bytes:", apk.stat().st_size)
+              print("Verified offline visual resources:", len(visual_assets))
               print("Verified bundled Bible translations: SVD + WEB, seven data parts each")
               print("Verified starter library and offline games")
               print("Verified Android widget resources")
