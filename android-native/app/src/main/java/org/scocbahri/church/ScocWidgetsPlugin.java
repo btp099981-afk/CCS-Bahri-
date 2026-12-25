@@ -25,7 +25,7 @@ public class ScocWidgetsPlugin extends Plugin {
         Context context = getContext();
         SharedPreferences prefs = context.getSharedPreferences("scoc_widget_data", Context.MODE_PRIVATE);
         SharedPreferences.Editor editor = prefs.edit();
-        String[] keys = {"verse", "prayer", "hymns", "gospel", "church", "journey", "shortcuts"};
+        String[] keys = {"verse", "prayer", "gospel", "journey"};
         for (String key : keys) {
             String value = data.optString(key, null);
             if (value != null && !value.trim().isEmpty()) editor.putString(key, value.trim());
