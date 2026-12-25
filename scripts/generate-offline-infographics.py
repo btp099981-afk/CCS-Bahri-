@@ -125,7 +125,7 @@ def main():
         cache_entries.append(f"./content/visuals/{ident}.jpg")
     LIBRARY.write_text(json.dumps(library, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     if cache_entries:
-        source = SW.read_text(encoding="utf-8")
+        source = SW.read_text(encoding="utf-8").replace("scoc-bahri-v42", "scoc-bahri-v43")
         marker = "const CORE=["
         if marker not in source:
             raise SystemExit("Service worker CORE cache was not found")
