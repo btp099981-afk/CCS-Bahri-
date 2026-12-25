@@ -40,8 +40,16 @@ for(const item of library.visuals){
 for(const folder of ['content/hymns','content/videos']){
  const dir=path.join(root,folder);
  if(fs.existsSync(dir)){
-  const files=fs.readdirSync(dir,{withFileTypes:true}).filter(x=>x.isFile()&&/\\.(mp3|m4a|aac|wav|ogg|opus|mp4|webm|mov|mkv)$/i.test(x.name));
+  const files=fs.readdirSync(dir,{withFileTypes:true}).filter(x=>x.isFile()&&/\.(mp3|m4a|aac|wav|ogg|opus|mp4|webm|mov|mkv)$/i.test(x.name));
   if(files.length)throw new Error('Audio/video library must remain empty of bundled media: '+folder);
  }
+}
+
+if(library.visuals.length<14)throw new Error('Expected at least 14 offline visual lessons.');
+for(const item of library.visuals){
+ const png=path.join(root,'content',item.file);
+ if(!fs.existsSync(png))throw new Error('Rendered offline infographic missing: '+item.file);
+ const bytes=fs.readFileSync(png);
+ if(bytes.length<50000||bytes.toString('hex',0,8)!=='89504e470d0a1a0a')throw new Error('Rendered infographic is invalid or unexpectedly small: '+item.file);
 }
 console.log('Validated '+checked+' inline JavaScript blocks, local script paths, '+library.visuals.length+' visuals, '+library.studies.length+' Bible studies and '+library.readings.length+' reading guides.');
