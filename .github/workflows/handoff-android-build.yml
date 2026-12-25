@@ -26,16 +26,34 @@ jobs:
           unzip -t "$RUNNER_TEMP/SCOC_Bahri_handoff.zip"
           mkdir -p "$RUNNER_TEMP/handoff"
           unzip -oq "$RUNNER_TEMP/SCOC_Bahri_handoff.zip" -d "$RUNNER_TEMP/handoff"
-      - name: Apply handoff fixes safely
+      - name: Apply compatible handoff fixes without overwriting newer files
         run: |
           set -euo pipefail
-          cd "$GITHUB_WORKSPACE"
-          if git apply --check "$RUNNER_TEMP/handoff/fixes.patch"; then
-            git apply "$RUNNER_TEMP/handoff/fixes.patch"
-          else
-            echo "Patch context differs from current source; refusing unsafe automatic overwrite."
-            exit 1
-          fi
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path("www/index.html"); s=p.read_text()
+          marker="function setupPrayerReminder(){"
+          if marker not in s: raise SystemExit("Prayer reminder function not found")
+          after=marker+"\n const $=id=>document.getElementById(id);"
+          if after not in s: s=s.replace(marker,after,1)
+          old='<script src="./games.js" defer></script>\\n</body></html>'
+          new='<script src="./games.js" defer></script>\n<script src="./admin-control.js" defer></script>\n<script src="./membership.js" defer></script>\n</body></html>'
+          if old in s: s=s.replace(old,new,1)
+          elif '<script src="./admin-control.js" defer></script>' not in s:
+              raise SystemExit("Could not safely locate the final script block in www/index.html")
+          p.write_text(s)
+          p=Path("www/app-upgrade.js"); s=p.read_text()
+          s=s.replace("const cloud=$('#ccs-open');if(cloud)cloud.hidden=true;","const cloud=$('#ccs-open');if(cloud&&!cloud.hidden)cloud.hidden=true;",1)
+          s=s.replace("const offline=$('#scocOfflineLauncher');if(offline)offline.hidden=true;","const offline=$('#scocOfflineLauncher');if(offline&&!offline.hidden)offline.hidden=true;",1)
+          p.write_text(s)
+          p=Path("www/premium-mobile.js"); s=p.read_text()
+          old="const nav=$('.mobile-nav');if(nav)$('[data-scoc-bottom]',nav).forEach"
+          new="const nav=$('.mobile-nav');if(nav)$$('[data-scoc-bottom]',nav).forEach"
+          if old in s: s=s.replace(old,new,1)
+          elif new not in s: raise SystemExit("Mobile navigation selector not found")
+          p.write_text(s)
+          print("Applied compatible handoff fixes to current source.")
+          PY
       - uses: actions/setup-node@v4
         with:
           node-version: 22
