@@ -52,7 +52,7 @@ jobs:
           marker = "android {"
           if marker not in source:
               raise SystemExit("Could not find Android Gradle configuration block.")
-          source = source.replace(marker, marker + "\\n    androidResources { noCompress += ['json'] }", 1)
+          source = source.replace(marker, marker + "\n    androidResources { noCompress += ['json'] }", 1)
           path.write_text(source)
           PY
 
