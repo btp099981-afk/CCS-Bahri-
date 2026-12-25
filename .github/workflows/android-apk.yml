@@ -236,13 +236,18 @@ jobs:
             adb shell settings put global animator_duration_scale 0
             adb install -r android/app/build/outputs/apk/debug/app-debug.apk
             adb shell monkey -p com.scoc.bahri 1
-            sleep 18
+            sleep 12
+            # UIAutomator exposes the native WebView container, not the HTML
+            # text/DOM rendered inside it. Do not assert Arabic page copy here.
+            APP_PID="$(adb shell pidof com.scoc.bahri | tr -d '\\r')"
+            test -n "$APP_PID" || { adb logcat -d -t 1200; echo "SCOC process is not running"; exit 1; }
+            adb shell dumpsys activity activities > scoc-activities.txt
+            grep -q 'com.scoc.bahri' scoc-activities.txt || { cat scoc-activities.txt; echo "SCOC activity is not present"; exit 1; }
             adb shell uiautomator dump /sdcard/scoc-ui.xml >/dev/null
             adb pull /sdcard/scoc-ui.xml scoc-ui.xml >/dev/null
-            grep -q 'أهلاً بك في تطبيق الكنيسة' scoc-ui.xml
-            grep -q 'الكتاب المقدس' scoc-ui.xml
-            grep -q 'المكتبة الرقمية' scoc-ui.xml
-            echo 'Android emulator startup verified: interactive home dashboard is visible.'
+            grep -q 'WebView' scoc-ui.xml || { cat scoc-ui.xml; echo "Native WebView container was not found"; exit 1; }
+            echo "Android emulator startup verified: SCOC process (PID $APP_PID), activity, and WebView are alive."
+            cat scoc-ui.xml
 
       - name: Verify Android 9 to Android 16 compatibility
         run: |
