@@ -1098,7 +1098,34 @@ session().then(()=>load(allowedTabs.includes(requestedTab)?requestedTab:'activit
 })();
 </script>
 
-<script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{}));}</script>
+<script>
+if('serviceWorker' in navigator){
+ const offerScocUpdate=worker=>{
+  if(!worker||document.getElementById('scoc-update-prompt'))return;
+  const wrap=document.createElement('div');
+  wrap.id='scoc-update-prompt';
+  wrap.setAttribute('role','dialog');
+  wrap.setAttribute('aria-modal','true');
+  wrap.style.cssText='position:fixed;inset:0;z-index:1000002;display:flex;align-items:center;justify-content:center;padding:20px;background:#06162dcc;backdrop-filter:blur(5px);font-family:system-ui,sans-serif';
+  wrap.innerHTML='<div style="width:min(100%,420px);padding:24px;border:1px solid #d6ad55;border-radius:22px;background:#102d56;color:#fff;box-shadow:0 24px 80px #0008"><h2 style="margin:0 0 10px;color:#f0d99e">تحديث جديد لـ SCOC Bahri</h2><p style="line-height:1.8;color:#e5edf7">أصبح تحديث جديد جاهزاً. هل تريد تطبيقه الآن؟ لن يتم تبديل النسخة الحالية قبل موافقتك.</p><div style="display:flex;gap:10px;flex-wrap:wrap"><button type="button" data-apply style="flex:1;padding:12px;border:0;border-radius:12px;background:#e7c879;color:#102d56;font-weight:800">تحديث الآن</button><button type="button" data-later style="flex:1;padding:12px;border:1px solid #9bb1ca;border-radius:12px;background:transparent;color:#fff;font-weight:700">لاحقاً</button></div></div>';
+  document.body.appendChild(wrap);
+  wrap.querySelector('[data-apply]').addEventListener('click',()=>{window.__scocApplyUpdate=true;worker.postMessage({type:'SCOC_SKIP_WAITING'});wrap.querySelector('[data-apply]').disabled=true;wrap.querySelector('[data-apply]').textContent='جارٍ تطبيق التحديث…'});
+  wrap.querySelector('[data-later]').addEventListener('click',()=>wrap.remove());
+ };
+ const watchScocWorker=worker=>{
+  if(!worker)return;
+  if(worker.state==='installed'&&navigator.serviceWorker.controller){offerScocUpdate(worker);return;}
+  worker.addEventListener('statechange',()=>{if(worker.state==='installed'&&navigator.serviceWorker.controller)offerScocUpdate(worker)});
+ };
+ window.addEventListener('load',()=>{
+  navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>{
+   if(reg.waiting&&navigator.serviceWorker.controller)offerScocUpdate(reg.waiting);
+   reg.addEventListener('updatefound',()=>watchScocWorker(reg.installing));
+  }).catch(()=>{});
+ });
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{if(window.__scocApplyUpdate)location.reload()});
+}
+</script>
 
 <script>
 /* SCOC navigation recovery: keep section navigation independent of other scripts. */
