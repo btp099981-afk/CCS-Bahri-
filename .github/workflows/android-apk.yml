@@ -60,12 +60,14 @@ jobs:
           from pathlib import Path
           path = Path("android/app/build.gradle")
           source = path.read_text()
-          if "androidResources {" in source and "noCompress" in source:
-              raise SystemExit("Android asset no-compress rule already exists; refusing to duplicate it.")
           marker = "android {"
           if marker not in source:
               raise SystemExit("Could not find Android Gradle configuration block.")
-          source = source.replace(marker, marker + "\n    androidResources { noCompress += ['json'] }", 1)
+          # Keep the full bundled Bible JSON directly readable from the APK.
+          if "aaptOptions {" not in source:
+              source = source.replace(marker, marker + "\\n    aaptOptions { noCompress 'json' }", 1)
+          if "androidResources {" not in source:
+              source = source.replace(marker, marker + "\\n    androidResources { noCompress += ['json'] }", 1)
           path.write_text(source)
           PY
 
