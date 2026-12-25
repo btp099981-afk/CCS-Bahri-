@@ -20,7 +20,7 @@ for (const handler of ['prayer-request', 'ministry-signup']) {
     process.exit(1);
   }
 }
-for (const feature of ['OFFLINE_PUBLIC_TABLES', 'public-table:', 'data-save-hymn', 'downloadHymn', 'SCOC_SYNC_REQUEST']) {
+for (const feature of ['OFFLINE_PUBLIC_TABLES', 'public-table:', 'data-save-hymn', 'data-save-public-file', 'downloadHymn', 'SCOC_SYNC_REQUEST']) {
   const source = feature === 'downloadHymn' ? offline : app + offline + fs.readFileSync(path.join(web, 'sw.js'), 'utf8');
   if (!source.includes(feature)) {
     console.error(`Missing offline capability: ${feature}`);
