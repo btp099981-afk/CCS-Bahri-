@@ -42,6 +42,28 @@ async function clearPersonalData(){
  emit();return true;
 }
 async function getContent(key){return tx('content','readonly',s=>{const r=s.get(String(key));return new Promise((resolve,reject)=>{r.onsuccess=()=>resolve(r.result?.data??null);r.onerror=()=>reject(r.error)})})}
+
+async function listContent(prefix){
+ const rows=await all('content');
+ return rows.filter(x=>String(x.id).startsWith(String(prefix||''))).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0)).map(x=>({id:x.id,data:x.data,updatedAt:x.updatedAt}));
+}
+async function saveDraft(type,key,data){
+ const idKey='draft:'+String(type||'general')+':'+String(key||'default');
+ await saveContent(idKey,{type:String(type||'general'),key:String(key||'default'),data,updatedAt:Date.now()});
+ emit();return idKey;
+}
+async function getDraft(type,key){return getContent('draft:'+String(type||'general')+':'+String(key||'default'))}
+async function listDrafts(type){return listContent('draft:'+(type?String(type)+':':''))}
+async function deleteDraft(type,key){const idKey='draft:'+String(type||'general')+':'+String(key||'default');await tx('content','readwrite',s=>s.delete(idKey));emit()}
+async function saveRecord(collection,key,data){
+ const idKey='record:'+String(collection||'saved')+':'+String(key||id());
+ await saveContent(idKey,{collection:String(collection||'saved'),key:String(key||''),data,updatedAt:Date.now()});
+ emit();return idKey;
+}
+async function listRecords(collection){return listContent('record:'+(collection?String(collection)+':':''))}
+async function deleteRecord(collection,key){const idKey='record:'+String(collection||'saved')+':'+String(key||'');await tx('content','readwrite',s=>s.delete(idKey));emit()}
+async function savePreference(key,value){await saveContent('preference:'+String(key),value);emit();return value}
+async function getPreference(key){return getContent('preference:'+String(key))}
 async function importAudioFile(file,title){
  if(!file||typeof file.size!=='number'||file.size<=0)throw new Error('اختر ملفاً صوتياً صالحاً.');
  if(file.size>50*1024*1024)throw new Error('حجم الملف يتجاوز الحد المسموح (50 MB).');
@@ -140,7 +162,7 @@ function setup(){
  window.addEventListener('online',()=>{if(!panel.hidden)render();processQueue()});window.addEventListener('offline',()=>{if(!panel.hidden)render()});window.addEventListener('scoc-offline-change',()=>{if(!panel.hidden)render()});
  if(navigator.onLine)processQueue();
 }
-window.SCOCOffline={saveNote,deleteNote,download,removeDownload,queue,processQueue,stats,saveContent,getContent,clearPersonalData,importAudioFile,getDownload,listLocalHymns,downloadHymn,downloadBibleAudio,listHymnDownloads,listDownloads:()=>all('downloads'),listNotes:()=>all('notes'),listOutbox:()=>all('outbox')};
+window.SCOCOffline={saveNote,deleteNote,download,removeDownload,queue,processQueue,stats,saveContent,getContent,listContent,saveDraft,getDraft,listDrafts,deleteDraft,saveRecord,listRecords,deleteRecord,savePreference,getPreference,clearPersonalData,importAudioFile,getDownload,listLocalHymns,downloadHymn,downloadBibleAudio,listHymnDownloads,listDownloads:()=>all('downloads'),listNotes:()=>all('notes'),listOutbox:()=>all('outbox')};
 if('serviceWorker'in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='SCOC_SYNC_REQUEST')processQueue()});
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup);else setup();
 })();
