@@ -65,8 +65,8 @@ jobs:
           source = path.read_text()
           for key in ("compileSdkVersion", "targetSdkVersion"):
               source, count = re.subn(
-                  rf"(?m)^(\\s*{key}\\s*=\\s*)\\d+",
-                  rf"\\g<1>36",
+                  rf"(?m)^(\s*{key}\s*=\s*)\d+",
+                  rf"\g<1>36",
                   source,
                   count=1,
               )
