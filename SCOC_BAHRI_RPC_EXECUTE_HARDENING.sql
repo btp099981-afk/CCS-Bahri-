@@ -4,6 +4,8 @@
 -- replace that gate with a rate-limited server endpoint before broad public launch.
 
 begin;
+alter function public.ccs_bible_normalize_word(text) set search_path = pg_catalog;
+
 
 revoke execute on function public.ccs_auto_link_google_member() from public, anon;
 grant execute on function public.ccs_auto_link_google_member() to authenticated;
