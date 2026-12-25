@@ -6,7 +6,9 @@
   "scripts": {
     "android": "cap open android",
     "sync": "cap sync android",
-    "build": "cap sync android"
+    "build": "npm run copy:web && npx cap sync android",
+    "copy:web": "node scripts/copy-web.js",
+    "build:apk": "npm run build && cd android && ./gradlew assembleDebug"
   },
   "dependencies": {
     "@capacitor/android": "8.6.0",
