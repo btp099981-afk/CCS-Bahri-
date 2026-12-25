@@ -7,6 +7,7 @@ on:
       - feature/scoc-bahri-complete-offline-upgrade
       - feature/scoc-bahri-admin-control
       - feature/scoc-bahri-complete-playstore
+      - feature/scoc-functional-rebuild-2026
   pull_request:
     branches:
       - feature/scoc-bahri-daily-leader-channel
@@ -34,9 +35,6 @@ jobs:
 
       - name: Bundle Supabase client for offline Android
         run: cp node_modules/@supabase/supabase-js/dist/umd/supabase.js www/supabase.js
-
-      - name: Download licensed offline hymn recordings
-        run: npm run prepare:offline-media
 
       - name: Verify all first-install offline assets
         run: npm run copy:web
@@ -226,12 +224,10 @@ jobs:
                   "assets/public/bible-data/web-01.json",
                   "assets/public/bible-data/web-07.json",
                   "assets/public/content/starter-library-ar.json",
-                  "assets/public/content/hymns/my-jesus-i-love-thee.ogg",
-                  "assets/public/content/hymns/be-thou-my-vision.ogg",
-                  "assets/public/content/hymns/abide-with-me.ogg",
-                  "assets/public/content/hymns/praise-my-soul.ogg",
-                  "assets/public/content/hymns/let-saints-sing.ogg",
-                  "assets/public/content/hymns/holy-holy-holy.ogg",
+                  "assets/public/content/visuals/armor-faith.svg",
+                  "assets/public/content/visuals/family-prayer.svg",
+                  "assets/public/content/visuals/fruit-spirit.svg",
+                  "assets/public/content/visuals/jesus-story.svg",
                   "assets/public/games.js",
                   "res/xml/scoc_widget_verse.xml",
                   "res/xml/scoc_widget_prayer.xml",
@@ -250,20 +246,11 @@ jobs:
                   raise SystemExit("APK missing required offline/native assets: " + ", ".join(missing))
               if present_forbidden:
                   raise SystemExit("APK contains removed widgets: " + ", ".join(present_forbidden))
-              media = [n for n in names if n.lower().endswith((".mp3",".m4a",".ogg",".wav",".pdf"))]
-              hymn_files = [n for n in names if n.startswith("assets/public/content/hymns/") and n.endswith(".ogg")]
-              hymn_bytes = sum(z.getinfo(n).file_size for n in hymn_files)
-              if len(hymn_files) < 6 or hymn_bytes < 27000000:
-                  raise SystemExit(f"Offline hymn payload incomplete: {len(hymn_files)} files, {hymn_bytes} bytes")
-              for name in hymn_files:
-                  if z.read(name)[:4] != b"OggS":
-                      raise SystemExit(f"Invalid Ogg audio file: {name}")
               print("APK bytes:", apk.stat().st_size)
-              print("Offline hymn tracks:", len(hymn_files), "payload bytes:", hymn_bytes)
               print("Verified bundled Bible translations: SVD + WEB, seven data parts each")
               print("Verified starter library and offline games")
               print("Verified Android widget resources")
-              print("Bundled audio/PDF assets:", len(media))
+              print("Audio/video libraries remain admin-managed and intentionally ship without preloaded media.")
           PY
 
       - name: Build signed release APK and AAB
