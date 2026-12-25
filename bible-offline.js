@@ -175,5 +175,37 @@ async function downloadAll(client,translationId,books,translations,onProgress){
  await done(db,META,'readwrite',s=>s.put({key:'download:'+translationId,total,wordCount,savedAt:Date.now()}));
  return total;
 }
-window.SCOCBibleOffline={saveMeta,getMeta,saveRows,getChapter,search,stats,downloadAll,buildWordIndex,lookupWord,wordIndexStats,downloadStats};
+
+async function getBundledCatalog(){
+ const response=await fetch('./bible-data/catalog.json');
+ if(!response.ok)throw new Error('تعذر تحميل فهرس الكتاب المقدس المضمّن.');
+ return response.json();
+}
+async function installBundledTranslation(translationId,code,onProgress){
+ const normalized=String(code||'AVD').toUpperCase();
+ const prefix=normalized==='KJV'?'kjv':'svd';
+ const expected=normalized==='KJV'?31102:31104;
+ const existing=await stats(translationId);
+ if(existing>=expected)return existing;
+ let total=0;
+ for(let part=1;part<=7;part++){
+  const response=await fetch('./bible-data/'+prefix+'-'+String(part).padStart(2,'0')+'.json');
+  if(!response.ok)throw new Error('تعذر تحميل جزء '+part+' من نسخة '+normalized+'.');
+  const payload=await response.json();
+  for(const book of payload.books||[]){
+   for(const chapter of book.chapters||[]){
+    const rows=(chapter.verses||[]).map(v=>({book_id:Number(book.bookId),chapter_number:Number(chapter.chapter),verse_number:Number(v.number),verse_text:String(v.text||'')}));
+    if(rows.length){await saveRows(translationId,rows);total+=rows.length;}
+   }
+   if(onProgress)onProgress(total,'bundled');
+  }
+ }
+ const count=await stats(translationId);
+ if(count<expected)throw new Error('اكتمل تحميل جزء من النص فقط ('+count+' من '+expected+' آية).');
+ const db=await open();
+ await done(db,META,'readwrite',s=>s.put({key:'download:'+translationId,total:count,source:'bundled',savedAt:Date.now()}));
+ return count;
+}
+
+window.SCOCBibleOffline={getBundledCatalog,installBundledTranslation,saveMeta,getMeta,saveRows,getChapter,search,stats,downloadAll,buildWordIndex,lookupWord,wordIndexStats,downloadStats};
 })();
