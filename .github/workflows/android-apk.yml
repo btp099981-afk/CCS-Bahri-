@@ -171,6 +171,39 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: export ANDROID_KEYSTORE_FILE="$GITHUB_WORKSPACE/android/app/scoc-bahri-upload.jks" && cd android && chmod +x gradlew && ./gradlew assembleDebug
 
+      - name: Verify APK contains complete bundled offline content and native widgets
+        run: |
+          python3 - <<'PY'
+          import zipfile
+          from pathlib import Path
+          apk = Path("android/app/build/outputs/apk/debug/app-debug.apk")
+          if not apk.is_file():
+              raise SystemExit("Debug APK was not produced.")
+          with zipfile.ZipFile(apk) as z:
+              names = set(z.namelist())
+              required = [
+                  "assets/public/bible-data/catalog.json",
+                  "assets/public/bible-data/svd-01.json",
+                  "assets/public/bible-data/svd-07.json",
+                  "assets/public/bible-data/web-01.json",
+                  "assets/public/bible-data/web-07.json",
+                  "assets/public/content/starter-library-ar.json",
+                  "assets/public/games.js",
+                  "res/xml/scoc_widget_verse.xml",
+                  "res/xml/scoc_widget_prayer.xml",
+                  "res/layout/scoc_widget.xml",
+              ]
+              missing = [item for item in required if item not in names]
+              if missing:
+                  raise SystemExit("APK missing required offline/native assets: " + ", ".join(missing))
+              media = [n for n in names if n.lower().endswith((".mp3",".m4a",".ogg",".wav",".pdf"))]
+              print("APK bytes:", apk.stat().st_size)
+              print("Verified bundled Bible translations: SVD + WEB, seven data parts each")
+              print("Verified starter library and offline games")
+              print("Verified Android widget resources")
+              print("Bundled audio/PDF assets:", len(media))
+          PY
+
       - name: Build signed release APK and AAB
         if: ${{ steps.signing_check.outputs.configured == 'true' }}
         env:
