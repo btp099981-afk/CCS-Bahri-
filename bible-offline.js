@@ -183,8 +183,8 @@ async function getBundledCatalog(){
 }
 async function installBundledTranslation(translationId,code,onProgress){
  const normalized=String(code||'AVD').toUpperCase();
- const prefix=normalized==='KJV'?'kjv':normalized==='WEB'?'web':'svd';
- const expected=normalized==='KJV'?31102:normalized==='WEB'?31098:31104;
+ const prefix=normalized==='WEB'?'web':'svd';
+ const expected=normalized==='WEB'?31098:31104;
  const existing=await stats(translationId);
  if(existing>=expected)return existing;
  let total=0,batch=[];
