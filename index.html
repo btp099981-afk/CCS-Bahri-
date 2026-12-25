@@ -454,8 +454,7 @@ async function renderPublicBible(){
    const bundled=await window.SCOCBibleOffline.getBundledCatalog();
    if(!books.length||books.length!==66)books=bundled.books||[];
    if(!translations.some(t=>String(t.code).toUpperCase()==="AVD"))translations.push(bundled.translations[0]);
-   if(!translations.some(t=>String(t.code).toUpperCase()==="KJV"))translations.push(bundled.translations[1]);
-   if(!translations.some(t=>String(t.code).toUpperCase()==="WEB"))translations.push(bundled.translations[2]);
+   if(!translations.some(t=>String(t.code).toUpperCase()==="WEB"))translations.push(bundled.translations[1]);
    await window.SCOCBibleOffline.saveMeta(books,translations);
   }
   const translationSel=document.getElementById("publicBibleTranslationSelect"),previousTranslation=translationSel.value;
@@ -476,9 +475,9 @@ async function renderPublicBible(){
    const book=books.find(b=>String(b.id)===bookSel.value);if(!book)return;
    const n=Number(chapterSel.value)||1;
    let data=null;
-   if(window.SCOCBibleOffline&&["AVD","SVD","KJV","WEB"].includes(String(translation.code).toUpperCase())){
+   if(window.SCOCBibleOffline&&["AVD","SVD","WEB"].includes(String(translation.code).toUpperCase())){
     const cachedCount=await window.SCOCBibleOffline.stats(translation.id);
-    const code=String(translation.code).toUpperCase();const expected=code==="KJV"?31102:code==="WEB"?31098:31104;
+    const code=String(translation.code).toUpperCase();const expected=code==="WEB"?31098:31104;
     if(cachedCount<expected){
      const status=document.getElementById("publicBibleOfflineStatus");
      if(status)status.textContent="جارٍ تجهيز النص الكامل للعمل دون إنترنت...";
