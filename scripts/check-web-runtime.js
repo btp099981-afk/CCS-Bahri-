@@ -8,7 +8,14 @@ for(const match of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)){
  const attrs=match[1],body=match[2];
  const src=(attrs.match(/\bsrc\s*=\s*["']([^"']+)["']/i)||[])[1];
  if(src){
-  if(src.startsWith('./')){const target=path.resolve(root,src.slice(2));if(!target.startsWith(root+path.sep)||!fs.existsSync(target))throw new Error('Missing local script: '+src)}
+  if(src.startsWith('./')){
+   const target=path.resolve(root,src.slice(2));
+   if(!target.startsWith(root+path.sep)||!fs.existsSync(target))throw new Error('Missing local script: '+src);
+   if(/\\.js(?:[?#].*)?$/.test(src)){
+    try{new vm.Script(fs.readFileSync(target,'utf8'),{filename:src});checked++}
+    catch(error){console.error(error.stack);process.exit(1)}
+   }
+  }
   continue;
  }
  if(!body.trim())continue;
@@ -22,4 +29,19 @@ const library=JSON.parse(fs.readFileSync(path.join(root,'content/learning-librar
 for(const key of ['visuals','studies','readings'])if(!Array.isArray(library[key])||!library[key].length)throw new Error('Learning library section missing: '+key);
 for(const item of library.visuals){const file=path.join(root,'content',item.file);if(!fs.existsSync(file))throw new Error('Missing visual resource: '+item.file)}
 if(!html.includes('id="page-home"')||!fs.readFileSync(path.join(root,'premium-mobile.js'),'utf8').includes("const minimal=$('#page-home .scoc-home-minimal')"))throw new Error('Home dashboard recovery hook missing');
+
+const premium=fs.readFileSync(path.join(root,'premium-mobile.js'),'utf8');
+if(/\\['community'\\s*,/.test(premium)||premium.includes("['community','👥'"))throw new Error('Unapproved community entry found in mobile navigation.');
+const sw=fs.readFileSync(path.join(root,'sw.js'),'utf8');
+for(const item of library.visuals){
+ const asset='./content/'+item.file;
+ if(!sw.includes("'"+asset+"'"))throw new Error('Visual resource is not included in offline cache: '+asset);
+}
+for(const folder of ['content/hymns','content/videos']){
+ const dir=path.join(root,folder);
+ if(fs.existsSync(dir)){
+  const files=fs.readdirSync(dir,{withFileTypes:true}).filter(x=>x.isFile());
+  if(files.length)throw new Error('Audio/video library must remain empty of bundled media: '+folder);
+ }
+}
 console.log('Validated '+checked+' inline JavaScript blocks, local script paths, '+library.visuals.length+' visuals, '+library.studies.length+' Bible studies and '+library.readings.length+' reading guides.');
