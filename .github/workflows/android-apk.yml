@@ -38,6 +38,19 @@ jobs:
       - name: Verify all first-install offline assets
         run: npm run copy:web
 
+      - name: Render offline study illustrations at high resolution
+        run: |
+          python3 -m pip install --quiet cairosvg
+          python3 - <<'PY'
+          from pathlib import Path
+          import cairosvg
+          root = Path("www/content/visuals")
+          for source in sorted(root.glob("*.svg")):
+              target = source.with_suffix(".png")
+              cairosvg.svg2png(url=str(source), write_to=str(target), output_width=2600)
+              print(f"Rendered {target}: {target.stat().st_size} bytes")
+          PY
+
       - name: Generate Android project
         run: npx cap add android
 
