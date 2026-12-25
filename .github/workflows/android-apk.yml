@@ -211,7 +211,7 @@ jobs:
           BUILD_TOOLS="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
           "$BUILD_TOOLS/zipalign" -f -p 4 "$APK" "$APK.aligned"
           KEYSTORE="$GITHUB_WORKSPACE/android/app/scoc-bahri-upload.jks"
-          "$BUILD_TOOLS/apksigner" sign --ks "$KEYSTORE" --ks-key-alias "$ANDROID_KEY_ALIAS" --ks-pass env:ANDROID_KEYSTORE_PASSWORD --key-pass env:ANDROID_KEY_PASSWORD --out "$APK" "$APK.aligned"
+          "$BUILD_TOOLS/apksigner" sign --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true --v4-signing-enabled false --ks "$KEYSTORE" --ks-key-alias "$ANDROID_KEY_ALIAS" --ks-pass env:ANDROID_KEYSTORE_PASSWORD --key-pass env:ANDROID_KEY_PASSWORD --out "$APK" "$APK.aligned"
           "$BUILD_TOOLS/apksigner" verify --verbose "$APK"
           stat -c 'RELEASE_APK_BYTES=%s' "$APK"
           ls -lh "$APK"
