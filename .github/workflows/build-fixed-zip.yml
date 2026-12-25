@@ -68,6 +68,33 @@ jobs:
             python3 scripts/generate-offline-infographics.py
           fi
 
+      - name: Render offline study illustrations
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import json
+          import cairosvg
+          from PIL import Image
+          root = Path("www/content/visuals")
+          library = json.loads(Path("www/content/learning-library-ar.json").read_text(encoding="utf-8"))
+          formats = {Path(item["file"]).stem: Path(item["file"]).suffix.lower() for item in library["visuals"]}
+          for source in sorted(root.glob("*.svg")):
+              suffix = formats.get(source.stem, ".png")
+              width = 4200 if suffix == ".jpg" else 2600
+              temporary = source.with_suffix(".render.png")
+              cairosvg.svg2png(url=str(source), write_to=str(temporary), output_width=width)
+              if suffix == ".jpg":
+                  target = source.with_suffix(".jpg")
+                  with Image.open(temporary) as image:
+                      image.convert("RGB").save(target, "JPEG", quality=88, optimize=True, progressive=True, subsampling=0)
+                  temporary.unlink()
+              else:
+                  target = source.with_suffix(".png")
+                  temporary.replace(target)
+              print(f"Rendered {target}: {target.stat().st_size} bytes")
+          PY
+
       - name: Validate web runtime and prepare web assets
         working-directory: ${{ env.PROJECT_DIR }}
         run: |
