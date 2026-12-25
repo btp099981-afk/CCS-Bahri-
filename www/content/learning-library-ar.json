@@ -4,43 +4,99 @@
       "id": "timeline",
       "title": "الخط الزمني للقصة الكتابية",
       "summary": "محطات رئيسية من الخليقة إلى الكنيسة الأولى",
-      "file": "visuals/biblical-timeline.svg",
+      "file": "visuals/biblical-timeline.png",
       "reference": "تكوين 1–2؛ أعمال الرسل"
     },
     {
       "id": "exodus",
       "title": "خريطة تعليمية لرحلة الخروج",
       "summary": "مصر والبحر والبرية وسيناء — رسم تخطيطي تعليمي",
-      "file": "visuals/exodus-map.svg",
+      "file": "visuals/exodus-map.png",
       "reference": "سفر الخروج 1–24"
     },
     {
       "id": "paul",
       "title": "رحلات بولس التبشيرية",
       "summary": "نظرة منظمة إلى الرحلات ورسالة الإنجيل",
-      "file": "visuals/paul-journeys.svg",
+      "file": "visuals/paul-journeys.png",
       "reference": "أعمال الرسل 13–28"
     },
     {
       "id": "prayer",
       "title": "الصلاة الربانية",
       "summary": "محاور الصلاة كما علّمها المسيح",
-      "file": "visuals/lords-prayer.svg",
+      "file": "visuals/lords-prayer.png",
       "reference": "متى 6:9–13"
     },
     {
       "id": "armor",
       "title": "سلاح الله الكامل",
       "summary": "تأمل بصري في عناصر الثبات الروحي",
-      "file": "visuals/armor-faith.svg",
+      "file": "visuals/armor-faith.png",
       "reference": "أفسس 6:10–18"
     },
     {
       "id": "fruit",
       "title": "ثمر الروح",
       "summary": "صفات تظهر في حياة الإنسان الذي يسلك بالروح",
-      "file": "visuals/fruit-spirit.svg",
+      "file": "visuals/fruit-spirit.png",
       "reference": "غلاطية 5:22–23"
+    },
+    {
+      "id": "old-testament-books",
+      "title": "أقسام العهد القديم",
+      "summary": "خريطة دراسية لأسفار موسى والتاريخ والشعر والأنبياء",
+      "file": "visuals/old-testament-books.png",
+      "reference": "تكوين إلى تثنية؛ يشوع إلى أستير؛ أيوب إلى نشيد الأنشاد؛ إشعياء إلى ملاخي"
+    },
+    {
+      "id": "new-testament-books",
+      "title": "أقسام العهد الجديد",
+      "summary": "الأناجيل وأعمال الرسل والرسائل والرؤيا",
+      "file": "visuals/new-testament-books.png",
+      "reference": "متى إلى يوحنا؛ أعمال الرسل؛ رومية إلى يهوذا؛ الرؤيا"
+    },
+    {
+      "id": "gospel-life",
+      "title": "محطات حياة المسيح",
+      "summary": "نظرة عامة على السرد الإنجيلي",
+      "file": "visuals/gospel-life.png",
+      "reference": "الميلاد والخدمة والتعليم والأمثال والمعجزات والصليب والقيامة"
+    },
+    {
+      "id": "beatitudes",
+      "title": "التطويبات",
+      "summary": "مبادئ الملكوت في مطلع عظة الجبل",
+      "file": "visuals/beatitudes.png",
+      "reference": "متى 5:1–12"
+    },
+    {
+      "id": "parable-map",
+      "title": "أمثال يسوع",
+      "summary": "الزارع والسامري الصالح والابن الضال والوزنات",
+      "file": "visuals/parable-map.png",
+      "reference": "متى 13؛ لوقا 10؛ لوقا 15؛ متى 25"
+    },
+    {
+      "id": "acts-church",
+      "title": "الكنيسة الأولى",
+      "summary": "التعليم والشركة والصلاة والشهادة والخدمة",
+      "file": "visuals/acts-church.png",
+      "reference": "أعمال 2:42–47؛ 4:32–35"
+    },
+    {
+      "id": "paul-letters",
+      "title": "رسائل بولس",
+      "summary": "الإيمان والنعمة والكنيسة والوحدة والرجاء",
+      "file": "visuals/paul-letters.png",
+      "reference": "رومية؛ غلاطية؛ كورنثوس؛ أفسس؛ فيلبي؛ تسالونيكي"
+    },
+    {
+      "id": "bible-study-method",
+      "title": "منهج دراسة النص الكتابي",
+      "summary": "الملاحظة والسياق والتفسير والتطبيق والصلاة",
+      "file": "visuals/bible-study-method.png",
+      "reference": "طريقة عملية للدراسة الفردية والجماعية"
     }
   ],
   "studies": [
