@@ -178,7 +178,17 @@ html[dir="ltr"] .reveal{transform:translate(-14px,16px)}
 <section class="page" id="page-library"><div class="container">
  <div class="page-title"><h1>المكتبة الرقمية</h1><p>النشرات والملفات والمواد التعليمية المعتمدة للنشر.</p></div>
  <div class="toolbar"><input class="search" id="librarySearch" placeholder="ابحث في المكتبة..." oninput="renderLibrary()"><select class="search" style="max-width:190px;flex:0 0 190px" id="libraryType" onchange="renderLibrary()"><option value="">كل الملفات</option><option>PDF</option><option>نشرة</option><option>دراسة</option></select></div>
- <div class="grid grid-3" id="libraryGrid"></div>
+ <div class="grid grid-3" id="libraryGrid"></div> 
+ <div class="card" style="margin-top:20px">
+  <h2 style="margin-top:0">دروس كتابية بالصور — تعمل دون إنترنت</h2>
+  <p class="muted">مواد بصرية أصلية تساعد الأسرة والأطفال والشباب على مراجعة موضوعات كتابية أساسية. افتح أي صورة لعرضها بحجم أكبر.</p>
+  <div class="grid grid-2" style="margin-top:16px">
+   <button class="card" type="button" style="padding:8px;text-align:start" onclick="window.open('./content/visuals/jesus-story.svg','_blank')"><img src="./content/visuals/jesus-story.svg" alt="حياة المسيح ورجاء القيامة" loading="lazy" style="width:100%;border-radius:14px;display:block"><strong style="display:block;padding:10px 4px">حياة المسيح ورجاء القيامة</strong><small class="muted">قراءة: لوقا 24</small></button>
+   <button class="card" type="button" style="padding:8px;text-align:start" onclick="window.open('./content/visuals/fruit-spirit.svg','_blank')"><img src="./content/visuals/fruit-spirit.svg" alt="ثمر الروح" loading="lazy" style="width:100%;border-radius:14px;display:block"><strong style="display:block;padding:10px 4px">ثمر الروح</strong><small class="muted">قراءة: غلاطية 5:22–23</small></button>
+   <button class="card" type="button" style="padding:8px;text-align:start" onclick="window.open('./content/visuals/family-prayer.svg','_blank')"><img src="./content/visuals/family-prayer.svg" alt="الصلاة والإيمان في الأسرة" loading="lazy" style="width:100%;border-radius:14px;display:block"><strong style="display:block;padding:10px 4px">الصلاة والإيمان في الأسرة</strong><small class="muted">قراءة: تثنية 6:6–7</small></button>
+   <button class="card" type="button" style="padding:8px;text-align:start" onclick="window.open('./content/visuals/armor-faith.svg','_blank')"><img src="./content/visuals/armor-faith.svg" alt="سلاح الله الكامل" loading="lazy" style="width:100%;border-radius:14px;display:block"><strong style="display:block;padding:10px 4px">سلاح الله الكامل</strong><small class="muted">قراءة: أفسس 6:10–18</small></button>
+  </div>
+ </div>
  <div class="card" style="margin-top:18px"><h3>هل لديك مادة للمشاركة؟</h3><p>يمكن لمسؤول المحتوى رفع الملفات وإضافتها للمكتبة من لوحة الإدارة. لا ترفع ملفات شخصية أو حساسة.</p></div>
 </div></section>
 
