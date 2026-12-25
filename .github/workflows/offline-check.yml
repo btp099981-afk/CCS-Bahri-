@@ -1,0 +1,88 @@
+name: Offline foundation checks
+on:
+  pull_request:
+    branches:
+      - feature/scoc-bahri-daily-leader-channel
+  push:
+    branches:
+      - feature/scoc-bahri-offline-android
+      - feature/scoc-bahri-complete-offline-upgrade
+      - feature/scoc-bahri-admin-control
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check JavaScript syntax in app and offline modules
+        run: |
+          node --check offline.js
+          node --check www/offline.js
+          node --check language.js
+          node --check www/language.js
+          node --check bible-offline.js
+          node --check www/bible-offline.js
+          node --check sw.js
+          node --check www/sw.js
+          node --check member-center.js
+          node --check www/member-center.js
+          node --check premium-mobile.js
+          node --check app-upgrade.js
+          node --check admin-control.js
+          node --check www/admin-control.js
+          node --check www/premium-mobile.js
+          node --check www/app-upgrade.js
+          bash -n android-native/install-native-widgets.sh
+          bash -n scripts/download-offline-hymns.sh
+          python3 - <<'PY'
+          import json, pathlib
+          library = json.loads(pathlib.Path('www/content/starter-library-ar.json').read_text())
+          tracks = [item for item in library.get('hymns', []) if item.get('audio_url', '').startswith('./content/hymns/')]
+          if len(tracks) < 6:
+              raise SystemExit(f'Expected six offline hymn entries, found {len(tracks)}')
+          sw = pathlib.Path('www/sw.js').read_text()
+          for item in tracks:
+              path = item['audio_url'].removeprefix('./')
+              if path not in sw:
+                  raise SystemExit(f'Missing offline cache entry for {path}')
+          print(f'Validated {len(tracks)} offline hymn records and cache paths.')
+          PY
+          grep -q 'schedulePrayerReminder' android-native/app/src/main/java/org/scocbahri/church/ScocWidgetsPlugin.java
+          grep -q 'ScocPrayerReminderReceiver' android-native/app/src/main/java/org/scocbahri/church/ScocPrayerReminderReceiver.java
+          grep -q 'BOOT_COMPLETED' android-native/app/src/main/java/org/scocbahri/church/ScocPrayerBootReceiver.java
+          grep -q 'supabase.js' www/index.html
+          ! grep -q 'cdn.jsdelivr.net/npm/@supabase/supabase-js' www/index.html
+          grep -q 'supabase.js' www/sw.js
+          grep -q 'RECEIVE_BOOT_COMPLETED' android-native/install-native-widgets.sh
+          grep -q 'POST_NOTIFICATIONS' android-native/install-native-widgets.sh
+          python3 - <<'PY'
+          import re, pathlib
+          for html in ('index.html', 'www/index.html'):
+              source = pathlib.Path(html).read_text(encoding='utf-8')
+              scripts = re.findall(r'<script\b([^>]*)>(.*?)</script\s*>', source, re.I | re.S)
+              inline = [body for attrs, body in scripts if 'src=' not in attrs.lower() and body.strip()]
+              if not inline:
+                  raise SystemExit(f'No inline scripts found in {html}')
+              for i, body in enumerate(inline):
+                  pathlib.Path(f'/tmp/{pathlib.Path(html).parent.name or "root"}-{i}.js').write_text(body, encoding='utf-8')
+          PY
+          for f in /tmp/root-*.js /tmp/www-*.js; do [ -f "$f" ] && node --check "$f"; done
+      - name: Verify Android bundle matches web entry points
+        run: |
+          set -e
+          cmp -s offline.js www/offline.js
+          cmp -s bible-offline.js www/bible-offline.js
+          cmp -s member-center.js www/member-center.js
+          cmp -s language.js www/language.js
+          cmp -s premium-mobile.js www/premium-mobile.js
+          cmp -s premium-mobile.css www/premium-mobile.css
+          cmp -s app-upgrade.js www/app-upgrade.js
+          cmp -s admin-control.js www/admin-control.js
+          cmp -s index.html www/index.html
+          cmp -s sw.js www/sw.js

@@ -1,0 +1,25 @@
+{
+  "name": "scoc-bahri-android",
+  "version": "1.0.0",
+  "private": true,
+  "description": "SCOC Bahri Android application shell",
+  "scripts": {
+    "android": "cap open android",
+    "sync": "cap sync android",
+    "build": "npm run prepare:offline-media && npm run copy:web && npx cap sync android",
+    "copy:web": "node scripts/copy-web.js",
+    "build:apk": "npm run build && cd android && ./gradlew assembleDebug",
+    "prepare:offline-media": "bash scripts/download-offline-hymns.sh"
+  },
+  "dependencies": {
+    "@capacitor/android": "8.6.0",
+    "@capacitor/core": "8.6.0",
+    "@capacitor/filesystem": "8.1.7",
+    "@capacitor/share": "8.0.3",
+    "@supabase/supabase-js": "2.117.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.6.0",
+    "typescript": "^5.9.3"
+  }
+}

@@ -1,0 +1,361 @@
+name: Android APK and Release bundle
+
+on:
+  push:
+    branches:
+      - feature/scoc-bahri-offline-android
+      - feature/scoc-bahri-complete-offline-upgrade
+      - feature/scoc-bahri-admin-control
+      - feature/scoc-bahri-complete-playstore
+  pull_request:
+    branches:
+      - feature/scoc-bahri-daily-leader-channel
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Check preinstalled Node.js
+        run: node --version && npm --version
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Bundle Supabase client for offline Android
+        run: cp node_modules/@supabase/supabase-js/dist/umd/supabase.js www/supabase.js
+
+      - name: Download licensed offline hymn recordings
+        run: npm run prepare:offline-media
+
+      - name: Verify all first-install offline assets
+        run: npm run copy:web
+
+      - name: Render offline study illustrations at high resolution
+        run: |
+          python3 -m pip install --quiet cairosvg
+          python3 - <<'PY'
+          from pathlib import Path
+          import cairosvg
+          root = Path("www/content/visuals")
+          for source in sorted(root.glob("*.svg")):
+              target = source.with_suffix(".png")
+              cairosvg.svg2png(url=str(source), write_to=str(target), output_width=2600)
+              print(f"Rendered {target}: {target.stat().st_size} bytes")
+          PY
+
+      - name: Generate Android project
+        run: npx cap add android
+
+      - name: Enforce Google Play target and compile API 36
+        run: |
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          path = Path("android/variables.gradle")
+          if not path.is_file():
+              raise SystemExit("Capacitor Android variables.gradle is missing.")
+          source = path.read_text()
+          for key, value in (("minSdkVersion", 28), ("compileSdkVersion", 36), ("targetSdkVersion", 36)):
+              source, count = re.subn(
+                  rf"(?m)^(\s*{key}\s*=\s*)\d+",
+                  rf"\g<1>{value}",
+                  source,
+                  count=1,
+              )
+              if count != 1:
+                  raise SystemExit(f"Could not enforce {key}={value}.")
+          path.write_text(source)
+          print("minSdkVersion=28 (Android 9); compileSdkVersion=36; targetSdkVersion=36 (Android 16)")
+          PY
+
+      - name: Keep bundled Bible data directly readable in APK
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("android/app/build.gradle")
+          source = path.read_text()
+          marker = "android {"
+          if marker not in source:
+              raise SystemExit("Could not find Android Gradle configuration block.")
+          # Keep the full bundled Bible JSON directly readable from the APK.
+          if "aaptOptions {" not in source:
+              source = source.replace(marker, marker + "\n    aaptOptions { noCompress 'json', 'ogg' }", 1)
+          if "androidResources {" not in source:
+              source = source.replace(marker, marker + "\n    androidResources { noCompress += ['json', 'ogg'] }", 1)
+          path.write_text(source)
+          PY
+
+      - name: Set monotonic Android update version
+        env:
+          APP_VERSION_CODE: ${{ github.run_number }}
+        run: |
+          python3 - <<'PY'
+          import os, re
+          from pathlib import Path
+          path = Path("android/app/build.gradle")
+          source = path.read_text()
+          code = int(os.environ["APP_VERSION_CODE"])
+          source, count = re.subn(r"(?m)^(\s*versionCode\s+)\d+", rf"\g<1>{code}", source, count=1)
+          if count != 1:
+              raise SystemExit("Could not set Android versionCode safely.")
+          source, count = re.subn(r"""(?m)^(\s*versionName\s+)['"]([^'"]+)['"]""", rf"\g<1>'1.0.{code}'", source, count=1)
+          if count != 1:
+              raise SystemExit("Could not set Android versionName safely.")
+          path.write_text(source)
+          print(f"Android versionCode={code}, versionName=1.0.{code}")
+          PY
+
+      - name: Install native SCOC widgets
+        run: bash android-native/install-native-widgets.sh
+
+      - name: Sync bundled web assets
+        run: npx cap sync android
+
+      - name: Check whether release signing is configured
+        id: signing_check
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ] && [ -n "$ANDROID_KEY_ALIAS" ] && [ -n "$ANDROID_KEYSTORE_PASSWORD" ] && [ -n "$ANDROID_KEY_PASSWORD" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Prepare Android release signing
+        if: ${{ steps.signing_check.outputs.configured == 'true' }}
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$ANDROID_KEYSTORE_BASE64"
+          test -n "$ANDROID_KEY_ALIAS"
+          test -n "$ANDROID_KEYSTORE_PASSWORD"
+          test -n "$ANDROID_KEY_PASSWORD"
+          KEYSTORE_FILE="$GITHUB_WORKSPACE/android/app/scoc-bahri-upload.jks"
+          mkdir -p "$(dirname "$KEYSTORE_FILE")"
+          # Ignore accidental whitespace or non-Base64 wrapper characters,
+          # then verify the resulting keystore cryptographically with keytool.
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '\r\n\t ' | base64 --decode --ignore-garbage > "$KEYSTORE_FILE"
+          test -s "$KEYSTORE_FILE"
+          keytool -list -keystore "$KEYSTORE_FILE" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
+          export ANDROID_KEYSTORE_FILE="$KEYSTORE_FILE"
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("android/app/build.gradle")
+          lines = path.read_text().splitlines()
+          if any(line.strip() == "signingConfigs {" for line in lines):
+              raise SystemExit("Signing configuration already exists; refusing to duplicate it.")
+          try:
+              build_types_start = next(i for i, line in enumerate(lines) if line.strip() == "buildTypes {")
+          except StopIteration:
+              raise SystemExit("Could not find Android buildTypes block.")
+          release_index = next(
+              (i for i in range(build_types_start + 1, len(lines)) if lines[i].strip() == "release {"),
+              None,
+          )
+          if release_index is None:
+              raise SystemExit("Could not find release build type to sign.")
+          indent = lines[release_index][:len(lines[release_index]) - len(lines[release_index].lstrip())]
+          lines.insert(release_index + 1, indent + "    signingConfig signingConfigs.release")
+          signing = [
+              "    signingConfigs {",
+              "        release {",
+              '            storeFile file(System.getenv("ANDROID_KEYSTORE_FILE"))',
+              '            storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")',
+              '            keyAlias System.getenv("ANDROID_KEY_ALIAS")',
+              '            keyPassword System.getenv("ANDROID_KEY_PASSWORD")',
+              "        }",
+              "    }",
+              "",
+          ]
+          lines[build_types_start:build_types_start] = signing
+          path.write_text("\n".join(lines) + "\n")
+          PY
+
+      - name: Build debug APK
+        env:
+          ANDROID_KEYSTORE_FILE: ${{ github.workspace }}/android/app/scoc-bahri-upload.jks
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: export ANDROID_KEYSTORE_FILE="$GITHUB_WORKSPACE/android/app/scoc-bahri-upload.jks" && cd android && chmod +x gradlew && ./gradlew assembleDebug
+
+      - name: Verify Android 9 to Android 16 compatibility
+        run: |
+          APK="android/app/build/outputs/apk/debug/app-debug.apk"
+          AAPT="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)"
+          test -f "$APK"
+          test -x "$AAPT"
+          BADGING="$("$AAPT" dump badging "$APK")"
+          echo "$BADGING" | grep -q "sdkVersion:'28'"
+          echo "$BADGING" | grep -q "targetSdkVersion:'36'"
+          echo "Verified minSdk 28 (Android 9) and targetSdk 36 (Android 16)."
+
+      - name: Verify APK contains complete bundled offline content and native widgets
+        run: |
+          python3 - <<'PY'
+          import zipfile
+          from pathlib import Path
+          apk = Path("android/app/build/outputs/apk/debug/app-debug.apk")
+          if not apk.is_file():
+              raise SystemExit("Debug APK was not produced.")
+          with zipfile.ZipFile(apk) as z:
+              names = set(z.namelist())
+              required = [
+                  "assets/public/bible-data/catalog.json",
+                  "assets/public/bible-data/svd-01.json",
+                  "assets/public/bible-data/svd-07.json",
+                  "assets/public/bible-data/web-01.json",
+                  "assets/public/bible-data/web-07.json",
+                  "assets/public/content/starter-library-ar.json",
+                  "assets/public/content/hymns/my-jesus-i-love-thee.ogg",
+                  "assets/public/content/hymns/be-thou-my-vision.ogg",
+                  "assets/public/content/hymns/abide-with-me.ogg",
+                  "assets/public/content/hymns/praise-my-soul.ogg",
+                  "assets/public/content/hymns/let-saints-sing.ogg",
+                  "assets/public/content/hymns/holy-holy-holy.ogg",
+                  "assets/public/games.js",
+                  "res/xml/scoc_widget_verse.xml",
+                  "res/xml/scoc_widget_prayer.xml",
+                  "res/xml/scoc_widget_gospel.xml",
+                  "res/xml/scoc_widget_journey.xml",
+                  "res/layout/scoc_widget.xml",
+              ]
+              missing = [item for item in required if item not in names]
+              forbidden = [
+                  "res/xml/scoc_widget_hymns.xml",
+                  "res/xml/scoc_widget_church.xml",
+                  "res/xml/scoc_widget_shortcuts.xml",
+              ]
+              present_forbidden = [item for item in forbidden if item in names]
+              if missing:
+                  raise SystemExit("APK missing required offline/native assets: " + ", ".join(missing))
+              if present_forbidden:
+                  raise SystemExit("APK contains removed widgets: " + ", ".join(present_forbidden))
+              media = [n for n in names if n.lower().endswith((".mp3",".m4a",".ogg",".wav",".pdf"))]
+              hymn_files = [n for n in names if n.startswith("assets/public/content/hymns/") and n.endswith(".ogg")]
+              hymn_bytes = sum(z.getinfo(n).file_size for n in hymn_files)
+              if len(hymn_files) < 6 or hymn_bytes < 27000000:
+                  raise SystemExit(f"Offline hymn payload incomplete: {len(hymn_files)} files, {hymn_bytes} bytes")
+              for name in hymn_files:
+                  if z.read(name)[:4] != b"OggS":
+                      raise SystemExit(f"Invalid Ogg audio file: {name}")
+              print("APK bytes:", apk.stat().st_size)
+              print("Offline hymn tracks:", len(hymn_files), "payload bytes:", hymn_bytes)
+              print("Verified bundled Bible translations: SVD + WEB, seven data parts each")
+              print("Verified starter library and offline games")
+              print("Verified Android widget resources")
+              print("Bundled audio/PDF assets:", len(media))
+          PY
+
+      - name: Build signed release APK and AAB
+        if: ${{ steps.signing_check.outputs.configured == 'true' }}
+        env:
+          ANDROID_KEYSTORE_FILE: ${{ github.workspace }}/android/app/scoc-bahri-upload.jks
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: export ANDROID_KEYSTORE_FILE="$GITHUB_WORKSPACE/android/app/scoc-bahri-upload.jks" && cd android && ./gradlew assembleRelease bundleRelease
+
+      - name: Store DEX for direct runtime mapping and re-sign release APK
+        if: ${{ steps.signing_check.outputs.configured == 'true' }}
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          APK=android/app/build/outputs/apk/release/app-release.apk
+          cp "$APK" "$APK.signed-original"
+          python3 - <<'PY'
+          import zipfile
+          from pathlib import Path
+          apk = Path("android/app/build/outputs/apk/release/app-release.apk")
+          temp = apk.with_suffix(".mapped.apk")
+          with zipfile.ZipFile(apk, "r") as source, zipfile.ZipFile(temp, "w") as target:
+              for item in source.infolist():
+                  name = item.filename
+                  if name.startswith("META-INF/") and name.upper().endswith((".RSA", ".DSA", ".EC", ".SF")):
+                      continue
+                  if name.upper() == "META-INF/MANIFEST.MF":
+                      continue
+                  data = source.read(name)
+                  method = zipfile.ZIP_STORED if name == "classes.dex" else item.compress_type
+                  target.writestr(name, data, compress_type=method)
+          temp.replace(apk)
+          PY
+          BUILD_TOOLS="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          "$BUILD_TOOLS/zipalign" -f -p 4 "$APK" "$APK.aligned"
+          KEYSTORE="$GITHUB_WORKSPACE/android/app/scoc-bahri-upload.jks"
+          "$BUILD_TOOLS/apksigner" sign --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true --v4-signing-enabled false --ks "$KEYSTORE" --ks-key-alias "$ANDROID_KEY_ALIAS" --ks-pass env:ANDROID_KEYSTORE_PASSWORD --key-pass env:ANDROID_KEY_PASSWORD --out "$APK" "$APK.aligned"
+          "$BUILD_TOOLS/apksigner" verify --verbose "$APK"
+          stat -c 'RELEASE_APK_BYTES=%s' "$APK"
+          ls -lh "$APK"
+
+      - name: Verify build outputs and release signatures
+        if: ${{ steps.signing_check.outputs.configured == 'true' }}
+        run: |
+          set -euo pipefail
+          DEBUG_APK=android/app/build/outputs/apk/debug/app-debug.apk
+          RELEASE_APK=android/app/build/outputs/apk/release/app-release.apk
+          RELEASE_AAB=android/app/build/outputs/bundle/release/app-release.aab
+          test -s "$DEBUG_APK"
+          test -s "$RELEASE_APK"
+          test -s "$RELEASE_AAB"
+          RELEASE_BYTES="$(stat -c '%s' "$RELEASE_APK")"
+          echo "RELEASE_APK_BYTES=$RELEASE_BYTES"
+          if [ "$RELEASE_BYTES" -lt 50000000 ]; then
+            echo "Release APK is below the 50,000,000-byte content target."
+            exit 1
+          fi
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          test -n "$APKSIGNER"
+          "$APKSIGNER" verify --verbose --print-certs "$RELEASE_APK"
+          jarsigner -verify -certs "$RELEASE_AAB"
+
+      - name: Report debug APK size and checksum
+        run: |
+          APK=android/app/build/outputs/apk/debug/app-debug.apk
+          test -s "$APK"
+          stat -c 'APK_BYTES=%s' "$APK"
+          ls -lh "$APK"
+          sha256sum "$APK"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: scoc-bahri-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ steps.signing_check.outputs.configured == 'true' }}
+        with:
+          name: scoc-bahri-release-apk
+          path: android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ steps.signing_check.outputs.configured == 'true' }}
+        with:
+          name: scoc-bahri-release-aab
+          path: android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
