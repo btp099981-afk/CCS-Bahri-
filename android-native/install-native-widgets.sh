@@ -10,12 +10,16 @@ cp "$TEMPLATE"/res/drawable/scoc_widget_background.xml "$APP/res/drawable/"
 cp "$TEMPLATE"/res/drawable/scoc_app_icon.xml "$APP/res/drawable/"
 cp "$TEMPLATE"/res/xml/scoc_widget_*.xml "$APP/res/xml/"
 MANIFEST="$APP/AndroidManifest.xml"
-python3 - "$MANIFEST" <<'PY'
+GRADLE="$ROOT/android/app/build.gradle"
+python3 - "$MANIFEST" "$GRADLE" <<'PY'
 from pathlib import Path
 import sys
 p = Path(sys.argv[1])
 s = p.read_text()
+gradle = Path(sys.argv[2])
 widgets = [("ScocVerseWidget","verse"),("ScocPrayerWidget","prayer"),("ScocHymnsWidget","hymns"),("ScocGospelWidget","gospel"),("ScocChurchWidget","church"),("ScocJourneyWidget","journey"),("ScocShortcutsWidget","shortcuts")]
+if "android.permission.CAMERA" not in s:
+    s = s.replace("<application", '    <uses-permission android:name="android.permission.CAMERA" />\n    <uses-feature android:name="android.hardware.camera" android:required="false" />\n    <application', 1)
 if "android.permission.POST_NOTIFICATIONS" not in s:
     s = s.replace("<application", '    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <application', 1)
 if "android.permission.RECEIVE_BOOT_COMPLETED" not in s:
@@ -33,5 +37,12 @@ s=s.replace('android:icon="@mipmap/ic_launcher"', 'android:icon="@drawable/scoc_
 s=s.replace('android:roundIcon="@mipmap/ic_launcher_round"', 'android:roundIcon="@drawable/scoc_app_icon"')
 s=s.replace('android:label="@string/app_name"', 'android:label="SCOC Bahri"')
 p.write_text(s)
+g = gradle.read_text()
+if "zxing-android-embedded" not in g:
+    marker = "dependencies {"
+    if marker not in g:
+        raise SystemExit("Could not find Android dependencies block for QR scanner.")
+    g = g.replace(marker, marker + "\n    implementation 'com.journeyapps:zxing-android-embedded:4.3.0'", 1)
+    gradle.write_text(g)
 PY
-echo "Installed SCOC Bahri launcher icon and native widgets."
+echo "Installed SCOC Bahri launcher icon, native widgets, and QR scanner."
