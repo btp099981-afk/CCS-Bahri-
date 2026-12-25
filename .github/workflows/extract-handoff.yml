@@ -1,0 +1,45 @@
+name: Extract SCOC Bahri handoff ZIP
+
+on:
+  push:
+    branches:
+      - scoc-bahri-handoff-integration
+    paths:
+      - 'SCOC_Bahri_handoff.zip'
+      - '.github/workflows/extract-handoff.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout integration branch
+        uses: actions/checkout@v4
+        with:
+          ref: scoc-bahri-handoff-integration
+          fetch-depth: 0
+
+      - name: Validate and extract archive
+        shell: bash
+        run: |
+          test -f SCOC_Bahri_handoff.zip
+          unzip -t SCOC_Bahri_handoff.zip
+          mkdir -p handoff-extracted
+          unzip -oq SCOC_Bahri_handoff.zip -d handoff-extracted
+          find handoff-extracted -type f -print | sort
+
+      - name: Commit extracted source files
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add handoff-extracted/
+          if git diff --cached --quiet; then
+            echo "No extracted-file changes to commit."
+          else
+            git commit -m "Extract Claude handoff archive for integration"
+            git push origin HEAD:scoc-bahri-handoff-integration
+          fi
