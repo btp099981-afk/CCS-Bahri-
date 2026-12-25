@@ -63,17 +63,17 @@ jobs:
           if not path.is_file():
               raise SystemExit("Capacitor Android variables.gradle is missing.")
           source = path.read_text()
-          for key in ("compileSdkVersion", "targetSdkVersion"):
+          for key, value in (("minSdkVersion", 28), ("compileSdkVersion", 36), ("targetSdkVersion", 36)):
               source, count = re.subn(
                   rf"(?m)^(\s*{key}\s*=\s*)\d+",
-                  rf"\g<1>36",
+                  rf"\g<1>{value}",
                   source,
                   count=1,
               )
               if count != 1:
-                  raise SystemExit(f"Could not enforce {key}=36.")
+                  raise SystemExit(f"Could not enforce {key}={value}.")
           path.write_text(source)
-          print("compileSdkVersion=36; targetSdkVersion=36")
+          print("minSdkVersion=28 (Android 9); compileSdkVersion=36; targetSdkVersion=36 (Android 16)")
           PY
 
       - name: Keep bundled Bible data directly readable in APK
