@@ -36,18 +36,23 @@ jobs:
           path = Path("android/variables.gradle")
           source = path.read_text()
           for key, value in (("minSdkVersion", 28), ("compileSdkVersion", 36), ("targetSdkVersion", 36)):
-              source, count = re.subn(rf"(?m)^(\\s*{key}\\s*=\\s*)\\d+", rf"\\g<1>{value}", source, count=1)
+              source, count = re.subn(
+                  rf"(?m)^(\s*{key}\s*=\s*)\d+",
+                  rf"\g<1>{value}",
+                  source,
+                  count=1,
+              )
               if count != 1:
                   raise SystemExit(f"Could not enforce {key}={value}")
           path.write_text(source)
           gradle = Path("android/app/build.gradle")
           g = gradle.read_text()
           if "aaptOptions {" not in g:
-              g = g.replace("android {", "android {\\n    aaptOptions { noCompress 'json', 'ogg' }", 1)
+              g = g.replace("android {", "android {\n    aaptOptions { noCompress 'json', 'ogg' }", 1)
           else:
               g = g.replace("noCompress 'json'", "noCompress 'json', 'ogg'")
           if "androidResources {" not in g:
-              g = g.replace("android {", "android {\\n    androidResources { noCompress += ['json', 'ogg'] }", 1)
+              g = g.replace("android {", "android {\n    androidResources { noCompress += ['json', 'ogg'] }", 1)
           else:
               g = g.replace("noCompress += ['json']", "noCompress += ['json', 'ogg']")
           gradle.write_text(g)
