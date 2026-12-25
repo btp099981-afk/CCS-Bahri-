@@ -93,11 +93,10 @@ html[dir="ltr"] .reveal{transform:translate(-14px,16px)}
 </style>
 \n<style id="scoc-gate-minimal-style">#ccs-member-gate .ccs-gate-card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;min-height:300px}#ccs-member-gate .scoc-gate-logo{width:116px;height:116px;border-radius:30px;background:linear-gradient(145deg,#246bb5,#102d56);border:2px solid #e7c879;display:grid;place-items:center}#ccs-member-gate .scoc-gate-logo svg{width:78px;height:78px}#ccs-member-gate .scoc-gate-verse{margin:0;max-width:420px;font-size:clamp(21px,5vw,30px);font-weight:800;line-height:2;color:#fff}#ccs-member-gate .scoc-gate-reference{font-size:16px;color:#e7c879}#ccs-member-gate #ccs-gate-google{width:52px;height:52px;border-radius:50%;padding:0;margin:0;background:#fff;color:#2454a6;font-size:25px;font-weight:900}#ccs-member-gate #ccs-gate-status{margin:0}</style></head>
 <body>
-<div id="ccs-member-gate" role="dialog" aria-modal="true" aria-label="SCOC Bahri"><div class="ccs-gate-card"><div class="scoc-gate-logo" aria-hidden="true"><svg viewBox="0 0 64 64" fill="none"><path d="M31 7v28M21 18h20" stroke="#E7C879" stroke-width="4" stroke-linecap="round"/><path d="M8 39c9-7 17-7 24 0 7-7 15-7 24 0v16c-9-6-17-6-24 0-7-6-15-6-24 0V39Z" stroke="#fff" stroke-width="2.7" stroke-linejoin="round"/><path d="M32 39v16" stroke="#fff" stroke-width="2"/></svg></div><blockquote class="scoc-gate-verse">«حيثما اجتمع اثنان أو ثلاثة باسمي فهناك أكون في وسطهم»</blockquote><small class="scoc-gate-reference">متى 18:20</small><button id="ccs-gate-google" type="button" aria-label="المتابعة باستخدام Google" title="المتابعة باستخدام Google"><span aria-hidden="true">G</span></button><div id="ccs-gate-claim" hidden><input id="ccs-gate-member-no" autocomplete="off" placeholder="رقم العضوية"><input id="ccs-gate-claim-code" inputmode="numeric" autocomplete="one-time-code" placeholder="رمز الربط لمرة واحدة"><button id="ccs-gate-claim-submit" type="button">التحقق</button></div><p id="ccs-gate-status" role="status"></p></div></div>
+<div id="ccs-member-gate" role="dialog" aria-modal="true" aria-label="SCOC Bahri"><div class="ccs-gate-card"><div class="scoc-gate-logo" aria-hidden="true"><svg viewBox="0 0 64 64" fill="none"><path d="M31 7v28M21 18h20" stroke="#E7C879" stroke-width="4" stroke-linecap="round"/><path d="M8 39c9-7 17-7 24 0 7-7 15-7 24 0v16c-9-6-17-6-24 0-7-6-15-6-24 0V39Z" stroke="#fff" stroke-width="2.7" stroke-linejoin="round"/><path d="M32 39v16" stroke="#fff" stroke-width="2"/></svg></div><blockquote class="scoc-gate-verse">«حيثما اجتمع اثنان أو ثلاثة باسمي فهناك أكون في وسطهم»</blockquote><small class="scoc-gate-reference">متى 18:20</small><button id="ccs-gate-google" type="button" aria-label="المتابعة باستخدام Google" title="المتابعة باستخدام Google"><span aria-hidden="true">G</span></button><div id="ccs-gate-claim" hidden><input id="ccs-gate-member-no" autocomplete="off" placeholder="رقم العضوية"><input id="ccs-gate-claim-code" inputmode="numeric" autocomplete="one-time-code" placeholder="رمز الربط لمرة واحدة"><button id="ccs-gate-scan-qr" type="button">مسح رمز العضوية QR</button><button id="ccs-gate-claim-submit" type="button">التحقق</button></div><p id="ccs-gate-status" role="status"></p></div></div>
 <style>#ccs-member-gate{position:fixed;inset:0;z-index:1000000;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(circle at 15% 10%,#244b78,#07182f 68%);color:#f7f5ef;font-family:inherit}#ccs-member-gate .ccs-gate-card{width:min(100%,520px);max-height:94vh;overflow:auto;padding:clamp(22px,5vw,38px);border:1px solid #d6ad5570;border-radius:26px;background:linear-gradient(145deg,#173b67,#0c2341);box-shadow:0 25px 90px #0008;text-align:center}#ccs-member-gate .ccs-gate-mark{font-size:42px;color:#e7c879}#ccs-member-gate .ccs-gate-kicker{color:#e7c879;letter-spacing:.12em;font-size:.72rem}#ccs-member-gate h1{font-size:clamp(1.4rem,4vw,2rem);line-height:1.55}#ccs-member-gate p,#ccs-member-gate small{line-height:1.9;color:#d6e0ec}#ccs-member-gate button{width:100%;margin:10px 0;padding:13px;border:0;border-radius:12px;background:#e7c879;color:#102d56;font-weight:800;font-size:1rem}#ccs-member-gate input{width:100%;box-sizing:border-box;margin:6px 0;padding:12px;border-radius:10px;border:1px solid #8da4bd;background:#fff;color:#102d56}#ccs-gate-status{min-height:1.5em;color:#f2d48d}</style>
 <div class="app" id="app">
 <div class="topline"></div>
-<div class="demo-banner" id="demoBanner">نسخة عرض تجريبية — SCOC Bahri | ليست إعلاناً رسمياً أو بديلاً عن اعتماد قيادة الكنيسة</div>
 <header class="header">
  <div class="container nav">
   <a class="brand" href="#" onclick="showPage('home');return false">
@@ -814,6 +813,31 @@ el('ccs-save-new-pass').onclick=async()=>{const p=el('ccs-new-pass').value,p2=el
 const showPasswordRecovery=()=>{el('ccs-reset-box').style.display='block';openCCSLogin();el('ccs-reset-box').scrollIntoView({behavior:'smooth',block:'center'});msg('أدخل كلمة المرور الجديدة مرتين ثم اضغط حفظ.');};
 async function startGoogleLogin(){const status=el('ccs-gate-status');if(status)status.textContent='جارٍ فتح تسجيل الدخول الآمن...';const {error}=await client.auth.signInWithOAuth({provider:'google',options:{redirectTo:window.location.origin+window.location.pathname,queryParams:{prompt:'select_account'}}});if(error){if(status)status.textContent='تعذر تسجيل الدخول عبر Google: '+error.message;msg('تأكد من تفعيل Google في إعدادات Supabase Auth وإضافة رابط المنصة إلى Redirect URLs.');}}
 el('ccs-gate-google').onclick=startGoogleLogin;el('ccs-google-login').onclick=startGoogleLogin;
+el('ccs-gate-scan-qr').onclick=async()=>{
+ const button=el('ccs-gate-scan-qr'),status=el('ccs-gate-status'),scanner=window.Capacitor?.Plugins?.ScocQrScanner;
+ if(!user){status.textContent='سجّل الدخول بحساب Google أولاً.';return}
+ if(!scanner?.scan){status.textContent='مسح رمز العضوية متاح داخل تطبيق Android المثبت.';return}
+ button.disabled=true;status.textContent='افتح الكاميرا ووجّهها نحو رمز العضوية الرسمي.';
+ try{
+  const result=await scanner.scan(),raw=String(result?.content||'').trim();
+  if(!raw)throw new Error('لم يتم العثور على رمز صالح.');
+  let payload=null;
+  try{payload=JSON.parse(raw)}catch(_){
+   const parts=raw.split('|');
+   if(parts.length===3&&['SCOC-MEMBER','SCOC_MEMBER_CLAIM'].includes(parts[0]))payload={type:'SCOC_MEMBER_CLAIM',membership_number:parts[1],claim_code:parts[2]};
+  }
+  if(!payload||!['SCOC_MEMBER_CLAIM','SCOC-MEMBER-CLAIM'].includes(String(payload.type||'').toUpperCase().replace(/-/g,'_'))){
+   throw new Error('هذا ليس رمز ربط عضوية SCOC Bahri معتمداً.');
+  }
+  const number=String(payload.membership_number||payload.member_number||'').trim();
+  const code=String(payload.claim_code||payload.code||'').trim();
+  if(!number||code.length<8)throw new Error('الرمز لا يحتوي على رقم العضوية ورمز الربط الكامل.');
+  el('ccs-gate-member-no').value=number;
+  el('ccs-gate-claim-code').value=code;
+  status.textContent='تمت قراءة الرمز. اضغط «التحقق» لإكمال ربط العضوية.';
+ }catch(error){status.textContent=error?.message||'تعذر مسح رمز العضوية.'}
+ finally{button.disabled=false}
+};
 el('ccs-gate-claim-submit').onclick=async()=>{const number=el('ccs-gate-member-no').value.trim(),code=el('ccs-gate-claim-code').value.trim(),status=el('ccs-gate-status');if(!user){status.textContent='سجّل الدخول بحساب Google أولاً.';return}if(!number||!code){status.textContent='أدخل رقم العضوية ورمز الربط.';return}const {data,error}=await client.rpc('ccs_claim_church_membership',{p_membership_number:number,p_claim_code:code});if(error||!data){status.textContent=error?'تعذر التحقق: '+error.message:'لم يتم التحقق. راجع رقم العضوية والرمز مع السكرتير.';return}status.textContent='تم التحقق وربط حسابك بسجل الكنيسة.';await session();if(isChurchMember){el('ccs-member-gate').style.display='none';el('ccs-cloud').classList.add('open');load('activities');}};
 client.auth.onAuthStateChange((event)=>{if(event==='PASSWORD_RECOVERY')showPasswordRecovery();setTimeout(async()=>{await session();load(tab)},0)});
 if(window.location.hash.includes('type=recovery'))setTimeout(showPasswordRecovery,700);
