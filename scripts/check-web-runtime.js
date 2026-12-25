@@ -46,6 +46,8 @@ for(const folder of ['content/hymns','content/videos']){
 }
 
 if(library.visuals.length<50)throw new Error('Expected at least 50 offline visual lessons.');
+if(library.studies.length<20)throw new Error('Expected at least 20 guided Bible studies and reflections.');
+if(library.readings.length<12)throw new Error('Expected at least 12 guided Bible reading resources.');
 for(const item of library.visuals){
  const asset=path.join(root,'content',item.file);
  if(!fs.existsSync(asset))throw new Error('Rendered offline infographic missing: '+item.file);
