@@ -283,6 +283,7 @@ function installBack(){
   if(typeof window.showPage==='function'){window.showPage('home');return true}
   return false;
  };
+ window.__scocHandleSystemBack=window.__scocHandleAndroidBack;
  window.addEventListener('scoc:android-back',()=>{if(!window.__scocHandleAndroidBack())window.dispatchEvent(new Event('scoc:android-back-unhandled'))});
 }
 function boot(){
