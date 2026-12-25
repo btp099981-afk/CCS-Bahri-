@@ -818,7 +818,14 @@ el('ccs-gate-claim-submit').onclick=async()=>{const number=el('ccs-gate-member-n
 client.auth.onAuthStateChange((event)=>{if(event==='PASSWORD_RECOVERY')showPasswordRecovery();setTimeout(async()=>{await session();load(tab)},0)});
 if(window.location.hash.includes('type=recovery'))setTimeout(showPasswordRecovery,700);
 function renderRows(rows,fields){return rows.length?rows.map(r=>'<div class="ccs-item"><b>'+esc(r.title||r.name_ar||'')+'</b><p>'+esc(r.description||r.summary||r.body||r.verse_text||'')+'</p>'+(r.starts_at?'<small>'+esc(new Date(r.starts_at).toLocaleString())+' · '+esc(r.venue||'')+'</small>':'')+(r.image_url?'<p><img loading="lazy" style="max-width:100%;max-height:260px;border-radius:12px" src="'+esc(r.image_url)+'" alt="مرفق النشاط"></p>':'')+(r.media_url?(/\.(mp3|m4a|ogg|oga|wav|aac|opus)([?#]|$)/i.test(r.media_url)?'<div style="margin:12px 0;padding:12px;border-radius:12px;background:rgba(40,110,160,.10)"><audio controls preload="metadata" playsinline style="width:100%;max-width:100%" src="'+esc(r.media_url)+'">متصفحك لا يدعم تشغيل الصوت.</audio><a class="muted" target="_blank" rel="noopener" href="'+esc(r.media_url)+'">فتح الملف الصوتي ↗</a></div>':'<p><a target="_blank" rel="noopener" href="'+esc(r.media_url)+'">فتح المادة الصوتية/المرئية</a></p>'):'')+(r.attachment_url?'<p><a target="_blank" rel="noopener" href="'+esc(r.attachment_url)+'">فتح / تحميل المرفق ↗</a></p>':'')+(r.source_note?'<small>المصدر: '+esc(r.source_note)+'</small>':'')+(r.registration_url?'<p><a target="_blank" rel="noopener" href="'+esc(r.registration_url)+'">التسجيل في النشاط ↗</a></p>':'')+'</div>').join(''):'<p class="muted">لا يوجد محتوى منشور بعد.</p>'}
-async function read(table,query=q=>q.select('*')){const {data,error}=await query(client.from(table));if(error)throw error;return data||[]}
+const OFFLINE_PUBLIC_TABLES=new Set(['ccs_library_items','ccs_bulletins','ccs_hymns','ccs_sermons','ccs_guides','ccs_knowledge_posts','ccs_bible_wisdom','ccs_bible_stories','ccs_bible_dictionary','ccs_activities','ccs_ministry_opportunities','ccs_support_campaigns','ccs_support_opportunities']);
+async function read(table,query=q=>q.select('*')){
+ const offline=window.SCOCOffline,cacheKey='public-table:'+table;let lastError=null;
+ if(navigator.onLine&&client){try{const {data,error}=await query(client.from(table));if(error)throw error;const rows=data||[];if(OFFLINE_PUBLIC_TABLES.has(table)&&offline?.saveContent)await offline.saveContent(cacheKey,rows);return rows}catch(error){lastError=error}}
+ if(OFFLINE_PUBLIC_TABLES.has(table)&&offline?.getContent){const cached=await offline.getContent(cacheKey);if(Array.isArray(cached))return cached}
+ if(lastError)throw lastError;
+ throw new Error('هذا المحتوى غير متاح دون اتصال ولم يسبق حفظه على هذا الجهاز.');
+}
 async function readStarterContent(table,cacheKey,bundleKey,query){
  let rows=null,lastError=null;
  if(navigator.onLine&&client){try{const result=await query(client.from(table));if(result.error)throw result.error;rows=result.data||[];if(rows.length&&window.SCOCOffline?.saveContent)await window.SCOCOffline.saveContent(cacheKey,rows)}catch(error){lastError=error}}
