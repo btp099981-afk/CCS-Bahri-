@@ -187,19 +187,22 @@ async function installBundledTranslation(translationId,code,onProgress){
  const expected=normalized==='KJV'?31102:31104;
  const existing=await stats(translationId);
  if(existing>=expected)return existing;
- let total=0;
+ let total=0,batch=[];
+ const flush=async()=>{if(!batch.length)return;const count=batch.length;await saveRows(translationId,batch);total+=count;batch=[];if(onProgress)onProgress(total,'bundled')};
  for(let part=1;part<=7;part++){
   const response=await fetch('./bible-data/'+prefix+'-'+String(part).padStart(2,'0')+'.json');
   if(!response.ok)throw new Error('تعذر تحميل جزء '+part+' من نسخة '+normalized+'.');
   const payload=await response.json();
   for(const book of payload.books||[]){
    for(const chapter of book.chapters||[]){
-    const rows=(chapter.verses||[]).map(v=>({book_id:Number(book.bookId),chapter_number:Number(chapter.chapter),verse_number:Number(v.number),verse_text:String(v.text||'')}));
-    if(rows.length){await saveRows(translationId,rows);total+=rows.length;}
+    for(const verse of chapter.verses||[]){
+     batch.push({book_id:Number(book.bookId),chapter_number:Number(chapter.chapter),verse_number:Number(verse.number),verse_text:String(verse.text||'')});
+     if(batch.length>=500)await flush();
+    }
    }
-   if(onProgress)onProgress(total,'bundled');
   }
  }
+ await flush();
  const count=await stats(translationId);
  if(count<expected)throw new Error('اكتمل تحميل جزء من النص فقط ('+count+' من '+expected+' آية).');
  const catalog=await getBundledCatalog();
