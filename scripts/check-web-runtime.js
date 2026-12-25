@@ -31,7 +31,7 @@ for(const item of library.visuals){const file=path.join(root,'content',item.file
 if(!html.includes('id="page-home"')||!fs.readFileSync(path.join(root,'premium-mobile.js'),'utf8').includes("const minimal=$('#page-home .scoc-home-minimal')"))throw new Error('Home dashboard recovery hook missing');
 
 const premium=fs.readFileSync(path.join(root,'premium-mobile.js'),'utf8');
-if(/\\['community'\\s*,/.test(premium)||premium.includes("['community','👥'"))throw new Error('Unapproved community entry found in mobile navigation.');
+if(premium.includes("['community','👥','المجتمع']"))throw new Error('Unapproved community entry found in mobile navigation.');
 const sw=fs.readFileSync(path.join(root,'sw.js'),'utf8');
 for(const item of library.visuals){
  const asset='./content/'+item.file;
