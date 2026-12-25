@@ -1,0 +1,54 @@
+name: SCOC Bahri debug APK (no signing secrets required)
+on:
+  push:
+    branches:
+      - feature/scoc-bahri-complete-playstore
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  android-debug:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: android-actions/setup-android@v3
+      - name: Install JavaScript dependencies
+        run: npm install
+      - name: Bundle Supabase browser client
+        run: cp node_modules/@supabase/supabase-js/dist/umd/supabase.js www/supabase.js
+      - name: Verify all first-install offline assets
+        run: npm run copy:web
+      - name: Generate Android project
+        run: npx cap add android
+      - name: Install native widgets and platform integrations
+        run: bash android-native/install-native-widgets.sh
+      - name: Synchronize native project
+        run: npx cap sync android
+      - name: Build installable debug APK
+        run: cd android && chmod +x gradlew && ./gradlew assembleDebug
+      - name: Measure APK and offline payload
+        run: |
+          APK=android/app/build/outputs/apk/debug/app-debug.apk
+          test -s "$APK"
+          echo "APK bytes:"
+          stat -c '%s' "$APK"
+          echo "APK human size:"
+          ls -lh "$APK"
+          echo "APK SHA-256:"
+          sha256sum "$APK"
+          echo "Offline asset inventory:"
+          du -ah www | sort -h | tail -n 30
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SCOC-Bahri-Android-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
