@@ -45,11 +45,13 @@ for(const folder of ['content/hymns','content/videos']){
  }
 }
 
-if(library.visuals.length<14)throw new Error('Expected at least 14 offline visual lessons.');
+if(library.visuals.length<50)throw new Error('Expected at least 50 offline visual lessons.');
 for(const item of library.visuals){
- const png=path.join(root,'content',item.file);
- if(!fs.existsSync(png))throw new Error('Rendered offline infographic missing: '+item.file);
- const bytes=fs.readFileSync(png);
- if(bytes.length<50000||bytes.toString('hex',0,8)!=='89504e470d0a1a0a')throw new Error('Rendered infographic is invalid or unexpectedly small: '+item.file);
+ const asset=path.join(root,'content',item.file);
+ if(!fs.existsSync(asset))throw new Error('Rendered offline infographic missing: '+item.file);
+ const bytes=fs.readFileSync(asset);
+ const validPng=path.extname(asset).toLowerCase()==='.png'&&bytes.toString('hex',0,8)==='89504e470d0a1a0a';
+ const validJpeg=path.extname(asset).toLowerCase()==='.jpg'&&bytes[0]===0xff&&bytes[1]===0xd8&&bytes[2]===0xff;
+ if(bytes.length<50000||(!validPng&&!validJpeg))throw new Error('Rendered infographic is invalid or unexpectedly small: '+item.file);
 }
 console.log('Validated '+checked+' inline JavaScript blocks, local script paths, '+library.visuals.length+' visuals, '+library.studies.length+' Bible studies and '+library.readings.length+' reading guides.');
