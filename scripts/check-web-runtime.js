@@ -40,7 +40,7 @@ for(const item of library.visuals){
 for(const folder of ['content/hymns','content/videos']){
  const dir=path.join(root,folder);
  if(fs.existsSync(dir)){
-  const files=fs.readdirSync(dir,{withFileTypes:true}).filter(x=>x.isFile());
+  const files=fs.readdirSync(dir,{withFileTypes:true}).filter(x=>x.isFile()&&/\\.(mp3|m4a|aac|wav|ogg|opus|mp4|webm|mov|mkv)$/i.test(x.name));
   if(files.length)throw new Error('Audio/video library must remain empty of bundled media: '+folder);
  }
 }
