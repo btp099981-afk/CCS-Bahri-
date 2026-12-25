@@ -54,6 +54,28 @@ jobs:
       - name: Generate Android project
         run: npx cap add android
 
+      - name: Enforce Google Play target and compile API 36
+        run: |
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          path = Path("android/variables.gradle")
+          if not path.is_file():
+              raise SystemExit("Capacitor Android variables.gradle is missing.")
+          source = path.read_text()
+          for key in ("compileSdkVersion", "targetSdkVersion"):
+              source, count = re.subn(
+                  rf"(?m)^(\\s*{key}\\s*=\\s*)\\d+",
+                  rf"\\g<1>36",
+                  source,
+                  count=1,
+              )
+              if count != 1:
+                  raise SystemExit(f"Could not enforce {key}=36.")
+          path.write_text(source)
+          print("compileSdkVersion=36; targetSdkVersion=36")
+          PY
+
       - name: Keep bundled Bible data directly readable in APK
         run: |
           python3 - <<'PY'
@@ -193,11 +215,21 @@ jobs:
                   "assets/public/games.js",
                   "res/xml/scoc_widget_verse.xml",
                   "res/xml/scoc_widget_prayer.xml",
+                  "res/xml/scoc_widget_gospel.xml",
+                  "res/xml/scoc_widget_journey.xml",
                   "res/layout/scoc_widget.xml",
               ]
               missing = [item for item in required if item not in names]
+              forbidden = [
+                  "res/xml/scoc_widget_hymns.xml",
+                  "res/xml/scoc_widget_church.xml",
+                  "res/xml/scoc_widget_shortcuts.xml",
+              ]
+              present_forbidden = [item for item in forbidden if item in names]
               if missing:
                   raise SystemExit("APK missing required offline/native assets: " + ", ".join(missing))
+              if present_forbidden:
+                  raise SystemExit("APK contains removed widgets: " + ", ".join(present_forbidden))
               media = [n for n in names if n.lower().endswith((".mp3",".m4a",".ogg",".wav",".pdf"))]
               print("APK bytes:", apk.stat().st_size)
               print("Verified bundled Bible translations: SVD + WEB, seven data parts each")
