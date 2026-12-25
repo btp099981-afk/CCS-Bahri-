@@ -22,16 +22,63 @@ jobs:
         run: npm install
       - name: Bundle Supabase browser client
         run: cp node_modules/@supabase/supabase-js/dist/umd/supabase.js www/supabase.js
+      - name: Download licensed offline hymn recordings
+        run: npm run prepare:offline-media
       - name: Verify all first-install offline assets
         run: npm run copy:web
       - name: Generate Android project
         run: npx cap add android
+      - name: Enforce Android 9 to Android 16 SDK range
+        run: |
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          path = Path("android/variables.gradle")
+          source = path.read_text()
+          for key, value in (("minSdkVersion", 28), ("compileSdkVersion", 36), ("targetSdkVersion", 36)):
+              source, count = re.subn(rf"(?m)^(\\s*{key}\\s*=\\s*)\\d+", rf"\\g<1>{value}", source, count=1)
+              if count != 1:
+                  raise SystemExit(f"Could not enforce {key}={value}")
+          path.write_text(source)
+          gradle = Path("android/app/build.gradle")
+          g = gradle.read_text()
+          if "aaptOptions {" not in g:
+              g = g.replace("android {", "android {\\n    aaptOptions { noCompress 'json', 'ogg' }", 1)
+          else:
+              g = g.replace("noCompress 'json'", "noCompress 'json', 'ogg'")
+          if "androidResources {" not in g:
+              g = g.replace("android {", "android {\\n    androidResources { noCompress += ['json', 'ogg'] }", 1)
+          else:
+              g = g.replace("noCompress += ['json']", "noCompress += ['json', 'ogg']")
+          gradle.write_text(g)
+          print("minSdk=28; compileSdk=36; targetSdk=36; JSON/OGG assets uncompressed")
+          PY
       - name: Install native widgets and platform integrations
         run: bash android-native/install-native-widgets.sh
       - name: Synchronize native project
         run: npx cap sync android
       - name: Build installable debug APK
         run: cd android && chmod +x gradlew && ./gradlew assembleDebug
+      - name: Verify Android 9 to Android 16 compatibility and offline audio
+        run: |
+          APK="android/app/build/outputs/apk/debug/app-debug.apk"
+          AAPT="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)"
+          BADGING="$("$AAPT" dump badging "$APK")"
+          echo "$BADGING" | grep -q "sdkVersion:'28'"
+          echo "$BADGING" | grep -q "targetSdkVersion:'36'"
+          python3 - <<'PY'
+          import zipfile
+          from pathlib import Path
+          apk = Path("android/app/build/outputs/apk/debug/app-debug.apk")
+          with zipfile.ZipFile(apk) as z:
+              files = [n for n in z.namelist() if n.startswith("assets/public/content/hymns/") and n.endswith(".ogg")]
+              total = sum(z.getinfo(n).file_size for n in files)
+              if len(files) != 6 or total < 27000000:
+                  raise SystemExit(f"Expected six offline hymn tracks >=27MB; got {len(files)} files / {total} bytes")
+              if any(z.read(n)[:4] != b"OggS" for n in files):
+                  raise SystemExit("Invalid bundled Ogg audio file")
+              print("Verified Android 9–16; offline audio:", len(files), "tracks,", total, "bytes")
+          PY
       - name: Measure APK and offline payload
         run: |
           APK=android/app/build/outputs/apk/debug/app-debug.apk

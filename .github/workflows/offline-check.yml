@@ -39,6 +39,20 @@ jobs:
           node --check www/premium-mobile.js
           node --check www/app-upgrade.js
           bash -n android-native/install-native-widgets.sh
+          bash -n scripts/download-offline-hymns.sh
+          python3 - <<'PY'
+          import json, pathlib
+          library = json.loads(pathlib.Path('www/content/starter-library-ar.json').read_text())
+          tracks = [item for item in library.get('hymns', []) if item.get('audio_url', '').startswith('./content/hymns/')]
+          if len(tracks) < 6:
+              raise SystemExit(f'Expected six offline hymn entries, found {len(tracks)}')
+          sw = pathlib.Path('www/sw.js').read_text()
+          for item in tracks:
+              path = item['audio_url'].removeprefix('./')
+              if path not in sw:
+                  raise SystemExit(f'Missing offline cache entry for {path}')
+          print(f'Validated {len(tracks)} offline hymn records and cache paths.')
+          PY
           grep -q 'schedulePrayerReminder' android-native/app/src/main/java/org/scocbahri/church/ScocWidgetsPlugin.java
           grep -q 'ScocPrayerReminderReceiver' android-native/app/src/main/java/org/scocbahri/church/ScocPrayerReminderReceiver.java
           grep -q 'BOOT_COMPLETED' android-native/app/src/main/java/org/scocbahri/church/ScocPrayerBootReceiver.java
