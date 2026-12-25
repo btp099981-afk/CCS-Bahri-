@@ -32,7 +32,7 @@ public class MainActivity extends BridgeActivity {
             return;
         }
         webView.evaluateJavascript(
-            "(function(){return window.__scocHandleAndroidBack ? window.__scocHandleSystemBack() === true : false;})()",
+            "(function(){return window.__scocHandleAndroidBack ? window.__scocHandleAndroidBack() === true : false;})()",
             handled -> {
                 if ("true".equals(handled)) {
                     return;
