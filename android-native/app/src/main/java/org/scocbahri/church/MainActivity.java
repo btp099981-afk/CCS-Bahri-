@@ -10,6 +10,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(ScocWidgetsPlugin.class);
+        registerPlugin(ScocQrScannerPlugin.class);
         super.onCreate(savedInstanceState);
         routeFromWidget(getIntent());
     }
