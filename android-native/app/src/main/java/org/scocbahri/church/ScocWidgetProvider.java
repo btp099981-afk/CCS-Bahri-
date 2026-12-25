@@ -42,20 +42,16 @@ public class ScocWidgetProvider extends AppWidgetProvider {
     private String destinationForType(String type) {
         switch (type) {
             case "prayer": return "prayer";
-            case "hymns": return "hymns";
             case "gospel": return "knowledge";
-            case "church": return "events";
             case "journey": return "offline";
-            case "shortcuts": return "home";
             default: return "bible";
         }
     }
 
     public static void updateAll(Context context) {
         Class<?>[] providers = {
-            ScocVerseWidget.class, ScocPrayerWidget.class, ScocHymnsWidget.class,
-            ScocGospelWidget.class, ScocChurchWidget.class, ScocJourneyWidget.class,
-            ScocShortcutsWidget.class
+            ScocVerseWidget.class, ScocPrayerWidget.class,
+            ScocGospelWidget.class, ScocJourneyWidget.class
         };
         AppWidgetManager manager = AppWidgetManager.getInstance(context);
         for (Class<?> provider : providers) {
@@ -72,11 +68,8 @@ public class ScocWidgetProvider extends AppWidgetProvider {
     private String title(String type) {
         switch (type) {
             case "prayer": return "تذكير الصلاة";
-            case "hymns": return "مشغل الترانيم";
             case "gospel": return "رسالة الرجاء";
-            case "church": return "مواعيد الكنيسة";
             case "journey": return "رحلتي اليومية";
-            case "shortcuts": return "اختصارات SCOC";
             default: return "آية اليوم";
         }
     }
@@ -84,11 +77,8 @@ public class ScocWidgetProvider extends AppWidgetProvider {
     private String defaultMessage(String type) {
         switch (type) {
             case "prayer": return "حان وقت الصلاة — افتح التطبيق";
-            case "hymns": return "افتح التطبيق للاستماع إلى ترانيمك";
             case "gospel": return "رسالة رجاء جديدة — افتح التطبيق";
-            case "church": return "تحديثات ومواعيد الأعضاء المعتمدين";
             case "journey": return "تابع قراءتك وصلواتك اليومية";
-            case "shortcuts": return "الكتاب المقدس • الصلاة • الترانيم";
             default: return "افتح SCOC Bahri لقراءة كلمة اليوم";
         }
     }
