@@ -52,6 +52,7 @@ Deno.serve(async (req: Request) => {
     admin.from("ccs_prayer_requests").select("id").eq("reviewed_by", user.id).limit(1),
     admin.from("ccs_prayer_moderators").select("id").eq("assigned_by", user.id).limit(1),
     admin.from("ccs_bible_explanations").select("id").eq("created_by", user.id).limit(1),
+    admin.from("ccs_broadcasts").select("id").eq("created_by", user.id).limit(1),
   ]);
 
   if (checks.some((result) => result.error)) {
