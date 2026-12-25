@@ -251,7 +251,7 @@ function ensureHomeActions(){
  const input=document.createElement('input');input.type='file';input.accept='image/*';input.setAttribute('capture','environment');input.hidden=true;input.id='scoc-qr-image';document.body.appendChild(input);
  $('#scoc-home-messages').onclick=()=>{if(typeof window.showPage==='function')window.showPage('messages');renderMessages()};
  $('#scoc-home-qr').onclick=async()=>{
-  const nativeScanner=window.Capacitor?.Plugins?.ScocQrScanner;
+  const nativeScanner=window.Capacitor?.registerPlugin?.('ScocQrScanner')||window.Capacitor?.Plugins?.ScocQrScanner;
   if(nativeScanner?.scan){
    try{
     const result=await nativeScanner.scan();
