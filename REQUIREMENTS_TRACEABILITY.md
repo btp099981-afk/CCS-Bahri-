@@ -118,3 +118,20 @@
 - نقل/إعادة تنفيذ الوظائف مع الحفاظ على APIs وبيانات Supabase وسياسات RLS الحالية.
 - لا تُنقل مفاتيح الخدمة أو كلمات المرور إلى التطبيق.
 - لا يُعلن أي بند مكتمل إلا بعد اختبار آلي أو يدوي موثق.
+
+
+## تحقق بناء Android اللاحق — 25 ديسمبر 2026، 17:16 UTC
+
+تم فحص مخرجات GitHub Actions الفعلية للـ commit `de1bef09fa64623df20fc4f757eeb7ba8e5be148`:
+
+- Workflow `Android APK and Release bundle`: نجح البناء (run `51820127391`).
+- Workflow `SCOC Bahri debug APK`: نجح البناء (run `51820127429`).
+- Workflow `Offline foundation checks`: نجح فحص JavaScript والربط الأساسي (run `51820134015`).
+- Release APK المستخرج من artifact: **22,523,776 bytes**.
+- Release AAB المستخرج من artifact: **7,127,259 bytes**.
+- APK يحتوي على ملفات Bible SVD وWEB المضمنة وأصول الويب؛ هذا يثبت تضمين تلك الأصول، ولا يثبت اختبار جميع الوظائف.
+- توقيع APK يحتوي شهادة ذاتية التوقيع؛ بصمة SHA-256 للشهادة: `45:94:21:FC:A9:BB:D6:E2:63:58:DE:14:4A:BC:15:36:B2:42:9B:80:B6:C0:01:7C:2C:C9:2B:E9:15:E9:76:5E`. تم التحقق من توقيع JAR بواسطة `jarsigner`، لكن هذا لا يغني عن فحص Android `apksigner` على بيئة SDK.
+- فحص APK نفسه أكد أن application ID هو `org.scocbahri.church.mobile`، وليس `com.scoc.bahri`.
+- **تنبيه حاسم:** هذه المخرجات مبنية من Capacitor/HTML/JavaScript وليست Flutter/Dart. نجاح البناء لا يعني اكتمال مواصفات Flutter ولا جاهزية هذا الإصدار للنشر تحت الحزمة المطلوبة.
+- لم يتم اختبار التثبيت والتشغيل على جهاز Android فعلي في هذه المرحلة، ولم يتم إثبات صلاحيات الخادم أو Google OAuth أو تدفقات الإدارة end-to-end.
+- لا تستخدم هذه الـ APK/AAB كإصدار نهائي للمواصفة الحالية؛ هما مخرجات بناء تدقيقية للفرع الحالي فقط.
