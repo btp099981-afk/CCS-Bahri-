@@ -1,0 +1,69 @@
+name: Build SCOC Bahri from Claude handoff
+
+on:
+  push:
+    branches:
+      - feature/scoc-bahri-complete-offline-upgrade
+    paths:
+      - '.github/workflows/handoff-android-build.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-debug:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout complete Android source
+        uses: actions/checkout@v4
+        with:
+          ref: feature/scoc-bahri-complete-offline-upgrade
+      - name: Download and validate Claude handoff
+        run: |
+          set -euo pipefail
+          curl -fL "https://raw.githubusercontent.com/btp099981-afk/CCS-Bahri-/main/SCOC_Bahri_handoff.zip" -o "$RUNNER_TEMP/SCOC_Bahri_handoff.zip"
+          unzip -t "$RUNNER_TEMP/SCOC_Bahri_handoff.zip"
+          mkdir -p "$RUNNER_TEMP/handoff"
+          unzip -oq "$RUNNER_TEMP/SCOC_Bahri_handoff.zip" -d "$RUNNER_TEMP/handoff"
+      - name: Apply handoff fixes safely
+        run: |
+          set -euo pipefail
+          cd "$GITHUB_WORKSPACE"
+          if git apply --check "$RUNNER_TEMP/handoff/fixes.patch"; then
+            git apply "$RUNNER_TEMP/handoff/fixes.patch"
+          else
+            echo "Patch context differs from current source; refusing unsafe automatic overwrite."
+            exit 1
+          fi
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install dependencies
+        run: npm install
+      - name: Bundle Supabase client
+        run: cp node_modules/@supabase/supabase-js/dist/umd/supabase.js www/supabase.js
+      - name: Generate Android project
+        run: npx cap add android
+      - name: Install native SCOC widgets and plugins
+        run: bash android-native/install-native-widgets.sh
+      - name: Sync Android assets
+        run: npx cap sync android
+      - name: Build debug APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+      - name: Verify APK
+        run: |
+          test -s android/app/build/outputs/apk/debug/app-debug.apk
+          ls -lh android/app/build/outputs/apk/debug/app-debug.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: scoc-bahri-handoff-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
