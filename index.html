@@ -297,6 +297,15 @@ const OWNER_ADMIN_EMAIL="btp099981@gmail.com";
 let supabaseClient=null,currentUser=null,currentProfile=null;
 function isOwnerAdmin(){return !!currentUser&&!!currentProfile&&currentProfile.role==='admin'&&currentProfile.is_active!==false&&String(currentUser.email||'').toLowerCase()===OWNER_ADMIN_EMAIL;}
 window.SCOC_OFFLINE_HANDLERS=window.SCOC_OFFLINE_HANDLERS||{};
+
+document.addEventListener('click',async event=>{
+ const button=event.target.closest('[data-save-public-file]');if(!button)return;
+ if(!window.SCOCOffline?.download){toast('ميزة الحفظ دون إنترنت غير متاحة.');return}
+ button.disabled=true;const label=button.textContent;button.textContent='جارٍ الحفظ...';
+ try{await window.SCOCOffline.download(button.dataset.savePublicFile,button.dataset.fileTitle||'محتوى كنسي');button.textContent='✓ محفوظ على الجهاز'}
+ catch(error){button.disabled=false;button.textContent=label;toast('تعذر حفظ الملف: '+(error.message||error))}
+});
+
 window.SCOC_OFFLINE_HANDLERS['prayer-request']=async payload=>{if(!supabaseClient||!navigator.onLine)return false;const {error}=await supabaseClient.from('ccs_prayer_requests').insert(payload);return !error};
 window.SCOC_OFFLINE_HANDLERS['ministry-signup']=async payload=>{if(!supabaseClient||!navigator.onLine)return false;const {error}=await supabaseClient.from('ccs_ministry_signups').insert(payload);return !error};
 let sermons=[];
@@ -353,7 +362,7 @@ async function renderSermons(){
  updateAdminCounts();
  const q=(document.getElementById("sermonSearch")?.value||"").toLowerCase(),cat=document.getElementById("sermonCategory")?.value||"";
  const list=sermons.filter(x=>(x.title+" "+x.desc).toLowerCase().includes(q)&&(!cat||x.category===cat));
- box.innerHTML=list.map(x=>{const url=x.url?safeUrl(x.url):"",audio=url&&/\.(mp3|m4a|ogg|oga|wav|aac|opus)(?:[?#].*)?$/i.test(url),video=url&&/\.(mp4|webm|mov)(?:[?#].*)?$/i.test(url),media=audio?'<audio controls preload="none" style="width:100%;margin-top:14px" src="'+url+'"></audio>':video?'<video controls preload="none" style="width:100%;margin-top:14px" src="'+url+'"></video>':url?'<a class="btn soft" style="margin-top:14px" href="'+url+'" target="_blank" rel="noopener">فتح المادة ↗</a>':"";return '<article class="card"><div class="card-icon">📖</div><span class="pill">'+esc(x.category)+'</span><h3 style="margin-top:12px">'+esc(x.title)+'</h3><p>'+esc(x.desc)+'</p><div class="meta"><span>'+esc(fmtDate(x.date))+'</span></div>'+media+'</article>'}).join('')||'<div class="empty">لا توجد عظات منشورة حالياً.</div>';
+ box.innerHTML=list.map(x=>{const url=x.url?safeUrl(x.url):"",audio=url&&/\.(mp3|m4a|ogg|oga|wav|aac|opus)(?:[?#].*)?$/i.test(url),video=url&&/\.(mp4|webm|mov)(?:[?#].*)?$/i.test(url),media=audio?'<audio controls preload="none" style="width:100%;margin-top:14px" src="'+url+'"></audio>':video?'<video controls preload="none" style="width:100%;margin-top:14px" src="'+url+'"></video>':url?'<a class="btn soft" style="margin-top:14px" href="'+url+'" target="_blank" rel="noopener">فتح المادة ↗</a>':"";return '<article class="card"><div class="card-icon">📖</div><span class="pill">'+esc(x.category)+'</span><h3 style="margin-top:12px">'+esc(x.title)+'</h3><p>'+esc(x.desc)+'</p><div class="meta"><span>'+esc(fmtDate(x.date))+'</span></div>'+media+(url?'<button type="button" data-save-public-file="'+esc(url)+'" data-file-title="'+esc(x.title)+'">تنزيل للاستماع أو القراءة دون إنترنت</button>':'')+'</article>'}).join('')||'<div class="empty">لا توجد عظات منشورة حالياً.</div>';
 }
 async function renderLibrary(){
  const box=document.getElementById("libraryGrid");if(!box)return;
@@ -368,7 +377,7 @@ async function renderLibrary(){
  updateAdminCounts();
  const q=(document.getElementById("librarySearch")?.value||"").toLowerCase(),type=document.getElementById("libraryType")?.value||"";
  const list=library.filter(x=>(x.title+" "+x.desc).toLowerCase().includes(q)&&(!type||x.type===type));
- box.innerHTML=list.map(x=>'<article class="card"><div class="library-item"><div class="file-icon">'+esc((x.type||"FILE").slice(0,4))+'</div><div><h3>'+esc(x.title)+'</h3><p>'+esc(x.type)+' • '+esc(x.desc)+'</p></div></div><a class="btn soft" style="margin-top:16px" href="'+safeUrl(x.url)+'" target="_blank" rel="noopener">فتح / تنزيل الملف ↗</a></article>').join('')||'<div class="empty">لا توجد ملفات منشورة حالياً.</div>';
+ box.innerHTML=list.map(x=>'<article class="card"><div class="library-item"><div class="file-icon">'+esc((x.type||"FILE").slice(0,4))+'</div><div><h3>'+esc(x.title)+'</h3><p>'+esc(x.type)+' • '+esc(x.desc)+'</p></div></div><a class="btn soft" style="margin-top:16px" href="'+safeUrl(x.url)+'" target="_blank" rel="noopener">فتح / تنزيل الملف ↗</a>'+(x.url?'<button type="button" data-save-public-file="'+esc(x.url)+'" data-file-title="'+esc(x.title)+'">حفظ على الجهاز</button>':'')+'</article>').join('')||'<div class="empty">لا توجد ملفات منشورة حالياً.</div>';
 }
 async function refreshEventsFromCloud(){
  const offline=window.SCOCOffline;let data=null;
