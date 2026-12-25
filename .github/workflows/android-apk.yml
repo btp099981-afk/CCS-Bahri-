@@ -35,6 +35,9 @@ jobs:
       - name: Bundle Supabase client for offline Android
         run: cp node_modules/@supabase/supabase-js/dist/umd/supabase.js www/supabase.js
 
+      - name: Verify all first-install offline assets
+        run: npm run copy:web
+
       - name: Generate Android project
         run: npx cap add android
 
@@ -65,6 +68,7 @@ jobs:
         run: npx cap sync android
 
       - name: Prepare Android release signing
+        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' && secrets.ANDROID_KEY_ALIAS != '' && secrets.ANDROID_KEYSTORE_PASSWORD != '' && secrets.ANDROID_KEY_PASSWORD != '' }}
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
@@ -126,6 +130,7 @@ jobs:
         run: export ANDROID_KEYSTORE_FILE="$GITHUB_WORKSPACE/android/app/scoc-bahri-upload.jks" && cd android && chmod +x gradlew && ./gradlew assembleDebug
 
       - name: Build signed release APK and AAB
+        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' && secrets.ANDROID_KEY_ALIAS != '' && secrets.ANDROID_KEYSTORE_PASSWORD != '' && secrets.ANDROID_KEY_PASSWORD != '' }}
         env:
           ANDROID_KEYSTORE_FILE: ${{ github.workspace }}/android/app/scoc-bahri-upload.jks
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
@@ -134,6 +139,7 @@ jobs:
         run: export ANDROID_KEYSTORE_FILE="$GITHUB_WORKSPACE/android/app/scoc-bahri-upload.jks" && cd android && ./gradlew assembleRelease bundleRelease
 
       - name: Verify build outputs and release signatures
+        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' && secrets.ANDROID_KEY_ALIAS != '' && secrets.ANDROID_KEYSTORE_PASSWORD != '' && secrets.ANDROID_KEY_PASSWORD != '' }}
         run: |
           set -euo pipefail
           DEBUG_APK=android/app/build/outputs/apk/debug/app-debug.apk
@@ -147,6 +153,14 @@ jobs:
           "$APKSIGNER" verify --verbose --print-certs "$RELEASE_APK"
           jarsigner -verify -certs "$RELEASE_AAB"
 
+      - name: Report debug APK size and checksum
+        run: |
+          APK=android/app/build/outputs/apk/debug/app-debug.apk
+          test -s "$APK"
+          stat -c 'APK_BYTES=%s' "$APK"
+          ls -lh "$APK"
+          sha256sum "$APK"
+
       - uses: actions/upload-artifact@v4
         with:
           name: scoc-bahri-debug-apk
@@ -154,12 +168,14 @@ jobs:
           if-no-files-found: error
 
       - uses: actions/upload-artifact@v4
+        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' && secrets.ANDROID_KEY_ALIAS != '' && secrets.ANDROID_KEYSTORE_PASSWORD != '' && secrets.ANDROID_KEY_PASSWORD != '' }}
         with:
           name: scoc-bahri-release-apk
           path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
 
       - uses: actions/upload-artifact@v4
+        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' && secrets.ANDROID_KEY_ALIAS != '' && secrets.ANDROID_KEYSTORE_PASSWORD != '' && secrets.ANDROID_KEY_PASSWORD != '' }}
         with:
           name: scoc-bahri-release-aab
           path: android/app/build/outputs/bundle/release/app-release.aab
