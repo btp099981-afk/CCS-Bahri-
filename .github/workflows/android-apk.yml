@@ -35,6 +35,9 @@ jobs:
       - name: Bundle Supabase client for offline Android
         run: cp node_modules/@supabase/supabase-js/dist/umd/supabase.js www/supabase.js
 
+      - name: Download licensed offline hymn recordings
+        run: npm run prepare:offline-media
+
       - name: Verify all first-install offline assets
         run: npm run copy:web
 
@@ -87,9 +90,9 @@ jobs:
               raise SystemExit("Could not find Android Gradle configuration block.")
           # Keep the full bundled Bible JSON directly readable from the APK.
           if "aaptOptions {" not in source:
-              source = source.replace(marker, marker + "\n    aaptOptions { noCompress 'json' }", 1)
+              source = source.replace(marker, marker + "\n    aaptOptions { noCompress 'json', 'ogg' }", 1)
           if "androidResources {" not in source:
-              source = source.replace(marker, marker + "\n    androidResources { noCompress += ['json'] }", 1)
+              source = source.replace(marker, marker + "\n    androidResources { noCompress += ['json', 'ogg'] }", 1)
           path.write_text(source)
           PY
 
@@ -223,6 +226,12 @@ jobs:
                   "assets/public/bible-data/web-01.json",
                   "assets/public/bible-data/web-07.json",
                   "assets/public/content/starter-library-ar.json",
+                  "assets/public/content/hymns/my-jesus-i-love-thee.ogg",
+                  "assets/public/content/hymns/be-thou-my-vision.ogg",
+                  "assets/public/content/hymns/abide-with-me.ogg",
+                  "assets/public/content/hymns/praise-my-soul.ogg",
+                  "assets/public/content/hymns/let-saints-sing.ogg",
+                  "assets/public/content/hymns/holy-holy-holy.ogg",
                   "assets/public/games.js",
                   "res/xml/scoc_widget_verse.xml",
                   "res/xml/scoc_widget_prayer.xml",
@@ -242,7 +251,15 @@ jobs:
               if present_forbidden:
                   raise SystemExit("APK contains removed widgets: " + ", ".join(present_forbidden))
               media = [n for n in names if n.lower().endswith((".mp3",".m4a",".ogg",".wav",".pdf"))]
+              hymn_files = [n for n in names if n.startswith("assets/public/content/hymns/") and n.endswith(".ogg")]
+              hymn_bytes = sum(z.getinfo(n).file_size for n in hymn_files)
+              if len(hymn_files) < 6 or hymn_bytes < 27000000:
+                  raise SystemExit(f"Offline hymn payload incomplete: {len(hymn_files)} files, {hymn_bytes} bytes")
+              for name in hymn_files:
+                  if z.read(name)[:4] != b"OggS":
+                      raise SystemExit(f"Invalid Ogg audio file: {name}")
               print("APK bytes:", apk.stat().st_size)
+              print("Offline hymn tracks:", len(hymn_files), "payload bytes:", hymn_bytes)
               print("Verified bundled Bible translations: SVD + WEB, seven data parts each")
               print("Verified starter library and offline games")
               print("Verified Android widget resources")
@@ -304,6 +321,12 @@ jobs:
           test -s "$DEBUG_APK"
           test -s "$RELEASE_APK"
           test -s "$RELEASE_AAB"
+          RELEASE_BYTES="$(stat -c '%s' "$RELEASE_APK")"
+          echo "RELEASE_APK_BYTES=$RELEASE_BYTES"
+          if [ "$RELEASE_BYTES" -lt 50000000 ]; then
+            echo "Release APK is below the 50,000,000-byte content target."
+            exit 1
+          fi
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
           test -n "$APKSIGNER"
           "$APKSIGNER" verify --verbose --print-certs "$RELEASE_APK"
