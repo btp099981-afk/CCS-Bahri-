@@ -236,17 +236,31 @@ jobs:
             adb shell settings put global animator_duration_scale 0
             adb install -r android/app/build/outputs/apk/debug/app-debug.apk
             adb shell monkey -p com.scoc.bahri 1
-            sleep 12
-            # UIAutomator exposes the native WebView container, not the HTML
-            # text/DOM rendered inside it. Do not assert Arabic page copy here.
-            APP_PID="$(adb shell pidof com.scoc.bahri | tr -d '\\r')"
-            test -n "$APP_PID" || { adb logcat -d -t 1200; echo "SCOC process is not running"; exit 1; }
+            # The software-rendered emulator can take longer than usual to
+            # finish Chromium/WebView startup. Poll the process table instead
+            # of relying on a single pidof call during a slow boot.
+            APP_PID=""
+            for attempt in $(seq 1 30); do
+              APP_PROCESSES="$(adb shell ps -A 2>/dev/null | tr -d '\\r' || true)"
+              APP_LINE="$(printf '%s\\n' "$APP_PROCESSES" | awk '$NF == "com.scoc.bahri" {print; exit}')"
+              if [ -n "$APP_LINE" ]; then
+                APP_PID="$(printf '%s\\n' "$APP_LINE" | awk '{print $2}')"
+                break
+              fi
+              sleep 2
+            done
+            if [ -z "$APP_PID" ]; then
+              echo "SCOC process did not remain alive after launch."
+              adb shell dumpsys activity activities || true
+              adb logcat -d -t 2000
+              exit 1
+            fi
             adb shell dumpsys activity activities > scoc-activities.txt
-            grep -q 'com.scoc.bahri' scoc-activities.txt || { cat scoc-activities.txt; echo "SCOC activity is not present"; exit 1; }
+            grep -q 'com.scoc.bahri/.MainActivity' scoc-activities.txt || { cat scoc-activities.txt; echo "SCOC MainActivity is not present"; exit 1; }
             adb shell uiautomator dump /sdcard/scoc-ui.xml >/dev/null
             adb pull /sdcard/scoc-ui.xml scoc-ui.xml >/dev/null
             grep -q 'WebView' scoc-ui.xml || { cat scoc-ui.xml; echo "Native WebView container was not found"; exit 1; }
-            echo "Android emulator startup verified: SCOC process (PID $APP_PID), activity, and WebView are alive."
+            echo "Android emulator startup verified: SCOC process (PID $APP_PID), MainActivity, and WebView are alive."
             cat scoc-ui.xml
 
       - name: Verify Android 9 to Android 16 compatibility
