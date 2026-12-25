@@ -94,7 +94,7 @@ async function buildWordIndex(translationId,books,onProgress){
  const index=new Map();
  let processed=0;
  for(const verse of rows){
-  const tokens=String(verse.verse_text||'').match(/[\\p{L}\\p{M}]+/gu)||[];
+  const tokens=String(verse.verse_text||'').match(/[\p{L}\p{M}]+/gu)||[];
   const frequency=new Map();
   for(const token of tokens){
    const word=normalize(token);
@@ -202,6 +202,8 @@ async function installBundledTranslation(translationId,code,onProgress){
  }
  const count=await stats(translationId);
  if(count<expected)throw new Error('اكتمل تحميل جزء من النص فقط ('+count+' من '+expected+' آية).');
+ const catalog=await getBundledCatalog();
+ await buildWordIndex(translationId,catalog.books,onProgress);
  const db=await open();
  await done(db,META,'readwrite',s=>s.put({key:'download:'+translationId,total:count,source:'bundled',savedAt:Date.now()}));
  return count;
