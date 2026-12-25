@@ -13,94 +13,160 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Extract supplied project
+      - name: Extract Claude project
         shell: bash
         run: |
           set -euo pipefail
           test -s SCOC-Bahri-fixed.zip
           mkdir -p "$GITHUB_WORKSPACE/unpacked"
-          unzip -q "$GITHUB_WORKSPACE/SCOC-Bahri-fixed.zip" -d "$GITHUB_WORKSPACE/unpacked"
-          echo "ZIP contents extracted:"
-          find "$GITHUB_WORKSPACE/unpacked" -maxdepth 4 -type f | head -250
+          unzip -q SCOC-Bahri-fixed.zip -d "$GITHUB_WORKSPACE/unpacked"
+          PROJECT_DIR="$(find "$GITHUB_WORKSPACE/unpacked" -type f -name package.json -not -path '*/node_modules/*' -print -quit | xargs dirname)"
+          test -f "$PROJECT_DIR/capacitor.config.ts"
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+          echo "Capacitor project: $PROJECT_DIR"
+          find "$PROJECT_DIR" -maxdepth 2 -type f | head -120
 
-      - name: Set up Java 17
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: unpacked/CCS-Bahri--feature-scoc-functional-rebuild-2026/package-lock.json
+
+      - name: Set up Java 21
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: "21"
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-        with:
-          packages: |
-            platform-tools
-            platforms;android-35
-            build-tools;35.0.0
-
-      - name: Build supplied Android project
+      - name: Prepare Android SDK
         shell: bash
         run: |
           set -euo pipefail
-          ROOT="$GITHUB_WORKSPACE/unpacked"
-          GRADLE_WRAPPER="$(find "$ROOT" -type f -name gradlew -print -quit)"
-          FLUTTER_PROJECT="$(find "$ROOT" -type f -name pubspec.yaml -print -quit)"
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
+          test -x "$SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          "$SDKMANAGER" "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+          echo "Android SDK packages ready."
 
-          if [ -n "$GRADLE_WRAPPER" ]; then
-            PROJECT_DIR="$(dirname "$GRADLE_WRAPPER")"
-            cd "$PROJECT_DIR"
-            chmod +x ./gradlew
-            ./gradlew --no-daemon assembleRelease --stacktrace
-          elif [ -n "$FLUTTER_PROJECT" ]; then
-            PROJECT_DIR="$(dirname "$FLUTTER_PROJECT")"
-            echo "Flutter project detected at $PROJECT_DIR"
-            echo "FLUTTER_PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
-          else
-            echo "::error::No Gradle wrapper or Flutter pubspec.yaml found in the supplied ZIP."
-            exit 1
+      - name: Install JavaScript dependencies
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: npm install
+
+      - name: Bundle Supabase browser client
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: cp node_modules/@supabase/supabase-js/dist/umd/supabase.js www/supabase.js
+
+      - name: Generate offline Bible infographics
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: |
+          if [ -f scripts/generate-offline-infographics.py ]; then
+            python3 -m pip install --quiet cairosvg pillow
+            python3 scripts/generate-offline-infographics.py
           fi
 
-      - name: Set up Flutter if project requires it
-        if: ${{ env.FLUTTER_PROJECT_DIR != '' }}
-        uses: subosito/flutter-action@v2
+      - name: Validate web runtime and prepare web assets
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: |
+          node scripts/check-web-runtime.js
+          npm run copy:web
+
+      - name: Generate native Android project
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: npx cap add android
+
+      - name: Configure Android SDK levels and offline assets
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: |
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          path = Path("android/variables.gradle")
+          source = path.read_text()
+          for key, value in (("minSdkVersion", 28), ("compileSdkVersion", 36), ("targetSdkVersion", 36)):
+              source, count = re.subn(rf"(?m)^(\\s*{key}\\s*=\\s*)\\d+", rf"\\g<1>{value}", source, count=1)
+              if count != 1:
+                  raise SystemExit(f"Could not set {key}={value}")
+          path.write_text(source)
+          gradle = Path("android/app/build.gradle")
+          source = gradle.read_text()
+          if "aaptOptions {" not in source:
+              source = source.replace("android {", "android {\\n    aaptOptions { noCompress 'json', 'ogg' }", 1)
+          if "androidResources {" not in source:
+              source = source.replace("android {", "android {\\n    androidResources { noCompress += ['json', 'ogg'] }", 1)
+          gradle.write_text(source)
+          print("Android minSdk 28 / compileSdk 36 / targetSdk 36 configured.")
+          PY
+
+      - name: Install native widgets
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: bash android-native/install-native-widgets.sh
+
+      - name: Synchronize Capacitor Android project
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: npx cap sync android
+
+      - name: Build installable Android APK
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: |
+          set -euo pipefail
+          cd android
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleDebug assembleRelease
+
+      - name: Verify APK and offline resources
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: |
+          set -euo pipefail
+          DEBUG_APK="android/app/build/outputs/apk/debug/app-debug.apk"
+          RELEASE_APK="android/app/build/outputs/apk/release/app-release-unsigned.apk"
+          test -s "$DEBUG_APK"
+          echo "DEBUG_APK_BYTES=$(stat -c '%s' "$DEBUG_APK")"
+          ls -lh "$DEBUG_APK"
+          sha256sum "$DEBUG_APK"
+          if [ -s "$RELEASE_APK" ]; then
+            echo "RELEASE_APK_BYTES=$(stat -c '%s' "$RELEASE_APK")"
+            ls -lh "$RELEASE_APK"
+          fi
+          python3 - <<'PY'
+          import zipfile
+          from pathlib import Path
+          apk = Path("android/app/build/outputs/apk/debug/app-debug.apk")
+          with zipfile.ZipFile(apk) as z:
+              names = set(z.namelist())
+              required = [
+                  "assets/public/bible-data/catalog.json",
+                  "assets/public/bible-data/svd-01.json",
+                  "assets/public/bible-data/web-01.json",
+                  "assets/public/content/starter-library-ar.json",
+                  "assets/public/content/learning-library-ar.json",
+                  "assets/public/visual-library.js",
+                  "assets/public/games.js",
+              ]
+              missing = [name for name in required if name not in names]
+              if missing:
+                  raise SystemExit("Missing offline resources: " + ", ".join(missing))
+              print("Verified core offline Bible, learning library, visual library and games.")
+          PY
+
+      - name: Upload installable debug APK
+        uses: actions/upload-artifact@v4
         with:
-          channel: stable
+          name: SCOC-Bahri-Claude-Debug-APK
+          path: ${{ env.PROJECT_DIR }}/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
 
-      - name: Build Flutter release APK
-        if: ${{ env.FLUTTER_PROJECT_DIR != '' }}
-        working-directory: ${{ env.FLUTTER_PROJECT_DIR }}
-        run: |
-          flutter pub get
-          flutter build apk --release
-
-      - name: Collect APK and build diagnostics
-        if: always()
-        shell: bash
-        run: |
-          mkdir -p "$GITHUB_WORKSPACE/build-report"
-          find "$GITHUB_WORKSPACE/unpacked" -type f \( -name "*.apk" -o -name "*.aab" \) -print 2>/dev/null | tee "$GITHUB_WORKSPACE/build-report/artifacts.txt" || true
-          find "$GITHUB_WORKSPACE/unpacked" -maxdepth 5 -type f \( -name "settings.gradle" -o -name "settings.gradle.kts" -o -name "build.gradle" -o -name "build.gradle.kts" -o -name "pubspec.yaml" -o -name "gradle-wrapper.properties" \) -print 2>/dev/null > "$GITHUB_WORKSPACE/build-report/project-files.txt" || true
-
-      - name: Upload release APK
+      - name: Upload release APK if generated
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: SCOC-Bahri-Release-APK
-          path: |
-            unpacked/**/build/outputs/apk/release/*.apk
-            unpacked/**/build/app/outputs/flutter-apk/*.apk
-          if-no-files-found: error
-          retention-days: 14
-
-      - name: Upload build report
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: SCOC-Bahri-Build-Report
-          path: build-report/
+          name: SCOC-Bahri-Claude-Release-APK
+          path: ${{ env.PROJECT_DIR }}/android/app/build/outputs/apk/release/*.apk
           if-no-files-found: warn
-          retention-days: 14
+          retention-days: 30
