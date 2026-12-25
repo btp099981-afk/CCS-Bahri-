@@ -432,12 +432,12 @@ async function addEvent(ev){ev.preventDefault();if(!supabaseClient||!isOwnerAdmi
 // --- Public Bible reader and service signup ---
 async function renderPublicBible(){
  const bookSel=document.getElementById("publicBibleBook"),chapterSel=document.getElementById("publicBibleChapter");
- if(!bookSel||!supabaseClient)return;
+ if(!bookSel)return;
  const passage=document.getElementById("publicBiblePassage");
  try{
   let books=[],translations=[];
   try{
-   if(!navigator.onLine)throw new Error("offline");
+   if(!navigator.onLine||!supabaseClient)throw new Error("offline");
    const [booksRes,translationRes]=await Promise.all([
     supabaseClient.from("ccs_bible_books").select("id,name_ar,name_en,chapter_count,canonical_order").order("canonical_order"),
     supabaseClient.from("ccs_bible_translations").select("id,name_ar,code,copyright_notice,source_url").eq("is_active",true).order("created_at")
@@ -447,8 +447,14 @@ async function renderPublicBible(){
    if(window.SCOCBibleOffline)await window.SCOCBibleOffline.saveMeta(books,translations);
   }catch(networkError){
    const cached=window.SCOCBibleOffline?await window.SCOCBibleOffline.getMeta():null;
-   if(!cached)throw networkError;
-   books=cached.books||[];translations=cached.translations||[];
+   if(cached){books=cached.books||[];translations=cached.translations||[];}
+  }
+  if(window.SCOCBibleOffline?.getBundledCatalog){
+   const bundled=await window.SCOCBibleOffline.getBundledCatalog();
+   if(!books.length||books.length!==66)books=bundled.books||[];
+   if(!translations.some(t=>String(t.code).toUpperCase()==="AVD"))translations.push(bundled.translations[0]);
+   if(!translations.some(t=>String(t.code).toUpperCase()==="KJV"))translations.push(bundled.translations[1]);
+   await window.SCOCBibleOffline.saveMeta(books,translations);
   }
   const translationSel=document.getElementById("publicBibleTranslationSelect"),previousTranslation=translationSel.value;
   if(!books.length||!translations.length)throw new Error("لم يتم إعداد فهرس الأسفار أو الترجمة بعد.");
@@ -468,9 +474,19 @@ async function renderPublicBible(){
    const book=books.find(b=>String(b.id)===bookSel.value);if(!book)return;
    const n=Number(chapterSel.value)||1;
    let data=null;
-   if(navigator.onLine){
+   if(window.SCOCBibleOffline&&["AVD","SVD","KJV"].includes(String(translation.code).toUpperCase())){
+    const cachedCount=await window.SCOCBibleOffline.stats(translation.id);
+    const expected=String(translation.code).toUpperCase()==="KJV"?31102:31104;
+    if(cachedCount<expected){
+     const status=document.getElementById("publicBibleOfflineStatus");
+     if(status)status.textContent="جارٍ تجهيز النص الكامل للعمل دون إنترنت...";
+     await window.SCOCBibleOffline.installBundledTranslation(translation.id,translation.code,(count)=>{if(status)status.textContent="جارٍ حفظ "+count.toLocaleString("ar")+" آية على الجهاز..."});
+     if(status)status.textContent="تم تجهيز هذه الترجمة بالكامل للعمل دون إنترنت.";
+    }
+   }
+   if(navigator.onLine&&supabaseClient){
     const result=await supabaseClient.from("ccs_bible_verses").select("book_id,chapter_number,verse_number,verse_text").eq("translation_id",translation.id).eq("book_id",book.id).eq("chapter_number",n).order("verse_number").limit(250);
-    if(!result.error){data=result.data||[];if(window.SCOCBibleOffline)await window.SCOCBibleOffline.saveRows(translation.id,data);}
+    if(!result.error){data=result.data||[];if(!data.length)data=null;else if(window.SCOCBibleOffline)await window.SCOCBibleOffline.saveRows(translation.id,data);}
    }
    if(data===null&&window.SCOCBibleOffline)data=await window.SCOCBibleOffline.getChapter(translation.id,book.id,n);
    if(data===null)throw new Error("لا يوجد اتصال أو نسخة محفوظة لهذا الإصحاح. اتصل بالإنترنت لتنزيل الكتاب المقدس أولاً.");
