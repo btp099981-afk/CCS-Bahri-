@@ -6,7 +6,7 @@
   "scripts": {
     "android": "cap open android",
     "sync": "cap sync android",
-    "build": "npm run copy:web && npx cap sync android",
+    "build": "node scripts/check-web-runtime.js && npm run copy:web && npx cap sync android",
     "copy:web": "node scripts/copy-web.js",
     "build:apk": "npm run build && cd android && ./gradlew assembleDebug"
   },
