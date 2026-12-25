@@ -1250,7 +1250,13 @@ if('serviceWorker' in navigator){
 
   document.addEventListener("click",function(event){
     var button=event.target.closest("[data-page]");
-    if(button){event.preventDefault();activatePage(button.getAttribute("data-page"));}
+    if(!button)return;
+    var name=button.getAttribute("data-page");
+    if(!name)return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if(typeof window.showPage==="function")window.showPage(name);
+    else activatePage(name);
   },true);
 })();
 </script>
