@@ -112,20 +112,18 @@ function go(name,historyPush=true){
  if(name==='games'){if(typeof window.openCCSGames==='function')window.openCCSGames();return}
  if(name==='offline'){const b=$('#scocOfflineLauncher');if(b){b.click();return}}
  if(name==='leader-channel'||name==='bulletins'){if(typeof load==='function'){load(name);return}}
- if(typeof originalShow==='function')originalShow(name);
+ if(typeof window.showPage==='function')window.showPage(name);
  current=name;
  if(historyPush&&!changing){history.pushState({scocPage:name},'', '#'+name)}
  const nav=$('.mobile-nav');if(nav)$('[data-scoc-bottom]',nav).forEach(b=>b.classList.toggle('active',b.dataset.scocBottom===name));
  if(name==='hymns')renderHymns();if(name==='latest'&&window.SCOCAppUpgrade?.renderLatest)window.SCOCAppUpgrade.renderLatest();if(name==='support'&&window.SCOCAppUpgrade?.renderSupport)window.SCOCAppUpgrade.renderSupport();if(name==='bible'&&window.SCOCAppUpgrade?.refreshBibleEditorTools)window.SCOCAppUpgrade.refreshBibleEditorTools();
 }
 function installNavigation(){
- if(typeof window.showPage==='function'&&!window.__scocNavWrapped){
-  originalShow=window.showPage;
-  window.showPage=function(name){go(name,true)};
-  window.__scocNavWrapped=true;
-  const initial=location.hash.replace('#','');if(initial&&($('#page-'+initial)))go(initial,false);else history.replaceState({scocPage:'home'},'','#home');
-  window.addEventListener('popstate',e=>{const modal=$('.modal-backdrop.show');if(modal){modal.classList.remove('show');history.pushState({scocPage:current},'', '#'+current);return}const name=e.state?.scocPage||location.hash.replace('#','')||'home';changing=true;go(name,false);changing=false});
- }
+ if(typeof window.showPage!=='function')return;
+ // The core page controller owns routing and browser history.
+ const initial=location.hash.replace('#','');
+ if(initial&&$('#page-'+initial))window.showPage(initial);
+ else if(!history.state?.scocPage)history.replaceState({scocPage:'home'},'','#home');
 }
 function improveBottomNav(){
  const nav=$('.mobile-nav');if(!nav)return;
