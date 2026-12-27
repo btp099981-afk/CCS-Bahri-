@@ -1,52 +1,49 @@
-# SCOC Bahri — Content upload checklist
+# SCOC Bahri — Content to upload from the existing admin panel
 
-This file lists media/content to prepare for the future administration panel. It does not mean an admin panel or server upload pipeline is already implemented.
+The Android app now reads the church's existing Supabase content tables. Use the existing CCS Bahri website's **Admin → Content Manager**; do not upload into GitHub or the Android APK.
 
-## Required content packages
+## What is already in the database — do not download again
 
-1. **Bible**
-   - Arabic Bible text in UTF-8, approved/licensed for redistribution by the church.
-   - English Bible text in UTF-8, approved/licensed for redistribution.
-   - Structured by book, chapter, verse; include translation name, publisher/source, and license.
-   - Do not upload scanned page images as a substitute for searchable text.
+- Full Arabic Van Dyck Bible: 66 books, 1,189 chapters, 93,304 verses.
+- English World English Bible (WEB) translation is active.
+- 18 published Bible stories.
+- 5 published hymns (lyrics exist, but no audio files are attached).
+- 11 published sermons (no media files are attached).
+- The public media bucket currently has no uploaded files.
 
-2. **Hymns**
-   - MP3 audio files (prefer 128–192 kbps).
-   - Optional lyrics as UTF-8 TXT or PDF.
-   - Cover image JPG/WebP (recommended 1200×1200).
-   - Metadata: Arabic/English title, hymn number, language, performer/choir, category, source, rights/permission.
+The app supports Arabic/English Bible translation switching and caches chapters/stories/hymns already opened for later offline reading. The first content load needs internet.
 
-3. **Sermons and teachings**
-   - Audio: MP3; video: MP4 (H.264/AAC, 720p preferred for bandwidth).
-   - Optional transcript/subtitles as UTF-8 TXT or SRT.
-   - Cover image JPG/WebP (1280×720).
-   - Metadata: title, speaker, date, language, scripture references, duration, description, rights/permission.
+## Upload these missing media files
 
-4. **Digital library / Bible stories**
-   - Story text as UTF-8 TXT or DOCX (not image-only PDFs).
-   - Optional PDF version.
-   - One cover illustration per story (JPG/WebP, 1200×1600 or 1200×1200).
-   - Metadata: title, Bible references, age group, language, author/source, license.
+1. **Hymns** — Admin content type: `ترنيمة`
+   - Upload MP3 (recommended), AAC, WAV or OGG audio.
+   - Put the lyrics in the details/body field and enter the hymn title.
+   - The app shows lyrics and an audio player when an audio file is attached.
 
-5. **Seasonal media**
-   - Nativity / Christmas: images and MP4 videos with explicit reuse permission.
-   - Easter, Good Friday, Resurrection, Pentecost and church occasions: same format.
-   - Record creator/source/license for every asset.
+2. **Sermons** — Admin content type: `عظة`
+   - Upload MP3 audio or MP4 video (H.264/AAC recommended).
+   - Enter title and description. Published items appear in the Sermons screen.
 
-6. **Church announcements**
-   - Banner JPG/WebP (1600×900).
-   - Announcement text, start/end dates, language, priority, and optional attachment.
+3. **Bible stories** — Admin content type: `قصة كتابية` (added to the admin panel)
+   - Enter the complete story text in the details field.
+   - Enter the Bible reference in the field that changes to **المرجع الكتابي**.
+   - Publish only after review. Published stories appear in the Digital Library.
 
-## File naming and quality
+4. **Digital library / Nativity / Christmas / Easter / church events** — Admin content type: `ملف للمكتبة`
+   - Upload PDF, JPG, PNG, WebP, MP3 or MP4.
+   - Add a clear title and description; the file appears in the Digital Library after publishing.
+   - Use this for Nativity illustrations/videos and other seasonal media.
 
-- Use simple names: `category_language_title_YYYY.ext`.
-- Keep Arabic text UTF-8.
-- Avoid watermarked images, copied social-media videos, copyrighted commercial recordings, and unknown-source files.
-- Keep original files; do not compress the only copy.
-- Suggested upload metadata for every item: title, category, language, description, source, license/permission, publish status, publish date.
+## File limits and permissions
 
-## Current implementation status
+- Existing `ccs-public-files` bucket accepts media up to **20 MB per file**.
+- Accepted types include PDF, JPEG, PNG, WebP, MP3/MPEG, AAC, WAV, OGG and MP4.
+- Admin can publish directly. Approved publishers can submit only in their assigned categories; their content may remain a draft until approved.
+- Upload only material that the church has permission to distribute. Record source and license in the description when relevant.
 
-- The current Android build is a local WebView shell with local notes/reading state and a few sample text entries.
-- It does **not** yet include a connected administration panel, authenticated upload API, cloud media storage, remote sync, or complete Bible text/audio library.
-- Content uploaded to an unrelated/older panel will not automatically appear in this new app until its backend and API are connected.
+## App/database connection status
+
+- Public read access was enabled only for Bible text and published church content; private prayer requests remain private.
+- Android reads published hymns, sermons, Bible stories and library files from the existing database.
+- Private prayer submission is wired to the database, but the anonymous insert permission test did not pass in the database check; do not rely on prayer submission until that path is verified and fixed.
+- Member login remains available in the app. Published content can be browsed without login, consistent with the existing website's public-content policy.
