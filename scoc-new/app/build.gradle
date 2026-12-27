@@ -10,3 +10,5 @@ android {
         versionName '1.0.0'
     }
 }
+
+// Build configuration maintained for the standalone SCOC Bahri app.
