@@ -38,4 +38,19 @@ if (missing.length) {
   process.exit(1);
 }
 const total = assets.reduce((sum, asset) => sum + fs.statSync(path.join(web, asset.replace(/^\.\//, ''))).size, 0);
+const hymnDir = path.join(web, 'content', 'hymns');
+const hymnFiles = fs.readdirSync(hymnDir).filter(name => name.endsWith('.ogg'));
+const hymnBytes = hymnFiles.reduce((sum, name) => sum + fs.statSync(path.join(hymnDir, name)).size, 0);
+if (hymnFiles.length !== 8 || hymnBytes < 45000000) {
+  throw new Error(`Expected eight licensed offline hymn recordings totalling at least 45 MB; found ${hymnFiles.length} / ${hymnBytes} bytes.`);
+}
+for (const name of hymnFiles) {
+  const fd = fs.openSync(path.join(hymnDir, name), 'r');
+  const signature = Buffer.alloc(4);
+  fs.readSync(fd, signature, 0, 4, 0);
+  fs.closeSync(fd);
+  if (signature.toString('ascii') !== 'OggS') throw new Error(`Invalid Ogg recording: ${name}`);
+}
+JSON.parse(fs.readFileSync(path.join(web, 'content', 'starter-library-ar.json'), 'utf8'));
 console.log(`Verified ${assets.length} first-run offline assets; total uncompressed bytes: ${total}.`);
+console.log(`Verified ${hymnFiles.length} licensed offline hymn tracks; total: ${hymnBytes} bytes.`);
