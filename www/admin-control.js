@@ -140,6 +140,29 @@
           </section>
 
           <section class="ccs-panel">
+            <h3>رسائل الأعضاء والإشعارات</h3>
+            <p class="muted">ترسل الرسالة إلى صندوق الحسابات المستهدفة داخل التطبيق. لا تُرسل إشعارات هاتفية خارج التطبيق؛ يتطلب ذلك إعداد خدمة Push آمنة مستقلة.</p>
+            <form id="scoc-broadcast-form">
+              <input id="scoc-broadcast-title" maxlength="160" placeholder="عنوان الرسالة" required>
+              <textarea id="scoc-broadcast-body" maxlength="5000" rows="4" placeholder="نص الرسالة" required></textarea>
+              <div class="ccs-control-row">
+                <select id="scoc-broadcast-audience">
+                  <option value="all">كل الحسابات النشطة</option>
+                  <option value="member">الأعضاء</option>
+                  <option value="pastor">الرعاة</option>
+                  <option value="ministry_leader">قادة الخدمة</option>
+                  <option value="daily_leader">قادة اليوم</option>
+                  <option value="publisher">الناشرون</option>
+                  <option value="admin">الإدارة</option>
+                </select>
+                <button type="submit" id="scoc-broadcast-send">إرسال الرسالة</button>
+              </div>
+            </form>
+            <p id="scoc-broadcast-status" class="muted" role="status"></p>
+            <div id="scoc-broadcast-log" class="ccs-control-list"><p class="muted">جارٍ تحميل سجل الإرسال...</p></div>
+          </section>
+
+          <section class="ccs-panel">
             <h3>تعيين سكرتير لمراجعة طلبات الصلاة</h3>
             <p class="muted">السكرتير المعيّن يستطيع مراجعة الطلبات الخاصة واعتمادها أو رفضها. لا يستطيع إدارة بقية المنصة. لا تظهر بيانات اتصال؛ الطلب يحتوي على اسم اختياري ونص الصلاة فقط.</p>
             ${profileError ? '<p class="ccs-error">تعذر تحميل الأعضاء: '+esc(profileError.message)+'</p>' : ''}
@@ -195,6 +218,33 @@
             </ul>
           </section>
         </div>`;
+
+      const broadcastForm = host.querySelector('#scoc-broadcast-form');
+      const broadcastStatus = host.querySelector('#scoc-broadcast-status');
+      const broadcastLog = host.querySelector('#scoc-broadcast-log');
+      async function refreshBroadcastLog(){
+        if(!broadcastLog)return;
+        const {data,error}=await client.rpc('ccs_list_broadcasts');
+        if(error){broadcastLog.innerHTML='<p class="ccs-error">تعذر تحميل السجل. تأكد من تطبيق ترحيل الرسائل: '+esc(error.message)+'</p>';return;}
+        broadcastLog.innerHTML=(data||[]).length?(data||[]).map(x=>'<article class="ccs-control-person"><span><b>'+esc(x.title)+'</b><small>'+esc(x.audience)+' · '+esc(new Date(x.created_at).toLocaleString('ar'))+'</small></span><span>'+Number(x.read_count||0)+' / '+Number(x.recipient_count||0)+' مقروءة</span></article>').join(''):'<p class="muted">لا توجد رسائل جماعية مرسلة بعد.</p>';
+      }
+      broadcastForm?.addEventListener('submit',async event=>{
+        event.preventDefault();
+        const button=host.querySelector('#scoc-broadcast-send');
+        const title=host.querySelector('#scoc-broadcast-title').value.trim();
+        const body=host.querySelector('#scoc-broadcast-body').value.trim();
+        const audience=host.querySelector('#scoc-broadcast-audience').value;
+        if(!title||!body)return;
+        button.disabled=true;broadcastStatus.textContent='جارٍ إرسال الرسالة وإنشاء صناديق الاستلام...';
+        try{
+          const {data,error}=await client.rpc('ccs_send_broadcast',{p_title:title,p_body:body,p_audience:audience});
+          if(error)throw error;
+          broadcastStatus.textContent='تم إنشاء '+Number(data||0)+' إشعاراً داخل صناديق الحسابات المستهدفة.';
+          broadcastForm.reset();await refreshBroadcastLog();
+        }catch(error){broadcastStatus.textContent='تعذر الإرسال: '+(error.message||error);}
+        finally{button.disabled=false;}
+      });
+      refreshBroadcastLog();
 
       host.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => {
         const target = b.getAttribute('data-go');
