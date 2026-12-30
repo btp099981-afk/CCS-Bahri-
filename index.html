@@ -296,8 +296,8 @@ document.addEventListener('click',async event=>{
  catch(error){button.disabled=false;button.textContent=label;toast('تعذر حفظ الملف: '+(error.message||error))}
 });
 
-window.SCOC_OFFLINE_HANDLERS['prayer-request']=async payload=>{if(!supabaseClient||!navigator.onLine)return false;const {error}=await supabaseClient.from('ccs_prayer_requests').insert(payload);return !error};
-window.SCOC_OFFLINE_HANDLERS['ministry-signup']=async payload=>{if(!supabaseClient||!navigator.onLine)return false;const {error}=await supabaseClient.from('ccs_ministry_signups').insert(payload);return !error};
+window.SCOC_OFFLINE_HANDLERS['prayer-request']=async(payload,item)=>{if(!supabaseClient||!navigator.onLine)return false;const {error}=await supabaseClient.from('ccs_prayer_requests').upsert({...payload,client_operation_id:item.clientOperationId||item.id},{onConflict:'client_operation_id',ignoreDuplicates:true});if(error)throw error;return true};
+window.SCOC_OFFLINE_HANDLERS['ministry-signup']=async(payload,item)=>{if(!supabaseClient||!navigator.onLine)return false;const {error}=await supabaseClient.from('ccs_ministry_signups').upsert({...payload,client_operation_id:item.clientOperationId||item.id},{onConflict:'client_operation_id',ignoreDuplicates:true});if(error)throw error;return true};
 let sermons=[];
 let library=[];
 let events=[];
