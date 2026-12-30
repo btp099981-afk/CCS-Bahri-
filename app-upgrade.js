@@ -299,6 +299,21 @@ function installBack(){
  window.addEventListener('scoc:android-back',()=>{if(!window.__scocHandleAndroidBack())window.dispatchEvent(new Event('scoc:android-back-unhandled'))});
 }
 const verseStyle=document.createElement('style');verseStyle.textContent='#page-bible #publicBiblePassage .bible-verse{font-family:var(--scoc-reading-font,\'Noto Naskh Arabic\',serif)!important;font-size:calc(1rem * var(--scoc-reading-scale,1))!important;line-height:var(--scoc-reading-line,2.25)!important;touch-action:pan-y;user-select:none;-webkit-user-select:none;border-radius:12px;transition:background .18s,outline .18s}#publicBiblePassage .bible-verse.scoc-verse-selected{background:#d6ad5526!important;outline:2px solid #d6ad55}#scoc-verse-actions[hidden]{display:none!important}';document.head.appendChild(verseStyle);
+function installPageBackButtons(){
+ document.querySelectorAll('main .page').forEach(page=>{
+  if(page.id==='page-home'||page.querySelector('[data-scoc-page-back]'))return;
+  const container=page.querySelector('.container')||page;
+  const back=document.createElement('button');
+  back.type='button';back.className='btn soft';back.dataset.scocPageBack='1';
+  back.textContent=prefs.language==='en'?'← Back':'→ رجوع';
+  back.style.cssText='margin:0 0 14px;min-height:42px';
+  back.addEventListener('click',()=>{
+   if(window.history.state?.scocPage&&window.history.state.scocPage!=='home')window.history.back();
+   else if(typeof window.showPage==='function')window.showPage('home');
+  });
+  container.insertBefore(back,container.firstChild);
+ });
+}
 function installBibleLongPress(){
  const passage=$('#publicBiblePassage');if(!passage||passage.dataset.longPressReady)return;
  passage.dataset.longPressReady='1';
@@ -330,11 +345,11 @@ function installBibleLongPress(){
  });
 }
 function boot(){
- ensureSettings();ensureLatestPage();ensureSupportPage();ensureMessagesPage();ensureBibleEditorPanel();ensureBibleAdminPanel();ensureHomeActions();installBibleLongPress();apply();renderSettings();installBack();
+ ensureSettings();ensureLatestPage();ensureSupportPage();ensureMessagesPage();ensureBibleEditorPanel();ensureBibleAdminPanel();ensureHomeActions();apply();renderSettings();installPageBackButtons();installBibleLongPress();installBack();
  const oldShow=window.showPage;
  if(typeof oldShow==='function'&&!window.__scocUpgradePageWrapped){window.showPage=function(name){oldShow(name);if(name==='latest')renderLatest();if(name==='support')renderSupport();if(name==='messages')renderMessages();if(name==='bible')refreshBibleEditorTools();if(name==='admin')ensureBibleAdminPanel()};window.__scocUpgradePageWrapped=true}
  const observer=new MutationObserver(syncHomeActions);observer.observe(document.body,{subtree:true,attributes:true,attributeFilter:['class','hidden']});syncHomeActions();
- window.addEventListener('scoc:language-change',()=>{prefs.language=document.documentElement.lang==='en'?'en':'ar';localStorage.setItem(KEY,JSON.stringify(prefs));renderSettings()});
+ window.addEventListener('scoc:language-change',()=>{prefs.language=document.documentElement.lang==='en'?'en':'ar';localStorage.setItem(KEY,JSON.stringify(prefs));renderSettings();document.querySelectorAll('[data-scoc-page-back]').forEach(b=>b.textContent=prefs.language==='en'?'← Back':'→ رجوع')});
  window.addEventListener('scoc:page-change',syncHomeActions);
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
