@@ -7,7 +7,7 @@
 - Manual retry for failed queued operations.
 - Recent successful synchronization history is retained locally for diagnostics.
 - Prayer requests and ministry signups send the stable operation ID to Supabase.
-- Unique partial indexes on `client_operation_id` prevent duplicate rows if the server accepted a request but the client lost the response and retries.
+- Unique indexes on `client_operation_id` (PostgreSQL permits multiple NULL values) prevent duplicate rows if the server accepted a request but the client lost the response and retries.
 - Existing offline drafts, downloads, and per-user private notification cache remain separate.
 
 ## Production database
