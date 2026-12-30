@@ -21,7 +21,7 @@ async function loadStories(){
  const offline=window.SCOCOffline;
  let rows=null;
  if(typeof supabaseClient!=='undefined'&&supabaseClient&&navigator.onLine){
-  try{const {data,error}=await supabaseClient.from('ccs_bible_stories').select('*').eq('status','published').order('created_at',{ascending:false}).limit(100);if(error)throw error;rows=data||[];await offline?.saveContent?.('phase3-stories',rows)}catch(_){}
+  try{const {data,error}=await supabaseClient.from('ccs_bible_stories').select('*').eq('is_published',true).order('created_at',{ascending:false}).limit(100);if(error)throw error;rows=data||[];await offline?.saveContent?.('phase3-stories',rows)}catch(_){}
  }
  if(!rows&&offline?.getContent)rows=await offline.getContent('phase3-stories');
  if(!rows?.length){const starter=await loadStarter();rows=starter.stories||[]}
