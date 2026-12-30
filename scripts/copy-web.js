@@ -14,6 +14,9 @@ for (const api of ['saveDraft', 'getDraft', 'listDrafts', 'deleteDraft', 'saveRe
     process.exit(1);
   }
 }
+if (!app.includes('id="ccs-gate-message"') || !app.includes("window.scocMemberGateRequested?'flex':'none'") || !app.includes("window.scocMemberGateRequested=true")) {
+  throw new Error('Member sign-in gate must be optional for public browsing and show its status message when opened.');
+}
 for (const handler of ['prayer-request', 'ministry-signup']) {
   if (!app.includes(handler)) {
     console.error(`Missing offline outbox handler: ${handler}`);
