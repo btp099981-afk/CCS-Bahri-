@@ -160,18 +160,19 @@ function ensureMessagesPage(){
 async function renderMessages(){
  const box=$('#scoc-messages-list');if(!box)return;
  const status=$('#scoc-messages-status'),client=typeof supabaseClient!=='undefined'?supabaseClient:null,offline=window.SCOCOffline;
- let rows=[],user=null;
+ let rows=[],user=null,cacheKey=null;
  if(client){try{const {data:userData}=await client.auth.getUser();user=userData?.user||null}catch(_){}}
  if(!user){
   if(offline?.deleteContent)await offline.deleteContent('my-notifications');
   box.innerHTML='<div class="card"><h3>الرسائل الشخصية تتطلب تسجيل الدخول</h3><p>يمكنك قراءة المستجدات العامة من قسم «كل الجديد» دون حساب.</p><button class="btn primary" id="scoc-message-login" type="button">دخول الأعضاء</button></div>';
   $('#scoc-message-login').onclick=()=>$('#ccs-login-open')?.click();status.textContent='';return;
  }
+ cacheKey='my-notifications:'+user.id;
  if(client&&navigator.onLine){
   try{
    const {data,error}=await client.from('ccs_notifications').select('id,title,body,read_at,created_at').eq('user_id',user.id).order('created_at',{ascending:false}).limit(100);
-   if(error)throw error;rows=data||[];if(offline?.saveContent)await offline.saveContent('my-notifications',rows);
-  }catch(e){rows=offline?.getContent?await offline.getContent('my-notifications')||[]:[];status.textContent='تعذر تحديث الرسائل؛ نعرض النسخة المحفوظة لهذا الحساب فقط.'}
+   if(error)throw error;rows=data||[];if(offline?.saveContent)await offline.saveContent(cacheKey,rows);
+  }catch(e){rows=offline?.getContent?await offline.getContent(cacheKey)||[]:[];status.textContent='تعذر تحديث الرسائل؛ نعرض النسخة المحفوظة لهذا الحساب فقط.'}
  }else if(offline?.getContent){rows=await offline.getContent('my-notifications')||[]}
  box.innerHTML=rows.length?rows.map(x=>'<article class="card"><div style="display:flex;justify-content:space-between;gap:10px"><h3>'+escapeText(x.title||'رسالة من الكنيسة')+'</h3><span class="pill">'+(x.read_at?'مقروءة':'جديدة')+'</span></div><p>'+escapeText(x.body||'')+'</p><small class="muted">'+(x.created_at?escapeText(new Date(x.created_at).toLocaleString()):'')+'</small>'+(x.read_at?'':'<button class="btn soft" type="button" data-message-read="'+escapeText(x.id)+'" style="margin-top:10px">تحديد كمقروءة</button>')+'</article>').join(''):'<div class="empty">لا توجد رسائل شخصية بعد. ستظهر هنا رسائل الكنيسة المرسلة إلى حسابك.</div>';
  box.querySelectorAll('[data-message-read]').forEach(b=>b.onclick=async()=>{
