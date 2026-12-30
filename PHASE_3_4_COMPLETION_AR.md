@@ -19,7 +19,6 @@
 - OS-level push notifications are not claimed; FCM needs a separate secured server sender and credentials.
 
 ## Verification
-- JavaScript syntax checks passed for the changed application modules and inline scripts.
-- Production Supabase checks confirm the welcome trigger, broadcast RPCs, RLS on stories/sermons/notifications, realtime publication for notifications, and 18 published story rows.
-- Android build must complete on the latest commit and produce a retrievable APK artifact before release delivery.
-- Physical-device UI and account-switch tests remain necessary; CI build success alone is not a substitute.
+- Phase 3 and 4 checks are recorded above.
+- Phase 5 implementation is recorded in `PHASE_5_RELIABLE_SYNC_AR.md`.
+- The updated Android build and physical-device checks must complete before claiming release readiness.
