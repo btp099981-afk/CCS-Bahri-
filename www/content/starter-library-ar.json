@@ -931,6 +931,28 @@
       "media_type": "audio",
       "audio_url": "./content/hymns/my-jesus-i-love-thee.ogg",
       "source_note": "1908 recording; Public Domain Mark 1.0; Public Domain Project / Wikimedia Commons."
+    },
+    {
+      "title": "قام المسيح — Christ Arose",
+      "author_name": "Robert Lowry",
+      "composer_name": "Robert Lowry",
+      "performer_name": "Haydn Quartet",
+      "language_code": "en",
+      "published_year": 1908,
+      "category": "worship",
+      "media_type": "audio",
+      "audio_url": "./content/hymns/christ-arose.ogg",
+      "source_note": "تسجيل Haydn Quartet عام 1908؛ Public Domain Mark 1.0؛ Public Domain Project / Wikimedia Commons."
+    },
+    {
+      "title": "موسيقى ختام كنسية — Church Organ Postlude",
+      "performer_name": "Stephan",
+      "language_code": "en",
+      "published_year": 2007,
+      "category": "worship",
+      "media_type": "audio",
+      "audio_url": "./content/hymns/church-organ-postlude.ogg",
+      "source_note": "تسجيل أرغن كنسي؛ أطلقه صاحبه للملك العام عبر PDSounds؛ Wikimedia Commons."
     }
   ],
   "sermons": [
