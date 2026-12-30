@@ -78,8 +78,8 @@ jobs:
           with zipfile.ZipFile(apk) as z:
               files = [n for n in z.namelist() if n.startswith("assets/public/content/hymns/") and n.endswith(".ogg")]
               total = sum(z.getinfo(n).file_size for n in files)
-              if len(files) != 6 or total < 27000000:
-                  raise SystemExit(f"Expected six offline hymn tracks >=27MB; got {len(files)} files / {total} bytes")
+              if len(files) != 8 or total < 45000000:
+                  raise SystemExit(f"Expected eight offline hymn tracks >=45MB; got {len(files)} files / {total} bytes")
               if any(z.read(n)[:4] != b"OggS" for n in files):
                   raise SystemExit("Invalid bundled Ogg audio file")
               print("Verified Android 9–16; offline audio:", len(files), "tracks,", total, "bytes")
