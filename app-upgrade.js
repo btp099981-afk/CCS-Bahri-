@@ -4,7 +4,7 @@
 const $=(s,r=document)=>r.querySelector(s);
 const $$=(s,r=document)=>Array.from(r.querySelectorAll(s));
 const KEY='scoc_app_preferences';
-const defaults={theme:'system',language:'ar',readingScale:1,reducedMotion:false};
+const defaults={theme:'system',language:'ar',readingScale:1,readingFont:'naskh',readingLine:2.25,reducedMotion:false};
 function read(){try{return {...defaults,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(_){return {...defaults}}}
 let prefs=read();
 function save(){localStorage.setItem(KEY,JSON.stringify(prefs));apply();renderSettings()}
@@ -12,6 +12,9 @@ function apply(){
  const dark=prefs.theme==='dark'||(prefs.theme==='system'&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);
  document.documentElement.dataset.theme=dark?'dark':'light';
  document.documentElement.style.setProperty('--scoc-reading-scale',String(prefs.readingScale||1));
+ const fonts={naskh:"'Noto Naskh Arabic','Amiri',serif",amiri:"'Amiri','Noto Naskh Arabic',serif",system:"system-ui,sans-serif"};
+ document.documentElement.style.setProperty('--scoc-reading-font',fonts[prefs.readingFont]||fonts.naskh);
+ document.documentElement.style.setProperty('--scoc-reading-line',String(prefs.readingLine||2.25));
  document.documentElement.classList.toggle('scoc-reduced-motion',!!prefs.reducedMotion);
  if(window.SCOCLanguage&&typeof window.SCOCLanguage.set==='function')window.SCOCLanguage.set(prefs.language);
  else window.dispatchEvent(new CustomEvent('scoc:language-change',{detail:{language:prefs.language}}));
@@ -24,7 +27,7 @@ function ensureSettings(){
  page.innerHTML='<div class="container"><div class="page-title"><h1 data-setting-ar="إعدادات التطبيق" data-setting-en="App settings">إعدادات التطبيق</h1><p data-setting-ar="تحكم في طريقة استخدام SCOC Bahri على جهازك." data-setting-en="Customize how SCOC Bahri works on this device.">تحكم في طريقة استخدام SCOC Bahri على جهازك.</p></div>'+
  '<div class="grid grid-3"><div class="card"><h3 data-setting-ar="المظهر" data-setting-en="Appearance">المظهر</h3><p data-setting-ar="اختر مظهر التطبيق أو اتبع إعداد النظام." data-setting-en="Choose a theme or follow your device.">اختر مظهر التطبيق أو اتبع إعداد النظام.</p><select id="scoc-pref-theme" class="search"><option value="system">حسب نظام الهاتف</option><option value="light">فاتح</option><option value="dark">داكن</option></select></div>'+
  '<div class="card"><h3 data-setting-ar="لغة التطبيق" data-setting-en="App language">لغة التطبيق</h3><p data-setting-ar="لغة واجهة التطبيق." data-setting-en="Interface language.">لغة واجهة التطبيق.</p><select id="scoc-pref-language" class="search"><option value="ar">العربية</option><option value="en">English</option></select></div>'+
- '<div class="card"><h3 data-setting-ar="سهولة القراءة" data-setting-en="Reading comfort">سهولة القراءة</h3><p data-setting-ar="تكبير خط القراءة." data-setting-en="Adjust reading text size.">تكبير خط القراءة.</p><select id="scoc-pref-scale" class="search"><option value="0.9">صغير</option><option value="1">متوسط</option><option value="1.15">كبير</option><option value="1.3">كبير جداً</option></select></div></div>'+
+ '<div class="card"><h3 data-setting-ar="سهولة القراءة" data-setting-en="Reading comfort">سهولة القراءة</h3><p data-setting-ar="حجم خط الكتاب المقدس." data-setting-en="Bible text size.">حجم خط الكتاب المقدس.</p><select id="scoc-pref-scale" class="search"><option value="0.9">صغير</option><option value="1">متوسط</option><option value="1.15">كبير</option><option value="1.3">كبير جداً</option></select><label for="scoc-pref-font">نوع الخط</label><select id="scoc-pref-font" class="search"><option value="naskh">نسخ واضح</option><option value="amiri">أميري</option><option value="system">خط الجهاز</option></select><label for="scoc-pref-line">المسافة بين السطور</label><select id="scoc-pref-line" class="search"><option value="1.9">متقاربة</option><option value="2.25">مريحة</option><option value="2.6">واسعة</option></select></div></div>'+
  '<div class="card" style="margin-top:14px"><h3 data-setting-ar="العمل دون إنترنت" data-setting-en="Offline use">العمل دون إنترنت</h3><p data-setting-ar="المحتوى الذي سبق تنزيله يبقى متاحاً دون اتصال. يمكنك فتح مركز التنزيلات وإدارة الملفات المحفوظة." data-setting-en="Previously downloaded content remains available offline. Open downloads to manage saved files.">المحتوى الذي سبق تنزيله يبقى متاحاً دون اتصال. يمكنك فتح مركز التنزيلات وإدارة الملفات المحفوظة.</p><button class="btn primary" id="scoc-open-offline" type="button">فتح التنزيلات والملاحظات</button><button class="btn soft" id="scoc-clear-cache-info" type="button">معلومات التخزين</button><p id="scoc-storage-info" class="muted" aria-live="polite"></p></div>'+
  '<div class="card" style="margin-top:14px"><h3 data-setting-ar="الحركة وإمكانية الوصول" data-setting-en="Motion and accessibility">الحركة وإمكانية الوصول</h3><label style="display:flex;gap:10px;align-items:center"><input id="scoc-pref-motion" type="checkbox"> تقليل الحركات والانتقالات</label><p class="muted">لا يغيّر هذا الخيار إعدادات الحركة العامة في الهاتف.</p></div>'+
  '<div class="card" style="margin-top:14px"><h3>مساعد الترجمة الصوتية</h3><p>افتح Google Translate لاستخدام الميكروفون والترجمة الصوتية. هذه الخدمة تحتاج اتصالاً بالإنترنت وقد تفتح تطبيق Google Translate المثبت أو المتصفح.</p><button class="btn soft" id="scoc-google-translate" type="button">فتح Google Translate للصوت</button></div><div class="card" style="margin-top:14px"><h3 data-setting-ar="الخصوصية والبيانات" data-setting-en="Privacy and data">الخصوصية والبيانات</h3><p>تفضيلات هذه الصفحة محفوظة محلياً على هذا الجهاز. لا تضع كلمات المرور أو مفاتيح الإدارة في الإعدادات.</p><button class="btn soft" id="scoc-export-prefs" type="button">تصدير إعداداتي</button></div></div>';
@@ -40,6 +43,8 @@ function ensureSettings(){
  $('#scoc-pref-theme').onchange=e=>{prefs.theme=e.target.value;save()};
  $('#scoc-pref-language').onchange=e=>{prefs.language=e.target.value;save()};
  $('#scoc-pref-scale').onchange=e=>{prefs.readingScale=Number(e.target.value)||1;save()};
+ $('#scoc-pref-font').value=prefs.readingFont||'naskh';$('#scoc-pref-line').value=String(prefs.readingLine||2.25);
+ $('#scoc-pref-font').onchange=e=>{prefs.readingFont=e.target.value;save()};$('#scoc-pref-line').onchange=e=>{prefs.readingLine=Number(e.target.value)||2.25;save()};
  $('#scoc-pref-motion').onchange=e=>{prefs.reducedMotion=e.target.checked;save()};
  $('#scoc-open-offline').onclick=()=>{$('#scocOfflineLauncher')?.click()};
  $('#scoc-clear-cache-info').onclick=async()=>{const node=$('#scoc-storage-info');try{const x=window.SCOCOffline?await window.SCOCOffline.stats():null;node.textContent=x?'الملفات: '+x.downloads+' • الملاحظات: '+x.notes+' • بانتظار المزامنة: '+x.pending+' • الحجم التقريبي: '+(x.bytes/1048576).toFixed(1)+' MB':'مركز التخزين غير متاح.'}catch(e){node.textContent='تعذر قراءة معلومات التخزين.'}};
@@ -55,6 +60,8 @@ function renderSettings(){
  const t=$('#scoc-pref-theme');if(t)t.value=prefs.theme;
  const l=$('#scoc-pref-language');if(l)l.value=prefs.language;
  const s=$('#scoc-pref-scale');if(s)s.value=String(prefs.readingScale);
+ const f=$('#scoc-pref-font');if(f)f.value=prefs.readingFont||'naskh';
+ const line=$('#scoc-pref-line');if(line)line.value=String(prefs.readingLine||2.25);
  const m=$('#scoc-pref-motion');if(m)m.checked=!!prefs.reducedMotion;
 }
 
@@ -291,7 +298,7 @@ function installBack(){
  window.__scocHandleSystemBack=window.__scocHandleAndroidBack;
  window.addEventListener('scoc:android-back',()=>{if(!window.__scocHandleAndroidBack())window.dispatchEvent(new Event('scoc:android-back-unhandled'))});
 }
-const verseStyle=document.createElement('style');verseStyle.textContent='#publicBiblePassage .bible-verse{touch-action:pan-y;user-select:none;-webkit-user-select:none;border-radius:12px;transition:background .18s,outline .18s}#publicBiblePassage .bible-verse.scoc-verse-selected{background:#d6ad5526!important;outline:2px solid #d6ad55}#scoc-verse-actions[hidden]{display:none!important}';document.head.appendChild(verseStyle);
+const verseStyle=document.createElement('style');verseStyle.textContent='#page-bible #publicBiblePassage .bible-verse{font-family:var(--scoc-reading-font,\'Noto Naskh Arabic\',serif)!important;font-size:calc(1rem * var(--scoc-reading-scale,1))!important;line-height:var(--scoc-reading-line,2.25)!important;touch-action:pan-y;user-select:none;-webkit-user-select:none;border-radius:12px;transition:background .18s,outline .18s}#publicBiblePassage .bible-verse.scoc-verse-selected{background:#d6ad5526!important;outline:2px solid #d6ad55}#scoc-verse-actions[hidden]{display:none!important}';document.head.appendChild(verseStyle);
 function installBibleLongPress(){
  const passage=$('#publicBiblePassage');if(!passage||passage.dataset.longPressReady)return;
  passage.dataset.longPressReady='1';
