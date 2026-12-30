@@ -42,6 +42,7 @@ async function clearPersonalData(){
  emit();return true;
 }
 async function getContent(key){return tx('content','readonly',s=>{const r=s.get(String(key));return new Promise((resolve,reject)=>{r.onsuccess=()=>resolve(r.result?.data??null);r.onerror=()=>reject(r.error)})})}
+async function deleteContent(key){await tx('content','readwrite',s=>s.delete(String(key)));emit();return true}
 
 async function listContent(prefix){
  const rows=await all('content');
@@ -173,7 +174,7 @@ function setup(){
  window.addEventListener('online',()=>{if(!panel.hidden)render();processQueue()});window.addEventListener('focus',()=>{if(navigator.onLine)processQueue()});window.addEventListener('pageshow',()=>{if(navigator.onLine)processQueue()});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&navigator.onLine)processQueue()});window.addEventListener('offline',()=>{if(!panel.hidden)render()});window.addEventListener('scoc-offline-change',()=>{if(!panel.hidden)render()});
  if(navigator.onLine)processQueue();
 }
-window.SCOCOffline={saveNote,deleteNote,download,removeDownload,queue,processQueue,stats,saveContent,getContent,listContent,saveDraft,getDraft,listDrafts,deleteDraft,saveRecord,listRecords,deleteRecord,savePreference,getPreference,clearPersonalData,importAudioFile,getDownload,listLocalHymns,downloadHymn,downloadBibleAudio,listHymnDownloads,listDownloads:()=>all('downloads'),listNotes:()=>all('notes'),listOutbox:()=>all('outbox')};
+window.SCOCOffline={saveNote,deleteNote,download,removeDownload,queue,processQueue,stats,saveContent,getContent,listContent,saveDraft,getDraft,listDrafts,deleteDraft,saveRecord,listRecords,deleteRecord,savePreference,getPreference,clearPersonalData,deleteContent,importAudioFile,getDownload,listLocalHymns,downloadHymn,downloadBibleAudio,listHymnDownloads,listDownloads:()=>all('downloads'),listNotes:()=>all('notes'),listOutbox:()=>all('outbox')};
 if('serviceWorker'in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='SCOC_SYNC_REQUEST')processQueue()});
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup);else setup();
 })();
