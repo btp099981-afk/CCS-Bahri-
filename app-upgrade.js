@@ -28,7 +28,12 @@ function ensureSettings(){
  '<div class="card" style="margin-top:14px"><h3 data-setting-ar="العمل دون إنترنت" data-setting-en="Offline use">العمل دون إنترنت</h3><p data-setting-ar="المحتوى الذي سبق تنزيله يبقى متاحاً دون اتصال. يمكنك فتح مركز التنزيلات وإدارة الملفات المحفوظة." data-setting-en="Previously downloaded content remains available offline. Open downloads to manage saved files.">المحتوى الذي سبق تنزيله يبقى متاحاً دون اتصال. يمكنك فتح مركز التنزيلات وإدارة الملفات المحفوظة.</p><button class="btn primary" id="scoc-open-offline" type="button">فتح التنزيلات والملاحظات</button><button class="btn soft" id="scoc-clear-cache-info" type="button">معلومات التخزين</button><p id="scoc-storage-info" class="muted" aria-live="polite"></p></div>'+
  '<div class="card" style="margin-top:14px"><h3 data-setting-ar="الحركة وإمكانية الوصول" data-setting-en="Motion and accessibility">الحركة وإمكانية الوصول</h3><label style="display:flex;gap:10px;align-items:center"><input id="scoc-pref-motion" type="checkbox"> تقليل الحركات والانتقالات</label><p class="muted">لا يغيّر هذا الخيار إعدادات الحركة العامة في الهاتف.</p></div>'+
  '<div class="card" style="margin-top:14px"><h3>مساعد الترجمة الصوتية</h3><p>افتح Google Translate لاستخدام الميكروفون والترجمة الصوتية. هذه الخدمة تحتاج اتصالاً بالإنترنت وقد تفتح تطبيق Google Translate المثبت أو المتصفح.</p><button class="btn soft" id="scoc-google-translate" type="button">فتح Google Translate للصوت</button></div><div class="card" style="margin-top:14px"><h3 data-setting-ar="الخصوصية والبيانات" data-setting-en="Privacy and data">الخصوصية والبيانات</h3><p>تفضيلات هذه الصفحة محفوظة محلياً على هذا الجهاز. لا تضع كلمات المرور أو مفاتيح الإدارة في الإعدادات.</p><button class="btn soft" id="scoc-export-prefs" type="button">تصدير إعداداتي</button></div></div>';
+ const about=document.createElement('div');
+ about.className='card';about.style.marginTop='14px';
+ about.innerHTML='<h3 data-setting-ar="حول التطبيق" data-setting-en="About the app">حول التطبيق</h3><p data-setting-ar="معلومات التطبيق والملكية وحقوق الاستخدام." data-setting-en="App information, ownership and usage rights.">معلومات التطبيق والملكية وحقوق الاستخدام.</p><button class="btn soft" id="scoc-open-about" type="button">حول SCOC Bahri ↗</button>';
+ page.querySelector('.container').appendChild(about);
  main.appendChild(page);
+ $('#scoc-open-about').addEventListener('click',()=>{if(typeof window.showPage==='function')window.showPage('about-app')});
  const menu=$('#mobileMenu');if(menu&&!$('[data-open-settings]',menu)){const b=document.createElement('button');b.className='btn soft';b.textContent='⚙ إعدادات التطبيق';b.dataset.openSettings='1';b.addEventListener('click',()=>go('settings'));menu.appendChild(b)}
  const desktop=$('#desktopNav');if(desktop&&!$('[data-page="settings"]',desktop)){const b=document.createElement('button');b.dataset.page='settings';b.textContent='الإعدادات';b.addEventListener('click',()=>go('settings'));desktop.appendChild(b)}
  $('#scoc-pref-theme').value=prefs.theme;$('#scoc-pref-language').value=prefs.language;$('#scoc-pref-scale').value=String(prefs.readingScale);$('#scoc-pref-motion').checked=!!prefs.reducedMotion;
@@ -286,8 +291,39 @@ function installBack(){
  window.__scocHandleSystemBack=window.__scocHandleAndroidBack;
  window.addEventListener('scoc:android-back',()=>{if(!window.__scocHandleAndroidBack())window.dispatchEvent(new Event('scoc:android-back-unhandled'))});
 }
+const verseStyle=document.createElement('style');verseStyle.textContent='#publicBiblePassage .bible-verse{touch-action:pan-y;user-select:none;-webkit-user-select:none;border-radius:12px;transition:background .18s,outline .18s}#publicBiblePassage .bible-verse.scoc-verse-selected{background:#d6ad5526!important;outline:2px solid #d6ad55}#scoc-verse-actions[hidden]{display:none!important}';document.head.appendChild(verseStyle);
+function installBibleLongPress(){
+ const passage=$('#publicBiblePassage');if(!passage||passage.dataset.longPressReady)return;
+ passage.dataset.longPressReady='1';
+ let timer=null,target=null;
+ const clear=()=>{if(timer)clearTimeout(timer);timer=null;target=null};
+ const toolbar=document.createElement('div');toolbar.id='scoc-verse-actions';toolbar.className='card';toolbar.hidden=true;toolbar.style.cssText='position:sticky;top:76px;z-index:12;margin:8px 0;padding:10px;display:flex;gap:8px;flex-wrap:wrap';
+ toolbar.innerHTML='<strong style="align-self:center">الآية المحددة</strong><button type="button" class="btn soft" data-verse-action="copy">نسخ</button><button type="button" class="btn primary" data-verse-action="share">مشاركة</button><button type="button" class="btn soft" data-verse-action="close">إغلاق</button>';
+ passage.before(toolbar);
+ const verseText=el=>{const clone=el.cloneNode(true);clone.querySelectorAll('button').forEach(b=>b.remove());return clone.textContent.replace(/^\s*\d+\s*/,'').trim()};
+ passage.addEventListener('pointerdown',e=>{
+  const verse=e.target.closest('.bible-verse');if(!verse||e.target.closest('button'))return;
+  clear();target=verse;
+  timer=setTimeout(()=>{
+   if(!target)return;
+   passage.querySelectorAll('.bible-verse').forEach(v=>v.classList.remove('scoc-verse-selected'));
+   target.classList.add('scoc-verse-selected');
+   toolbar.hidden=false;toolbar.dataset.text=verseText(target);
+   if(navigator.vibrate)navigator.vibrate(25);
+  },520);
+ });
+ ['pointerup','pointercancel','pointerleave'].forEach(name=>passage.addEventListener(name,clear));
+ toolbar.addEventListener('click',async e=>{
+  const action=e.target.closest('[data-verse-action]')?.dataset.verseAction;if(!action)return;
+  const value=toolbar.dataset.text||'';
+  if(action==='close'){toolbar.hidden=true;passage.querySelectorAll('.scoc-verse-selected').forEach(v=>v.classList.remove('scoc-verse-selected'));return}
+  const ref=passage.querySelector('h2')?.textContent||'SCOC Bahri';
+  if(action==='copy'){try{await navigator.clipboard.writeText(value+' — '+ref);toast('تم نسخ الآية')}catch(_){toast('تعذر النسخ على هذا الجهاز')}return}
+  if(action==='share'){try{if(navigator.share)await navigator.share({title:ref,text:value+' — '+ref});else{await navigator.clipboard.writeText(value+' — '+ref);toast('تم نسخ الآية للمشاركة')}}catch(err){if(err.name!=='AbortError')toast('تعذرت المشاركة حالياً')}}
+ });
+}
 function boot(){
- ensureSettings();ensureLatestPage();ensureSupportPage();ensureMessagesPage();ensureBibleEditorPanel();ensureBibleAdminPanel();ensureHomeActions();apply();renderSettings();installBack();
+ ensureSettings();ensureLatestPage();ensureSupportPage();ensureMessagesPage();ensureBibleEditorPanel();ensureBibleAdminPanel();ensureHomeActions();installBibleLongPress();apply();renderSettings();installBack();
  const oldShow=window.showPage;
  if(typeof oldShow==='function'&&!window.__scocUpgradePageWrapped){window.showPage=function(name){oldShow(name);if(name==='latest')renderLatest();if(name==='support')renderSupport();if(name==='messages')renderMessages();if(name==='bible')refreshBibleEditorTools();if(name==='admin')ensureBibleAdminPanel()};window.__scocUpgradePageWrapped=true}
  const observer=new MutationObserver(syncHomeActions);observer.observe(document.body,{subtree:true,attributes:true,attributeFilter:['class','hidden']});syncHomeActions();
