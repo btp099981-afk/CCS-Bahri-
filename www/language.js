@@ -48,7 +48,7 @@
     'العنوان أو نص الرسالة':'Message title or text','إرسال وحفظ في صندوق الرسائل':'Send and Save to Inboxes',
     'لا توجد رسائل حتى الآن.':'No messages yet.','تحديد كمقروءة':'Mark as Read',
     'وضع العرض المحلي':'Local preview mode',
-    'إعدادات التطبيق':'App Settings','المظهر':'Appearance','حسب نظام الهاتف':'Follow device',
+    'إعدادات التطبيق':'App Settings','المظهر':'Appearance','حسب نظام الهاتف':'Follow device','نوع الخط':'Font family','نسخ واضح':'Readable Naskh','أميري':'Amiri','خط الجهاز':'Device font','المسافة بين السطور':'Line spacing','متقاربة':'Compact','مريحة':'Comfortable','واسعة':'Wide','حجم خط الكتاب المقدس.':'Bible text size.',
     'فاتح':'Light','داكن':'Dark','لغة التطبيق':'App language','سهولة القراءة':'Reading comfort',
     'العمل دون إنترنت':'Offline use','الحركة وإمكانية الوصول':'Motion and accessibility',
     'الخصوصية والبيانات':'Privacy and data','تقليل الحركات والانتقالات':'Reduce motion and transitions',
