@@ -87,6 +87,7 @@ function bindHymnShare(){
  }));
  observer.observe(list,{childList:true,subtree:true});
 }
+function hostBadge(){const node=$('[data-scoc-inbox-count]');if(node){node.textContent='';node.style.display='none'}return true;}
 function subscribePrivateNotifications(){
  const client=typeof supabaseClient!=='undefined'?supabaseClient:null;
  if(!client?.auth?.getUser)return;
@@ -95,7 +96,8 @@ function subscribePrivateNotifications(){
   if(user?.id===subscribedUser)return;
   if(notificationChannel){try{await client.removeChannel(notificationChannel)}catch(_){}notificationChannel=null}
   subscribedUser=user?.id||null;
-  if(!user||!client.channel)return;
+  if(!user){await window.SCOCOffline?.deleteContent?.('my-notifications');if(hostBadge()){}return;}
+  if(!client.channel)return;
   notificationChannel=client.channel('scoc-private-inbox-'+user.id)
    .on('postgres_changes',{event:'INSERT',schema:'public',table:'ccs_notifications',filter:'user_id=eq.'+user.id},()=>{
     window.SCOCAppUpgrade?.renderMessages?.();
@@ -116,7 +118,7 @@ async function updateInboxBadge(){
  }
  let badge=host.querySelector('[data-scoc-inbox-count]');
  if(!badge){badge=document.createElement('span');badge.dataset.scocInboxCount='1';badge.style.cssText='display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:99px;background:#c64b55;color:#fff;font-size:10px;margin-inline-start:6px';host.appendChild(badge)}
- badge.textContent=count?String(count):'';badge.hidden=!count;
+ badge.textContent=count?String(count):'';badge.style.display=count?'inline-grid':'none';
 }
 function boot(){
  ensureDetailPage();bindSermonCards();bindHymnShare();subscribePrivateNotifications();updateInboxBadge();
