@@ -8,7 +8,7 @@ for (const required of ['index.html', 'sw.js', 'manifest.webmanifest']) {
 }
 const offline = fs.readFileSync(path.join(web, 'offline.js'), 'utf8');
 const app = fs.readFileSync(path.join(web, 'index.html'), 'utf8');
-for (const api of ['saveDraft', 'getDraft', 'listDrafts', 'deleteDraft', 'saveRecord', 'listRecords', 'deleteRecord', 'savePreference', 'getPreference', 'processQueue']) {
+for (const api of ['saveDraft', 'getDraft', 'listDrafts', 'deleteDraft', 'saveRecord', 'listRecords', 'deleteRecord', 'savePreference', 'getPreference', 'processQueue', 'retryOperation', 'syncHistory']) {
   if (!offline.includes(api)) {
     console.error(`Missing offline workspace API: ${api}`);
     process.exit(1);
