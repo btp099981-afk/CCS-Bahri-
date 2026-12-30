@@ -83,7 +83,22 @@
     'لم تضف الإدارة وسائل دعم مالي موثقة لهذه المنطقة بعد.':'The administration has not added verified financial support methods for this region yet.',
     'لا توجد رسائل شخصية بعد.':'No personal messages yet.',
     'المحتوى الذي سبق تنزيله يبقى متاحاً دون اتصال.':'Previously downloaded content remains available offline.',
-    'إعدادات الاتصال':'Connection Settings','Supabase Project URL':'Supabase Project URL'
+    'إعدادات الاتصال':'Connection Settings','Supabase Project URL':'Supabase Project URL',
+    'قصص كتابية كاملة':'Complete Bible Stories',
+    'قصص مع النص الكامل والمراجع وأسئلة للتأمل والنقاش.':'Stories with full text, references and discussion questions.',
+    'قصة كتابية':'Bible Story','قراءة القصة كاملة ←':'Read the full story ←',
+    'مشاركة القصة':'Share Story','مشاركة العظة':'Share Sermon','رجوع':'Back',
+    'رسائل الأعضاء والإشعارات':'Member Messages & Notifications',
+    'ترسل الرسالة إلى صندوق الحسابات المستهدفة داخل التطبيق. لا تُرسل إشعارات هاتفية خارج التطبيق؛ يتطلب ذلك إعداد خدمة Push آمنة مستقلة.':'Messages are delivered to the selected accounts’ in-app inbox. External phone push requires a separately secured push service.',
+    'عنوان الرسالة':'Message title','نص الرسالة':'Message body','كل الحسابات النشطة':'All active accounts',
+    'الأعضاء':'Members','الرعاة':'Pastors','قادة الخدمة':'Ministry leaders',
+    'قادة اليوم':'Daily leaders','الناشرون':'Publishers','الإدارة':'Administrators',
+    'إرسال الرسالة':'Send message','جارٍ إرسال الرسالة وإنشاء صناديق الاستلام...':'Sending message and creating inbox items...',
+    'لا توجد رسائل جماعية مرسلة بعد.':'No broadcast messages have been sent yet.',
+    'تعذر تحميل السجل. تأكد من تطبيق ترحيل الرسائل: ':'Unable to load the log. Confirm the messaging migration is applied: ',
+    'تم إنشاء ':'Created ',' إشعاراً داخل صناديق الحسابات المستهدفة.':' notifications in the selected accounts’ inboxes.',
+    'لا توجد قصص مطابقة للبحث.':'No stories match your search.',
+    'مشاركة':'Share'
   };
   const enToAr = Object.fromEntries(Object.entries(arToEn).map(([a,e])=>[e,a]));
   const attrs=['placeholder','title','aria-label'];
