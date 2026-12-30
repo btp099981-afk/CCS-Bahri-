@@ -94,7 +94,9 @@ function subscribePrivateNotifications(){
  const sync=async()=>{
   let user=null;try{const result=await client.auth.getUser();user=result.data?.user||null}catch(_){}
   if(user?.id===subscribedUser)return;
+  const previousUser=subscribedUser;
   if(notificationChannel){try{await client.removeChannel(notificationChannel)}catch(_){}notificationChannel=null}
+  if(previousUser)await window.SCOCOffline?.deleteContent?.('my-notifications:'+previousUser);
   subscribedUser=user?.id||null;
   if(!user){await window.SCOCOffline?.deleteContent?.('my-notifications');if(hostBadge()){}return;}
   if(!client.channel)return;
