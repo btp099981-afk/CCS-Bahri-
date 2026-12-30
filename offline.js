@@ -109,9 +109,9 @@ async function shareDownload(item){
  const u=URL.createObjectURL(item.blob),a=document.createElement('a');a.href=u;a.download=safe;a.click();setTimeout(()=>URL.revokeObjectURL(u),30000);
  return {downloaded:true};
 }
-async function queue(type,payload){
+async function queue(type,payload,operationId){
  if(!type||typeof type!=='string')throw new Error('نوع العملية مطلوب');
- const operationId=id(),item={id:operationId,clientOperationId:operationId,type,payload,createdAt:Date.now(),attempts:0,status:'pending',nextAttemptAt:0};
+ const opId=operationId||id(),item={id:opId,clientOperationId:opId,type,payload,createdAt:Date.now(),attempts:0,status:'pending',nextAttemptAt:0};
  await tx('outbox','readwrite',s=>s.put(item));emit();
  try{if('serviceWorker'in navigator){const reg=await navigator.serviceWorker.ready;if(reg.sync)await reg.sync.register('scoc-outbox');}}catch(_){}
  if(navigator.onLine)processQueue();
