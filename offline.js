@@ -1,7 +1,7 @@
 /* SCOC Bahri Offline Core v1 - IndexedDB storage, downloads, notes and retry queue. */
 (function(){
 'use strict';
-const DB='scoc-bahri-offline', VERSION=2;
+const DB='scoc-bahri-offline', VERSION=3;
 const stores=['downloads','notes','outbox','meta'];
 let dbPromise;
 function openDB(){
@@ -14,6 +14,7 @@ function openDB(){
    if(!d.objectStoreNames.contains('notes')){const s=d.createObjectStore('notes',{keyPath:'id'});s.createIndex('updatedAt','updatedAt');}
    if(!d.objectStoreNames.contains('outbox')){const s=d.createObjectStore('outbox',{keyPath:'id'});s.createIndex('createdAt','createdAt');}
    if(!d.objectStoreNames.contains('meta'))d.createObjectStore('meta',{keyPath:'key'});
+   if(!d.objectStoreNames.contains('syncLog')){const log=d.createObjectStore('syncLog',{keyPath:'id'});log.createIndex('syncedAt','syncedAt');}
    if(!d.objectStoreNames.contains('content'))d.createObjectStore('content',{keyPath:'id'});
   };
   req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error||new Error('تعذر فتح التخزين المحلي'));
@@ -110,44 +111,61 @@ async function shareDownload(item){
 }
 async function queue(type,payload){
  if(!type||typeof type!=='string')throw new Error('نوع العملية مطلوب');
- const item={id:id(),type,payload,createdAt:Date.now(),attempts:0,status:'pending'};
+ const operationId=id(),item={id:operationId,clientOperationId:operationId,type,payload,createdAt:Date.now(),attempts:0,status:'pending',nextAttemptAt:0};
  await tx('outbox','readwrite',s=>s.put(item));emit();
  try{if('serviceWorker'in navigator){const reg=await navigator.serviceWorker.ready;if(reg.sync)await reg.sync.register('scoc-outbox');}}catch(_){}
+ if(navigator.onLine)processQueue();
  return item;
+}
+async function retryOperation(key){
+ const item=await tx('outbox','readonly',s=>{const r=s.get(key);return new Promise((resolve,reject)=>{r.onsuccess=()=>resolve(r.result||null);r.onerror=()=>reject(r.error)})});
+ if(!item)return false;item.status='pending';item.nextAttemptAt=0;item.lastError=null;
+ await tx('outbox','readwrite',s=>s.put(item));emit();if(navigator.onLine)processQueue();return true;
 }
 let processingQueue=null;
 async function processQueue(){
  if(processingQueue)return processingQueue;
  processingQueue=(async()=>{
-  if(!navigator.onLine)return {sent:0,pending:(await all('outbox')).length};
-  const items=(await all('outbox')).sort((a,b)=>a.createdAt-b.createdAt);let sent=0,failed=0;
+  const queued=await all('outbox');
+  if(!navigator.onLine)return {sent:0,failed:0,pending:queued.length};
+  const items=queued.filter(x=>(x.status==='pending'||x.status==='failed')&&(!x.nextAttemptAt||x.nextAttemptAt<=Date.now())).sort((a,b)=>a.createdAt-b.createdAt);
+  let sent=0,failed=0,skipped=0;
   for(const item of items){
    const handler=window.SCOC_OFFLINE_HANDLERS&&window.SCOC_OFFLINE_HANDLERS[item.type];
-   if(typeof handler!=='function')continue;
+   if(typeof handler!=='function'){skipped++;continue;}
+   item.status='syncing';item.lastAttemptAt=Date.now();await tx('outbox','readwrite',s=>s.put(item));emit();
    try{
     const ok=await handler(item.payload,item);
-    if(ok===true){await tx('outbox','readwrite',s=>s.delete(item.id));sent++}
-    else{item.attempts=(item.attempts||0)+1;item.lastError='لم يؤكد معالج المزامنة نجاح العملية';item.lastAttemptAt=Date.now();await tx('outbox','readwrite',s=>s.put(item));failed++}
+    if(ok===true){
+     await tx('outbox','readwrite',s=>s.delete(item.id));
+     await tx('syncLog','readwrite',s=>s.put({...item,status:'synced',syncedAt:Date.now(),lastError:null}));
+     sent++;
+    }else{
+     item.status='failed';item.attempts=(item.attempts||0)+1;item.lastError='لم يؤكد الخادم نجاح العملية';item.nextAttemptAt=Date.now()+Math.min(3600000,30000*Math.pow(2,Math.min(item.attempts,7)));
+     await tx('outbox','readwrite',s=>s.put(item));failed++;
+    }
    }catch(e){
-    item.attempts=(item.attempts||0)+1;item.lastError=String(e&&e.message||e).slice(0,300);item.lastAttemptAt=Date.now();
+    item.status='failed';item.attempts=(item.attempts||0)+1;item.lastError=String(e&&e.message||e).slice(0,300);item.nextAttemptAt=Date.now()+Math.min(3600000,30000*Math.pow(2,Math.min(item.attempts,7)));
     await tx('outbox','readwrite',s=>s.put(item));failed++;
    }
+   emit();
   }
-  emit();return {sent,failed,pending:(await all('outbox')).length};
+  return {sent,failed,skipped,pending:(await all('outbox')).length};
  })();
  try{return await processingQueue}finally{processingQueue=null}
 }
-async function stats(){const [d,n,o]=await Promise.all([all('downloads'),all('notes'),all('outbox')]);return {downloads:d.length,notes:n.length,pending:o.length,bytes:d.reduce((a,x)=>a+(x.size||0),0)}}
+async function syncHistory(){return (await all('syncLog')).sort((a,b)=>(b.syncedAt||0)-(a.syncedAt||0)).slice(0,30)}
+async function stats(){const [d,n,o]=await Promise.all([all('downloads'),all('notes'),all('outbox')]);return {downloads:d.length,notes:n.length,pending:o.length,failed:o.filter(x=>x.status==='failed').length,bytes:d.reduce((a,x)=>a+(x.size||0),0)}}
 function emit(){window.dispatchEvent(new CustomEvent('scoc-offline-change'))}
 async function render(){
  const panel=document.getElementById('scocOfflinePanel');if(!panel)return;
- const [d,n,o,st]=await Promise.all([all('downloads'),all('notes'),all('outbox'),stats()]);
+ const [d,n,o,st,history]=await Promise.all([all('downloads'),all('notes'),all('outbox'),stats(),syncHistory()]);
  const fmt=b=>b<1048576?(b/1024).toFixed(0)+' KB':(b/1048576).toFixed(1)+' MB';
  panel.innerHTML='<div class="scoc-offline-head"><b>مركز العمل دون إنترنت</b><button type="button" id="scocOfflineClose" aria-label="إغلاق">×</button></div>'+
  '<p class="scoc-offline-state"><span class="'+(navigator.onLine?'online':'offline')+'"></span>'+(navigator.onLine?'متصل بالإنترنت':'غير متصل — تعمل المواد المحفوظة محلياً')+'</p>'+
  '<div class="scoc-offline-stats"><span>التنزيلات: <b>'+st.downloads+'</b></span><span>الملاحظات: <b>'+st.notes+'</b></span><span>بانتظار المزامنة: <b>'+st.pending+'</b></span><span>المساحة: <b>'+fmt(st.bytes)+'</b></span></div>'+
  '<h4>حفظ محتوى للاستخدام دون إنترنت</h4><form id="scocDownloadForm"><input id="scocDownloadUrl" type="url" placeholder="رابط ملف صوتي أو PDF أو صورة" required><input id="scocDownloadLabel" placeholder="اسم المحتوى (اختياري)"><button>تنزيل وحفظ</button></form><small>قد تمنع بعض المواقع الخارجية التنزيل بسبب إعدادات CORS. استخدم روابط الملفات المباشرة المصرح بها.</small>'+
- '<h4>ملاحظات محلية</h4><form id="scocNoteForm"><input id="scocNoteTitle" placeholder="عنوان الملاحظة"><textarea id="scocNoteBody" placeholder="اكتب ملاحظة أو طلباً للاحتفاظ به على هذا الجهاز" required></textarea><button>حفظ على الجهاز</button></form>'+
+ '<h4>حالة المزامنة</h4><div class="scoc-offline-list">'+o.map(x=>'<div class="scoc-offline-item"><b>'+esc(x.type)+'</b><span>'+esc(x.status==='syncing'?'جارٍ الإرسال':x.status==='failed'?'تعذر الإرسال':'بانتظار الإرسال')+'</span><small>'+esc(x.lastError||'')+'</small><button data-retry-operation="'+x.id+'">إعادة المحاولة</button></div>').join('')+(o.length?'':'<p>لا توجد عمليات معلقة.</p>')+'</div><h4>آخر العمليات المتزامنة</h4><div class="scoc-offline-list">'+history.slice(0,8).map(x=>'<div class="scoc-offline-item"><b>'+esc(x.type)+'</b><small>تمت المزامنة '+new Date(x.syncedAt).toLocaleString()+'</small></div>').join('')+(history.length?'':'<p>لا يوجد سجل مزامنة بعد.</p>')+'</div>'+'<h4>ملاحظات محلية</h4><form id="scocNoteForm"><input id="scocNoteTitle" placeholder="عنوان الملاحظة"><textarea id="scocNoteBody" placeholder="اكتب ملاحظة أو طلباً للاحتفاظ به على هذا الجهاز" required></textarea><button>حفظ على الجهاز</button></form>'+
  '<h4>المحتوى المحفوظ</h4><div class="scoc-offline-list">'+d.map(x=>'<div class="scoc-offline-item"><a href="#" data-open-download="'+x.id+'">'+esc(x.label)+'</a> <small>'+fmt(x.size)+'</small><button data-share-download="'+x.id+'">مشاركة</button><button data-delete-download="'+x.id+'">حذف</button></div>').join('')+(d.length?'':'<p>لا توجد تنزيلات بعد.</p>')+'</div>'+
  '<h4>الملاحظات</h4><div class="scoc-offline-list">'+n.map(x=>'<div class="scoc-offline-item"><b>'+esc(x.title)+'</b><p>'+esc(x.body).replace(/\n/g,'<br>')+'</p><button data-delete-note="'+x.id+'">حذف</button></div>').join('')+(n.length?'':'<p>لا توجد ملاحظات بعد.</p>')+'</div>'+
  '<div class="scoc-offline-actions"><button type="button" id="scocSyncNow">محاولة مزامنة العمليات المدعومة</button><button type="button" id="scocExport">تصدير الملاحظات</button><label class="scoc-import">استيراد ملاحظات<input type="file" id="scocImportFile" accept="application/json,.json"></label></div>'+
@@ -155,6 +173,7 @@ async function render(){
  document.getElementById('scocOfflineClose').onclick=()=>panel.hidden=true;
  document.getElementById('scocDownloadForm').onsubmit=async e=>{e.preventDefault();const b=e.currentTarget.querySelector('button');b.disabled=true;try{await download(document.getElementById('scocDownloadUrl').value,document.getElementById('scocDownloadLabel').value);await render()}catch(err){alert(err.message)}finally{b.disabled=false}};
  document.getElementById('scocNoteForm').onsubmit=async e=>{e.preventDefault();await saveNote(document.getElementById('scocNoteTitle').value,document.getElementById('scocNoteBody').value);await render()};
+ panel.querySelectorAll('[data-retry-operation]').forEach(b=>b.onclick=async()=>{await retryOperation(b.dataset.retryOperation);await render()});
  panel.querySelectorAll('[data-delete-download]').forEach(b=>b.onclick=async()=>{await removeDownload(b.dataset.deleteDownload);render()});
  panel.querySelectorAll('[data-share-download]').forEach(b=>b.onclick=async()=>{const item=d.find(x=>x.id===b.dataset.shareDownload);try{await shareDownload(item)}catch(err){alert('تعذرت المشاركة: '+err.message)}});
  panel.querySelectorAll('[data-delete-note]').forEach(b=>b.onclick=async()=>{await deleteNote(b.dataset.deleteNote);render()});
@@ -174,7 +193,7 @@ function setup(){
  window.addEventListener('online',()=>{if(!panel.hidden)render();processQueue()});window.addEventListener('focus',()=>{if(navigator.onLine)processQueue()});window.addEventListener('pageshow',()=>{if(navigator.onLine)processQueue()});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&navigator.onLine)processQueue()});window.addEventListener('offline',()=>{if(!panel.hidden)render()});window.addEventListener('scoc-offline-change',()=>{if(!panel.hidden)render()});
  if(navigator.onLine)processQueue();
 }
-window.SCOCOffline={saveNote,deleteNote,download,removeDownload,queue,processQueue,stats,saveContent,getContent,listContent,saveDraft,getDraft,listDrafts,deleteDraft,saveRecord,listRecords,deleteRecord,savePreference,getPreference,clearPersonalData,deleteContent,importAudioFile,getDownload,listLocalHymns,downloadHymn,downloadBibleAudio,listHymnDownloads,listDownloads:()=>all('downloads'),listNotes:()=>all('notes'),listOutbox:()=>all('outbox')};
+window.SCOCOffline={saveNote,deleteNote,download,removeDownload,queue,retryOperation,processQueue,syncHistory,stats,saveContent,getContent,listContent,saveDraft,getDraft,listDrafts,deleteDraft,saveRecord,listRecords,deleteRecord,savePreference,getPreference,clearPersonalData,deleteContent,importAudioFile,getDownload,listLocalHymns,downloadHymn,downloadBibleAudio,listHymnDownloads,listDownloads:()=>all('downloads'),listNotes:()=>all('notes'),listOutbox:()=>all('outbox')};
 if('serviceWorker'in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='SCOC_SYNC_REQUEST')processQueue()});
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup);else setup();
 })();
