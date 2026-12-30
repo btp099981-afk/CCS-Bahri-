@@ -11,7 +11,7 @@
 - Existing offline drafts, downloads, and per-user private notification cache remain separate.
 
 ## Production database
-Migration `scoc_phase5_idempotent_offline_sync` applied successfully to the connected SCOC Bahri Supabase project. It adds nullable idempotency columns and unique partial indexes to:
+Migration `scoc_phase5_idempotent_offline_sync` applied successfully to the connected SCOC Bahri Supabase project. It adds nullable idempotency columns and full unique indexes to:
 - `public.ccs_prayer_requests`
 - `public.ccs_ministry_signups`
 
@@ -25,4 +25,4 @@ Legacy rows are preserved; null operation IDs remain valid.
 - Background Sync is opportunistic and browser/OS dependent; the app also retries on reconnect, focus, and foreground resume.
 
 ## APK size
-Do not add filler or duplicate assets to hit an arbitrary size. The latest verified pre-Phase-5 APK artifact is approximately 36.7 MB as an artifact archive; the actual APK file size must be measured from the next build. To exceed 70 MB legitimately, the app needs additional approved, licensed offline media or other real user-facing content.
+Do not add filler or duplicate assets to hit an arbitrary size. Two additional public-domain recordings were added to the offline hymn library (Christ Arose and a church-organ postlude), bringing the bundled library to eight recordings with a build-time validation threshold of 45 MB. The APK build marks OGG files as uncompressed Android assets; the final APK must still be measured after CI completes to confirm it exceeds 70 MB.
