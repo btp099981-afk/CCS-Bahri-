@@ -173,7 +173,7 @@ async function renderMessages(){
    const {data,error}=await client.from('ccs_notifications').select('id,title,body,read_at,created_at').eq('user_id',user.id).order('created_at',{ascending:false}).limit(100);
    if(error)throw error;rows=data||[];if(offline?.saveContent)await offline.saveContent(cacheKey,rows);
   }catch(e){rows=offline?.getContent?await offline.getContent(cacheKey)||[]:[];status.textContent='تعذر تحديث الرسائل؛ نعرض النسخة المحفوظة لهذا الحساب فقط.'}
- }else if(offline?.getContent){rows=await offline.getContent('my-notifications')||[]}
+ }else if(offline?.getContent){rows=await offline.getContent(cacheKey)||[]}
  box.innerHTML=rows.length?rows.map(x=>'<article class="card"><div style="display:flex;justify-content:space-between;gap:10px"><h3>'+escapeText(x.title||'رسالة من الكنيسة')+'</h3><span class="pill">'+(x.read_at?'مقروءة':'جديدة')+'</span></div><p>'+escapeText(x.body||'')+'</p><small class="muted">'+(x.created_at?escapeText(new Date(x.created_at).toLocaleString()):'')+'</small>'+(x.read_at?'':'<button class="btn soft" type="button" data-message-read="'+escapeText(x.id)+'" style="margin-top:10px">تحديد كمقروءة</button>')+'</article>').join(''):'<div class="empty">لا توجد رسائل شخصية بعد. ستظهر هنا رسائل الكنيسة المرسلة إلى حسابك.</div>';
  box.querySelectorAll('[data-message-read]').forEach(b=>b.onclick=async()=>{
   const id=b.dataset.messageRead,found=rows.find(x=>String(x.id)===String(id));if(!found)return;
