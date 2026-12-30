@@ -27,5 +27,7 @@ download "https://upload.wikimedia.org/wikipedia/commons/f/fa/Army_and_Navy_Hymn
 download "https://upload.wikimedia.org/wikipedia/commons/8/81/Praise%2C_my_soul%2C_the_King_of_heaven.ogg" "praise-my-soul.ogg" 1900000
 download "https://upload.wikimedia.org/wikipedia/commons/5/59/Let_saints_on_earth_in_concert_sing.ogg" "let-saints-sing.ogg" 1300000
 download "https://upload.wikimedia.org/wikipedia/commons/0/0d/Holy%2C_Holy%2C_Holy.ogg" "holy-holy-holy.ogg" 250000
-echo "All six offline hymn recordings passed container and size checks."
+download "https://upload.wikimedia.org/wikipedia/commons/b/bc/Victor-16008b-b6003.ogg" "christ-arose.ogg" 13000000
+download "https://upload.wikimedia.org/wikipedia/commons/1/18/Christian_mass_postlude_closing_hymn.ogg" "church-organ-postlude.ogg" 6000000
+echo "All eight offline hymn recordings passed container and size checks."
 du -ch "$DEST"/*.ogg | tail -n 1
