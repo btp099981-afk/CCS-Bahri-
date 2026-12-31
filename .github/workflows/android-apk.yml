@@ -359,3 +359,18 @@ jobs:
           name: scoc-bahri-release-aab
           path: android/app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
+
+      - name: Export complete generated Android project
+        run: |
+          set -euo pipefail
+          zip -qr SCOC-Bahri-Android-Project.zip android \
+            -x 'android/.gradle/*' 'android/**/build/*' 'android/local.properties' \
+               'android/app/*.jks' 'android/app/*.keystore'
+          ls -lh SCOC-Bahri-Android-Project.zip
+          unzip -tq SCOC-Bahri-Android-Project.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SCOC-Bahri-Android-Project
+          path: SCOC-Bahri-Android-Project.zip
+          if-no-files-found: error
+          retention-days: 30
