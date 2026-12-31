@@ -2,7 +2,7 @@
   "name": "scoc-bahri-android",
   "version": "1.0.0",
   "private": true,
-  "description": "SCOC Bahri Android application shell",
+  "description": "SCOC Bahri V6 Android application shell",
   "scripts": {
     "android": "cap open android",
     "sync": "cap sync android",
