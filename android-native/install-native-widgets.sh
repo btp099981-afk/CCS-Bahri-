@@ -63,3 +63,5 @@ if "zxing-android-embedded" not in g:
     gradle.write_text(g)
 PY
 echo "Installed SCOC Bahri native Android classes in package com.scoc.bahri."
+
+# Android project export workflow trigger marker.
