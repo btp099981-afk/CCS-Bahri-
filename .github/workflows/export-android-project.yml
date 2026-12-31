@@ -1,0 +1,71 @@
+name: Export SCOC Bahri Android project
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'package.json'
+      - 'package-lock.json'
+      - 'capacitor.config.ts'
+      - 'www/**'
+      - 'android-native/**'
+      - '.github/workflows/export-android-project.yml'
+    branches:
+      - feature/scoc-bahri-complete-playstore
+permissions:
+  contents: read
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools 'platforms;android-36' 'build-tools;36.0.0'
+      - name: Install app dependencies
+        run: npm install
+      - name: Prepare web assets
+        run: npm run copy:web
+      - name: Generate native Android project from the current V6 Capacitor source
+        run: npx cap add android
+      - name: Install SCOC native Android integrations
+        run: bash android-native/install-native-widgets.sh
+      - name: Sync all V6 web assets and native plugins
+        run: npx cap sync android
+      - name: Verify Android project identity and required files
+        run: |
+          set -euo pipefail
+          test -s android/settings.gradle
+          test -s android/build.gradle
+          test -s android/app/build.gradle
+          test -s android/app/src/main/AndroidManifest.xml
+          test -s android/gradlew
+          grep -R "com.scoc.bahri" android/app/build.gradle capacitor.config.ts
+          cd android
+          chmod +x gradlew
+          ./gradlew --no-daemon tasks --all >/tmp/scoc-gradle-tasks.txt
+          grep -q "assembleDebug" /tmp/scoc-gradle-tasks.txt
+          grep -q "bundleRelease" /tmp/scoc-gradle-tasks.txt
+      - name: Package Android project
+        run: |
+          set -euo pipefail
+          zip -qr SCOC-Bahri-Android-Project.zip android \
+            -x 'android/.gradle/*' 'android/**/build/*' 'android/local.properties' \
+               'android/app/*.jks' 'android/app/*.keystore'
+          ls -lh SCOC-Bahri-Android-Project.zip
+          unzip -tq SCOC-Bahri-Android-Project.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SCOC-Bahri-Android-Project
+          path: SCOC-Bahri-Android-Project.zip
+          if-no-files-found: error
+          retention-days: 30
