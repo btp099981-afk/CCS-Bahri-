@@ -283,8 +283,8 @@ function ensureHomeActions(){
 }
 function syncHomeActions(){
  const onHome=!!$('#page-home.active');const box=$('#scoc-home-actions');if(box)box.classList.toggle('visible',onHome);
- const cloud=$('#ccs-open');if(cloud)cloud.hidden=true;
- const offline=$('#scocOfflineLauncher');if(offline)offline.hidden=true;
+ const cloud=$('#ccs-open');if(cloud&&!cloud.hidden)cloud.hidden=true;
+ const offline=$('#scocOfflineLauncher');if(offline&&!offline.hidden)offline.hidden=true;
 }
 function installBack(){
  window.__scocHandleAndroidBack=function(){

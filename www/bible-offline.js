@@ -212,5 +212,35 @@ async function installBundledTranslation(translationId,code,onProgress){
  return count;
 }
 
-window.SCOCBibleOffline={getBundledCatalog,installBundledTranslation,saveMeta,getMeta,saveRows,getChapter,search,stats,downloadAll,buildWordIndex,lookupWord,wordIndexStats,downloadStats};
+const parts=new Map();
+function bundledPart(prefix,n){
+ const url='./bible-data/'+prefix+'-'+String(n).padStart(2,'0')+'.json';
+ if(!parts.has(url))parts.set(url,fetch(url).then(r=>{if(!r.ok)throw new Error(url);return r.json()}).catch(e=>{parts.delete(url);throw e}));
+ return parts.get(url);
+}
+async function getBundledChapter(code,bookNumber,chapterNumber){
+ const prefix=String(code).toUpperCase()==='WEB'?'web':'svd';
+ for(let n=1;n<=7;n++){
+  const book=((await bundledPart(prefix,n)).books||[]).find(b=>Number(b.bookId)===Number(bookNumber));
+  if(!book)continue;
+  const chapter=book.chapters.find(c=>Number(c.chapter)===Number(chapterNumber));
+  if(chapter)return chapter.verses.map(v=>({verse_number:Number(v.number),verse_text:String(v.text||'')}));
+ }
+ return [];
+}
+async function searchBundled(code,query,books,limit){
+ const prefix=String(code).toUpperCase()==='WEB'?'web':'svd',q=normalize(query),out=[];
+ if(q.length<2)return out;
+ for(let n=1;n<=7;n++){
+  for(const b of (await bundledPart(prefix,n)).books||[]){
+   const own=books.find(x=>Number(x.canonical_order||x.id)===Number(b.bookId));if(!own)continue;
+   for(const c of b.chapters)for(const v of c.verses){
+    if(normalize(v.text).includes(q)){out.push({book_id:own.id,chapter_number:Number(c.chapter),verse_number:Number(v.number),verse_text:v.text});if(out.length>=limit)return out}
+   }
+  }
+  await new Promise(r=>setTimeout(r,0));
+ }
+ return out;
+}
+window.SCOCBibleOffline={getBundledChapter,searchBundled,getBundledCatalog,installBundledTranslation,saveMeta,getMeta,saveRows,getChapter,search,stats,downloadAll,buildWordIndex,lookupWord,wordIndexStats,downloadStats};
 })();
