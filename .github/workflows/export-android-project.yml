@@ -28,6 +28,10 @@ jobs:
           java-version: '21'
       - name: Install app dependencies
         run: npm install
+      - name: Bundle Supabase browser client
+        run: cp node_modules/@supabase/supabase-js/dist/umd/supabase.js www/supabase.js
+      - name: Download licensed offline hymn recordings
+        run: npm run prepare:offline-media
       - name: Prepare web assets
         run: npm run copy:web
       - name: Generate native Android project from the current V6 Capacitor source
