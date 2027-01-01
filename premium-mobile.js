@@ -113,8 +113,8 @@ function go(name,historyPush=true){
  if(name==='leader-channel'||name==='bulletins'){if(typeof load==='function'){load(name);return}}
  if(typeof originalShow==='function')originalShow(name);
  current=name;
- if(historyPush&&!changing){history.pushState({scocPage:name},'', '#'+name)}
- const nav=$('.mobile-nav');if(nav)$('[data-scoc-bottom]',nav).forEach(b=>b.classList.toggle('active',b.dataset.scocBottom===name));
+ 
+ const nav=$('.mobile-nav');if(nav)$$('[data-scoc-bottom]',nav).forEach(b=>b.classList.toggle('active',b.dataset.scocBottom===name));
  if(name==='hymns')renderHymns();if(name==='latest'&&window.SCOCAppUpgrade?.renderLatest)window.SCOCAppUpgrade.renderLatest();if(name==='support'&&window.SCOCAppUpgrade?.renderSupport)window.SCOCAppUpgrade.renderSupport();if(name==='bible'&&window.SCOCAppUpgrade?.refreshBibleEditorTools)window.SCOCAppUpgrade.refreshBibleEditorTools();
 }
 function installNavigation(){
@@ -123,7 +123,7 @@ function installNavigation(){
   window.showPage=function(name){go(name,true)};
   window.__scocNavWrapped=true;
   const initial=location.hash.replace('#','');if(initial&&($('#page-'+initial)))go(initial,false);else history.replaceState({scocPage:'home'},'','#home');
-  window.addEventListener('popstate',e=>{const modal=$('.modal-backdrop.show');if(modal){modal.classList.remove('show');history.pushState({scocPage:current},'', '#'+current);return}const name=e.state?.scocPage||location.hash.replace('#','')||'home';changing=true;go(name,false);changing=false});
+  
  }
 }
 function improveBottomNav(){
