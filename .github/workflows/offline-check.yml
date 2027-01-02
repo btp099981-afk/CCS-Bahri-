@@ -8,6 +8,7 @@ on:
       - feature/scoc-bahri-offline-android
       - feature/scoc-bahri-complete-offline-upgrade
       - feature/scoc-bahri-admin-control
+      - feature/scoc-bahri-complete-playstore
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -38,6 +39,7 @@ jobs:
           node --check www/admin-control.js
           node --check www/premium-mobile.js
           node --check www/app-upgrade.js
+          node --check www/content-experience.js
           bash -n android-native/install-native-widgets.sh
           bash -n scripts/download-offline-hymns.sh
           python3 - <<'PY'
