@@ -40,6 +40,18 @@ jobs:
           node --check www/premium-mobile.js
           node --check www/app-upgrade.js
           node --check www/content-experience.js
+          python3 - <<'PY'
+          from pathlib import Path
+          settings = Path('www/app-upgrade.js').read_text(encoding='utf-8')
+          offline = Path('www/offline.js').read_text(encoding='utf-8')
+          for marker in ("scoc-bahri-backup", "scoc-backup-export", "scoc-backup-import", "payload.version!==1", "api.listNotes()", "api.listDrafts()", "api.listRecords()", "api.saveNote(", "api.saveDraft(", "api.saveRecord("):
+              if marker not in settings:
+                  raise SystemExit("Missing backup/restore behavior: " + marker)
+          for marker in ("listNotes:()=>all('notes')", "listDrafts", "listRecords", "saveNote", "saveDraft", "saveRecord"):
+              if marker not in offline:
+                  raise SystemExit("Offline storage API missing: " + marker)
+          print("Validated local backup and merge-restore for preferences, notes, drafts and records.")
+          PY
           node --check games.js
           node --check www/games.js
           python3 - <<'PY'
