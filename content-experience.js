@@ -140,6 +140,9 @@ function boot(){
   window.showPage=function(name){const result=old.apply(this,arguments);if(name==='library')renderStories();if(name==='sermons')bindSermonCards();if(name==='messages')updateInboxBadge();return result};
   window.__scocPhase3PageHook=true;
  }
+ window.addEventListener('scoc:language-change',()=>{
+  if($('#page-library')?.classList.contains('active')||$('#page-library')?.classList.contains('show'))renderStories();
+ });
  $('#librarySearch')?.addEventListener('input',()=>renderStories());
  window.addEventListener('online',()=>{updateInboxBadge();if($('#page-messages')?.classList.contains('active'))window.SCOCAppUpgrade?.renderMessages?.()});
  document.addEventListener('scoc:private-notification',updateInboxBadge);
