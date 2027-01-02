@@ -395,6 +395,19 @@
     "القراءة الكتابية:": "Bible reading:",
     "التأمل:": "Reflection:",
     "خطوة عملية:": "Practical step:",
-    "صلاة:": "Prayer:"
+    "صلاة:": "Prayer:",
+    "الإشعارات والتذكيرات": "Notifications and reminders",
+    "اضبط تذكير الصلاة اليومي على Android. يحتاج إلى السماح بإشعارات التطبيق.": "Set a daily prayer reminder on Android. App notification permission is required.",
+    "تفعيل تذكير الصلاة اليومي": "Enable daily prayer reminder",
+    "تم تفعيل التذكير اليومي.": "Daily reminder enabled.",
+    "تم إيقاف التذكير اليومي.": "Daily reminder disabled.",
+    "تذكير الصلاة اليومي متاح في تطبيق Android المثبت فقط.": "The daily prayer reminder is available only in the installed Android app.",
+    "خدمة التذكير غير متاحة.": "Reminder service is unavailable.",
+    "تعذر تحديث التذكير:": "Could not update reminder:",
+    "تم تحديث وقت التذكير.": "Reminder time updated.",
+    "تعذر تحديث الوقت:": "Could not update the time:",
+    "توفير البيانات": "Data saver",
+    "يؤخر تحميل الصور والوسائط حتى تحتاج إليها، ويمنع التحميل المسبق للصوت والفيديو.": "Loads images and media only when needed and disables audio and video preloading.",
+    "تفعيل توفير البيانات": "Enable data saver"
   }
 }
