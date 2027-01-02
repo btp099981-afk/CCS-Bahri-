@@ -125,3 +125,6 @@ jobs:
           cmp -s admin-control.js www/admin-control.js
           cmp -s index.html www/index.html
           cmp -s sw.js www/sw.js
+          cmp -s games.js www/games.js
+          cmp -s locales/ar.json www/locales/ar.json
+          cmp -s locales/en.json www/locales/en.json
