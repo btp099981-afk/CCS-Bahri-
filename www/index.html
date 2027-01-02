@@ -942,8 +942,9 @@ async function renderLeaderChannel(){
  };
 }
 
+window.addEventListener('scoc:language-change',()=>{if(window.__scocCurrentTab)load(window.__scocCurrentTab)});
 async function load(t){
- tab=t;content.innerHTML='<p>جارٍ تحميل البيانات...</p>';
+ window.__scocCurrentTab=t;tab=t;content.innerHTML='<p>جارٍ تحميل البيانات...</p>';
  try{
  if(t==='prayer-review'){
   if(!isAdmin&&!isPrayerModerator){content.innerHTML='<p>هذه الصفحة للسكرتير المعيّن من الإدارة فقط.</p>';return}
