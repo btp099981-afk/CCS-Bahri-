@@ -42,6 +42,23 @@ jobs:
           node --check www/content-experience.js
           python3 - <<'PY'
           from pathlib import Path
+          import json, re
+          runtime=Path('www/language.js').read_text(encoding='utf-8')
+          if 'characterData:true' not in runtime or 'attributes:true' not in runtime:
+              raise SystemExit('Language runtime must translate dynamic text and attributes.')
+          for token in ('originalText=new WeakMap()', 'originalAttrs=new WeakMap()', 'translateValue(source,map)', 'document.documentElement.dir=current'):
+              if token not in runtime:
+                  raise SystemExit('Missing reversible bilingual runtime behavior: '+token)
+          if 'user-generated-content' not in runtime or '#publicBiblePassage' not in runtime:
+              raise SystemExit('Language runtime must preserve user-generated text and Bible passage source text.')
+          en=json.loads(Path('www/locales/en.json').read_text(encoding='utf-8'))['translations']
+          for key in ('النسخ الاحتياطي والاستعادة','إنشاء نسخة احتياطية','استعادة نسخة','مركز العمل دون إنترنت','قراءة القصة كاملة'):
+              if key not in en or not en[key]:
+                  raise SystemExit('Missing English UI translation: '+key)
+          print('Validated reversible language switching, dynamic UI observation and key English labels.')
+          PY
+          python3 - <<'PY'
+          from pathlib import Path
           settings = Path('www/app-upgrade.js').read_text(encoding='utf-8')
           offline = Path('www/offline.js').read_text(encoding='utf-8')
           for marker in ("scoc-bahri-backup", "scoc-backup-export", "scoc-backup-import", "payload.version!==1", "api.listNotes()", "api.listDrafts()", "api.listRecords()", "api.saveNote(", "api.saveDraft(", "api.saveRecord("):
