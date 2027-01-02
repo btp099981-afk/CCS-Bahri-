@@ -54,7 +54,7 @@ jobs:
               raise SystemExit("Game stages must use deterministic seeded generation.")
           print("Validated six offline game modes, 100-stage progression, seeded generation and local progress.")
           import re
-          match = re.search(r"words=(\\[\\[.*?\\]\\]),letters=", source)
+          match = re.search(r"words=(\[\[.*?\]\]),letters=", source)
           if not match:
               raise SystemExit("Could not locate the bilingual word-search bank.")
           import json
