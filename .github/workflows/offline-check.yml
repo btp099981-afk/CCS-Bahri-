@@ -46,7 +46,7 @@ jobs:
           runtime=Path('www/language.js').read_text(encoding='utf-8')
           if 'characterData:true' not in runtime or 'attributes:true' not in runtime:
               raise SystemExit('Language runtime must translate dynamic text and attributes.')
-          for token in ('originalText=new WeakMap()', 'originalAttrs=new WeakMap()', 'translateValue(source,map)', 'document.documentElement.dir=current'):
+          for token in ('originalText=new WeakMap()', 'originalAttrs=new WeakMap()', 'translateValue(originalText.get(node),map)', "document.documentElement.dir=current==='en'?'ltr':'rtl'"):
               if token not in runtime:
                   raise SystemExit('Missing reversible bilingual runtime behavior: '+token)
           if 'user-generated-content' not in runtime or '#publicBiblePassage' not in runtime:
