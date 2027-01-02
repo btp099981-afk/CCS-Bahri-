@@ -50,7 +50,7 @@ jobs:
               raise SystemExit('Arabic and English locale keys differ')
           if len(en['translations']) < 200:
               raise SystemExit('English locale resource is unexpectedly incomplete')
-          if re.search(r'[\\u0600-\\u06ff]', ''.join(en['translations'].values())):
+          if re.search(r'[\u0600-\u06ff]', ''.join(en['translations'].values())):
               raise SystemExit('Arabic characters remain in English locale values')
           print(f"Validated {len(en['translations'])} structured locale entries.")
           PY
