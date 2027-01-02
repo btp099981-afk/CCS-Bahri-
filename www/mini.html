@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#102D56"><meta name="description" content="تطبيق SCOC Bahri المصغر">
+<link rel="manifest" href="./mini.webmanifest"><link rel="icon" href="./app-icon.svg">
+<title>SCOC Bahri | التطبيق المصغر</title>
+<style>
+:root{--navy:#102D56;--blue:#246BB5;--gold:#D6AD55;--ink:#18253b;--muted:#68758d;--bg:#f3f6fb;--line:#dce4ef}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,'Cairo',sans-serif}.top{height:5px;background:linear-gradient(90deg,var(--navy),var(--gold),var(--blue))}.wrap{width:min(760px,calc(100% - 28px));margin:auto;padding:20px 0 38px}.head{display:flex;align-items:center;gap:12px;margin:12px 0 24px}.logo{width:54px;height:54px;border-radius:17px;background:var(--navy);display:grid;place-items:center;color:#f0d99e;font-size:26px;box-shadow:0 10px 24px #102d5628}.head h1{font-size:19px;margin:0}.head p{margin:3px 0 0;color:var(--muted);font-size:12px}.hero{border-radius:26px;padding:24px;background:linear-gradient(135deg,#102d56,#245b91);color:white;box-shadow:0 18px 42px #102d5625}.hero .tag{color:#f0d99e;font-size:11px;font-weight:800}.hero h2{font-size:27px;margin:9px 0}.hero p{color:#dce8f8;font-size:13px;line-height:1.9;margin:0 0 16px}.btn{display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:13px;padding:12px 16px;background:linear-gradient(135deg,#d6ad55,#f0d99e);color:#102d56;font-weight:850;text-decoration:none;cursor:pointer}.section{font-size:16px;margin:26px 2px 12px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}.tile{display:block;text-decoration:none;color:inherit;background:white;border:1px solid var(--line);border-radius:18px;padding:16px;min-height:124px;box-shadow:0 7px 20px #102d560a}.ico{width:39px;height:39px;border-radius:13px;background:#edf3fb;display:grid;place-items:center;font-size:20px;margin-bottom:10px}.tile b{display:block;font-size:13px}.tile small{display:block;color:var(--muted);font-size:10px;line-height:1.7;margin-top:4px}.quiz{background:white;border:1px solid var(--line);border-radius:19px;padding:17px}.quiz h3{font-size:15px;margin:0 0 12px}.answers{display:grid;grid-template-columns:1fr 1fr;gap:8px}.answers button{border:1px solid var(--line);background:#f7f9fc;color:var(--ink);border-radius:11px;padding:11px;font-weight:700}.answers button:disabled{opacity:.9}.feedback{min-height:24px;color:#176b50;font-size:12px;margin-top:10px}.foot{text-align:center;color:var(--muted);font-size:10px;margin:24px 0 0}@media(max-width:440px){.grid{gap:8px}.tile{padding:13px;min-height:118px}.hero h2{font-size:23px}}
+</style></head>
+<body><div class="top"></div><main class="wrap">
+<header class="head"><div class="logo">✝</div><div><h1>SCOC Bahri</h1><p>التطبيق الكنسي المصغر</p></div></header>
+<section class="hero"><span class="tag">SCOC BAHRI · MINI APP</span><h2>كل ما تحتاجه في مكان واحد</h2><p>وصول سريع إلى المنصة الكنسية، الكتاب المقدس، الأنشطة، وقناة التواصل الإداري.</p><a class="btn" href="./index.html">فتح المنصة الكاملة ↗</a></section>
+<h2 class="section">الوصول السريع</h2>
+<div class="grid">
+<a class="tile" href="./index.html?tab=activities"><div class="ico">🏛️</div><b>المنصة الرئيسية</b><small>الأخبار والمحتوى والخدمات الكنسية</small></a>
+<a class="tile" href="./index.html?tab=leader-channel"><div class="ico">💬</div><b>قناة الإدارة وقائد اليوم</b><small>مراسلة خاصة للحسابات المعيّنة بعد تسجيل الدخول</small></a>
+<a class="tile" href="./index.html?tab=bible"><div class="ico">📖</div><b>الكتاب المقدس</b><small>تصفح الأسفار والإصحاحات والآيات</small></a>
+<a class="tile" href="./index.html?tab=activities"><div class="ico">📅</div><b>الأنشطة والاجتماعات</b><small>مواعيد الكنيسة والفعاليات القادمة</small></a>
+<a class="tile" href="./index.html?tab=prayers"><div class="ico">🙏</div><b>طلبات الصلاة</b><small>إرسال طلب خاص لفريق الرعاية</small></a>
+<a class="tile" href="./index.html?tab=ministries"><div class="ico">🤝</div><b>الخدمة والتطوع</b><small>استعراض الفرص وإرسال طلب الانضمام</small></a>
+</div>
+<h2 class="section">تحدي كتابي سريع</h2>
+<section class="quiz"><h3 id="q">من بنى الفلك بأمر الله؟</h3><div class="answers" id="answers"><button data-a="0">نوح</button><button data-a="1">إبراهيم</button><button data-a="2">موسى</button><button data-a="3">داود</button></div><div class="feedback" id="feedback" aria-live="polite"></div><button class="btn" id="next" style="display:none">السؤال التالي</button></section>
+<p class="foot">SCOC Bahri · Sudanese Church of Christ – Bahri Locality</p>
+</main>
+<script>
+const qs=[{q:'من بنى الفلك بأمر الله؟',a:['نوح','إبراهيم','موسى','داود'],c:0,r:'تكوين 6–9'},{q:'من قاد شعب إسرائيل بعد موسى؟',a:['هارون','يشوع','صموئيل','شاول'],c:1,r:'يشوع 1'},{q:'في أي مدينة وُلد يسوع؟',a:['الناصرة','أورشليم','بيت لحم','أريحا'],c:2,r:'متى 2:1'}];let i=0;function draw(){const x=qs[i];document.getElementById('q').textContent=x.q;document.getElementById('feedback').textContent='';document.getElementById('next').style.display='none';document.getElementById('answers').innerHTML=x.a.map((v,n)=>'<button data-a="'+n+'">'+v+'</button>').join('');document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-a]').forEach(z=>z.disabled=true);const ok=Number(b.dataset.a)===x.c;b.style.background=ok?'#dff4e9':'#fae6e8';document.getElementById('feedback').textContent=(ok?'إجابة صحيحة! ':'راجع الإجابة الصحيحة. ')+x.r;document.getElementById('next').style.display='inline-flex'})}document.getElementById('next').onclick=()=>{i=(i+1)%qs.length;draw()};draw();
+let installPrompt;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;const b=document.createElement('button');b.className='btn';b.textContent='تثبيت التطبيق على الهاتف';b.style.marginTop='12px';b.onclick=async()=>{installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;b.remove()};document.querySelector('.hero').appendChild(b)});
+if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+</script></body></html>
