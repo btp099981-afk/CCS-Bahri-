@@ -53,6 +53,15 @@ jobs:
           if "Math.random()" in source:
               raise SystemExit("Game stages must use deterministic seeded generation.")
           print("Validated six offline game modes, 100-stage progression, seeded generation and local progress.")
+          import re
+          match = re.search(r"words=(\\[\\[.*?\\]\\]),letters=", source)
+          if not match:
+              raise SystemExit("Could not locate the bilingual word-search bank.")
+          import json
+          words = json.loads(match.group(1))
+          if len(words) != 100 or len({w[0] for w in words}) != 100 or len({w[1] for w in words}) != 100:
+              raise SystemExit("Word-search bank must contain 100 unique Arabic and English words.")
+          print("Validated 100 unique bilingual word-search stages.")
           PY
           python3 - <<'PY'
           import json, pathlib, re
