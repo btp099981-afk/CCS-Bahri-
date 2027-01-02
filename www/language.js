@@ -145,5 +145,5 @@
     if(saved==='en')apply('en');
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
-  window.SCOCLanguage={set:apply,get:()=>current};
+  window.SCOCLanguage={set:apply,get:()=>current,translateText:(value,lang=current)=>(lang==='en'?arToEn:enToAr)[value]||value};
 })();
