@@ -118,7 +118,20 @@
     if(map[trimmed])return lead+map[trimmed]+trail;
     let result=value;
     const keys=Object.keys(map).filter(k=>k.length>1).sort((x,y)=>y.length-x.length);
+    for(const key of keys){
+      const escaped=key.replace(/[.*+?^${}()|[\\]\\\\]/g,'\\\\    let result=value;
+    const keys=Object.keys(map).filter(k=>k.length>1).sort((x,y)=>y.length-x.length);
     for(const key of keys)if(result.includes(key))result=result.split(key).join(map[key]);
+    return result;
+');
+      result=result.replace(new RegExp(escaped,'g'),(match,offset,whole)=>{
+        const before=whole[offset-1]||'',after=whole[offset+match.length]||'';
+        const startsArabic=/[\\u0600-\\u06ff]/.test(key[0]),endsArabic=/[\\u0600-\\u06ff]/.test(key[key.length-1]);
+        if(startsArabic&&/[\\u0600-\\u06ff]/.test(before))return match;
+        if(endsArabic&&/[\\u0600-\\u06ff]/.test(after))return match;
+        return map[key];
+      });
+    }
     return result;
   }
   function replaceText(node,map){
