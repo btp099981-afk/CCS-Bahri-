@@ -104,12 +104,28 @@
   Object.entries({"إضافة ترنيمة من الهاتف": "Add a hymn from your phone", "اسم الترنيمة": "Hymn name", "اختيار ملف صوتي من ذاكرة الهاتف": "Choose an audio file from your phone", "معاينة الملف قبل الحفظ": "Preview before saving", "أؤكد أن التسجيل ترنيمة كنسية أو ترنيمة عبادة، وليس أغنية عادية، وأن لدي الحق في حفظه.": "I confirm this is a church or worship hymn, not an ordinary song, and that I have the right to save it.", "سيُحفظ الملف محلياً بعد معاينته وتأكيد طبيعته. لا يستطيع التطبيق التعرّف تلقائياً على مضمون كل تسجيل صوتي؛ لذلك لا يُنشر هذا الملف للآخرين بمجرد حفظه.": "The file is saved on this device after you preview and confirm it. The app cannot detect what a recording contains, so saving it does not publish it to others.", "مشاركة ملف من الهاتف": "Share a file from your phone", "اختر ملفاً لمشاركته": "Choose a file to share", "مشاركة الملف": "Share file", "ستظهر قائمة المشاركة في الهاتف، ومنها يمكنك اختيار تطبيقات التواصل أو Bluetooth إذا كان متاحاً.": "Your phone’s share menu will open. Pick a messaging app, or Bluetooth if available.", "سجّل ترنيمة جديدة": "Record a new hymn", "اسم التسجيل": "Recording name", "● بدء التسجيل": "● Start recording", "إيقاف وحفظ التسجيل": "Stop and save recording", "يتطلب إذن الميكروفون.": "Microphone permission is required.", "مكتبتي الصوتية": "My audio library", "لم تضف ترانيم بعد. يمكنك اختيار ملف أو تسجيل صوتك.": "No hymns yet. Choose a file or record your voice.", "طرق المساندة تختلف حسب البلد والاحتياج؛ ليس الدعم مالياً فقط.": "Ways to help differ by country and need; support is not only financial.", "كيف أقرأ دون إنترنت؟": "How do I read offline?", "الكتاب المقدس بالعربية والإنجليزية محفوظ داخل التطبيق.": "The Bible in Arabic and English is stored inside the app.", "كيف أضيف ترانيمي؟": "How do I add my hymns?", "من «مشغّل الترانيم» اضغط إضافة ملفات صوتية واختر الملفات.": "In the Hymn player, tap Add audio files and choose them.", "كيف أشارك آية؟": "How do I share a verse?", "اضغط مطولاً على الآية، أو اضغط 🖼 لمشاركتها كصورة.": "Press and hold the verse, or select it and tap Share.", "أين تُحفظ ملاحظاتي؟": "Where are my notes stored?", "على هاتفك فقط. خذ نسخة احتياطية من صفحة «ملاحظاتي» قبل حذف التطبيق.": "Only on your phone. Back them up from My notes before removing the app.", "حذف الحساب والبيانات": "Delete account and data", "صلِّ، أو تطوّع بوقتك، لخدمة الأطفال والطلاب وكبار السن وخدمات الكنيسة.": "Pray, or volunteer your time, for children, students, the elderly and church services.", "المساعدة في الأنشطة والزيارات وتنظيم الاجتماعات.": "Help with activities, visits and organizing meetings.", "مشاركة الرسائل والأنشطة والمحتوى الكنسي الموثوق.": "Share messages, activities and trusted church content.", "ترجمة المواد ومراجعة النصوص والمساعدة اللغوية.": "Translate materials, proofread and help with languages.", "المساعدة في التطبيق والصوت والملفات والتجهيزات.": "Help with the app, sound, files and equipment.", "المشاركة في التعليم والتدريب والمساندة.": "Take part in teaching, training and support.", "المشاركة في الصلاة والتشجيع والرعاية.": "Join in prayer, encouragement and care.", "آخر نسخة محفوظة. اضغط «تحديث الطرق المتاحة» لجلب أي تغييرات جديدة.": "Last saved copy. Tap refresh to get new changes.", "لا توجد فرص مساندة منشورة لهذه المنطقة حالياً. يمكن للإدارة إضافة فرص تطوع أو ترجمة أو نشر أو مساندة أخرى.": "No support opportunities are published for this region yet.", "لم تضف الإدارة وسائل دعم مالي موثقة لهذه المنطقة بعد. لن نعرض أرقام حسابات أو وسائل دفع غير معتمدة.": "No verified financial support methods have been added for this region. Unapproved account numbers are never shown.", "حول تطبيق SCOC Bahri": "About SCOC Bahri", "معلومات التطبيق والملكية وحقوق الاستخدام.": "App information, ownership and terms of use.", "كنيسة المسيح السودانية – محلية بحري": "Sudanese Church of Christ – Bahri", "تطبيق رقمي للتواصل الكنسي، والقراءة الروحية، والترانيم، والصلاة، والخدمة، والأنشطة التعليمية والترفيهية.": "A digital app for church communication, spiritual reading, hymns, prayer, service, learning and recreation.", "صاحب المشروع والحقوق": "Project owner and rights", "المالك الشخصي للمشروع والحقوق البرمجية والتصميمية الأصلية التي أنشأها أو يملكها قانوناً، مع احتفاظه بالتحكم في تطوير التطبيق وإدارته.": "The personal owner of the project and of the original software and design rights they created or lawfully own, who keeps control of the app’s development and management.", "بيانات الإصدار": "Release information", "الإصدار 1.0.0": "Version 6.2", "اسم التطبيق: SCOC Bahri": "App name: SCOC Bahri", "المنصة: Android": "Platform: Android", "اللغة: العربية والإنجليزية": "Languages: Arabic and English", "التحديث: ديسمبر 2026": "Updated: December 2026", "حقوق الاستخدام": "Terms of use", "جميع الحقوق محفوظة للمالك في الأجزاء الأصلية التي يملكها.": "All rights in the original parts are reserved by their owner.", "بيان الملكية وحقوق الاستخدام": "Ownership and usage statement", "لا يُعد إتاحة التطبيق للاستخدام الكنسي أو المجتمعي تنازلاً عن ملكية الحقوق البرمجية والتصميمية الأصلية التي يملكها المطور. لا يجوز نسخ الأجزاء المملوكة أو إعادة بيعها أو إعادة توزيعها أو إنشاء نسخة مشتقة منها دون إذن كتابي من صاحب الحقوق، مع مراعاة حقوق الأطراف الثالثة والتراخيص المفتوحة وأي مواد كنسية أو كتابية لا يملكها مطور التطبيق.": "Making the app available for church or community use does not transfer ownership of the developer’s original software and design rights. Owned parts may not be copied, resold, redistributed or adapted without written permission, while respecting third-party rights, open licenses and any church or biblical material the developer does not own.", "هذا البيان يوضح مطالبة المالك بحقوقه داخل التطبيق، لكنه لا يُعد بديلاً عن التسجيل القانوني أو إثبات الملكية لدى الجهات المختصة، ولا يدّعي تسجيل علامة تجارية باسم SCOC Bahri.": "This statement sets out the owner’s claim within the app. It does not replace legal registration or proof of ownership, and claims no registered SCOC Bahri trademark.", "رحلة اليوم": "Today's journey", "اليوم": "Today"}).forEach(([a,e])=>{if(!arToEn[a])arToEn[a]=e});
   const enToAr = Object.fromEntries(Object.entries(arToEn).map(([a,e])=>[e,a]));
   const attrs=['placeholder','title','aria-label'];
+  const protectedSelectors='script,style,noscript,textarea,input,select,option,[contenteditable="true"],.bible-verse,#publicBiblePassage,.scripture-text,[data-no-translate],.user-generated-content';
   let current='ar';
+  const originalText=new WeakMap(),originalAttrs=new WeakMap();
+  function shouldProtect(node){
+    const el=node?.nodeType===1?node:node?.parentElement;
+    return !!el?.closest?.(protectedSelectors);
+  }
+  function translateValue(raw,map){
+    const value=String(raw??''),trimmed=value.trim();
+    if(!trimmed)return value;
+    const lead=value.match(/^\\s*/)?.[0]||'',trail=value.match(/\\s*$/)?.[0]||'';
+    if(map[trimmed])return lead+map[trimmed]+trail;
+    let result=value;
+    const keys=Object.keys(map).filter(k=>k.length>1).sort((x,y)=>y.length-x.length);
+    for(const key of keys)if(result.includes(key))result=result.split(key).join(map[key]);
+    return result;
+  }
   function replaceText(node,map){
-    const raw=node.nodeValue||'',trimmed=raw.trim();
-    if(!trimmed||!map[trimmed])return;
-    const lead=raw.match(/^\s*/)?.[0]||'',trail=raw.match(/\s*$/)?.[0]||'';
-    node.nodeValue=lead+map[trimmed]+trail;
+    if(!node||shouldProtect(node))return;
+    if(!originalText.has(node))originalText.set(node,node.nodeValue||'');
+    const next=translateValue(originalText.get(node),map);
+    if(node.nodeValue!==next)node.nodeValue=next;
   }
   function translate(root,lang){
     if(!root)return;
@@ -118,9 +134,16 @@
     const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
     let node;while((node=walker.nextNode()))replaceText(node,map);
     const elements=root.nodeType===1?[root,...root.querySelectorAll('*')]:root.querySelectorAll('*');
-    elements.forEach(el=>attrs.forEach(attr=>{
-      const value=el.getAttribute(attr);if(value&&map[value.trim()])el.setAttribute(attr,map[value.trim()]);
-    }));
+    elements.forEach(el=>{
+      if(el.matches?.(protectedSelectors))return;
+      attrs.forEach(attr=>{
+        const value=el.getAttribute(attr);if(value==null)return;
+        let saved=originalAttrs.get(el);if(!saved){saved={};originalAttrs.set(el,saved)}
+        if(!(attr in saved))saved[attr]=value;
+        const next=translateValue(saved[attr],map);
+        if(value!==next)el.setAttribute(attr,next);
+      });
+    });
   }
   function apply(lang){
     current=lang==='en'?'en':'ar';
@@ -134,12 +157,23 @@
   window.addEventListener('scoc:language-change',e=>apply(e.detail?.language||'ar'));
   const observer=new MutationObserver(records=>{
     if(current!=='en')return;
-    for(const record of records)record.addedNodes.forEach(node=>{
-      if(node.nodeType===1||node.nodeType===3)translate(node,'en');
-    });
+    for(const record of records){
+      if(record.type==='characterData'){replaceText(record.target,arToEn);continue;}
+      if(record.type==='attributes'){
+        const el=record.target,attr=record.attributeName;
+        if(!el.matches?.(protectedSelectors)&&attrs.includes(attr)){
+          let saved=originalAttrs.get(el);if(!saved){saved={};originalAttrs.set(el,saved)}
+          if(!(attr in saved))saved[attr]=record.oldValue??el.getAttribute(attr)??'';
+          const next=translateValue(saved[attr],arToEn);
+          if(el.getAttribute(attr)!==next)el.setAttribute(attr,next);
+        }
+        continue;
+      }
+      record.addedNodes.forEach(node=>{if(node.nodeType===1||node.nodeType===3)translate(node,'en')});
+    }
   });
   function start(){
-    observer.observe(document.body,{childList:true,subtree:true});
+    observer.observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeOldValue:true,attributeFilter:attrs});
     fetch('./locales/en.json').then(r=>{if(!r.ok)throw new Error('locale unavailable');return r.json()}).then(data=>{Object.assign(arToEn,data.translations||{});Object.assign(enToAr,Object.fromEntries(Object.entries(data.translations||{}).map(([a,e])=>[e,a])));if(current==='en')translate(document.body,'en')}).catch(()=>{});
     const saved=localStorage.getItem('scoc_language')||'ar';
     if(saved==='en')apply('en');
