@@ -112,7 +112,7 @@ jobs:
               raise SystemExit('English story library metadata is invalid')
           if len(stories.get('stories',[])) != 18 or len(stories.get('devotions',[])) != 22:
               raise SystemExit('Expected 18 English Bible stories and 22 daily devotions')
-          if re.search(r'[\\u0600-\\u06ff]', json.dumps(stories,ensure_ascii=False)):
+          if re.search(r'[\u0600-\u06ff]', json.dumps(stories,ensure_ascii=False)):
               raise SystemExit('Arabic characters remain in English Bible story library')
           sw=pathlib.Path('www/sw.js').read_text(encoding='utf-8')
           if './content/starter-library-en.json' not in sw:
