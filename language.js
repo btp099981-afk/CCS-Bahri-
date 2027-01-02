@@ -122,10 +122,9 @@
       let pos=0;
       while((pos=result.indexOf(key,pos))!==-1){
         const before=result[pos-1]||'',after=result[pos+key.length]||'';
-        const startsArabic=/[\\u0600-\\u06ff]/.test(key[0]);
-        const endsArabic=/[\\u0600-\\u06ff]/.test(key[key.length-1]);
-        const leftOk=!startsArabic||!/[\\u0600-\\u06ff]/.test(before);
-        const rightOk=!endsArabic||!/[\\u0600-\\u06ff]/.test(after);
+        const wordChar=ch=>!!ch&&/[\\p{L}\\p{N}_]/u.test(ch);
+        const leftOk=!wordChar(key[0])||!wordChar(before);
+        const rightOk=!wordChar(key[key.length-1])||!wordChar(after);
         if(leftOk&&rightOk){result=result.slice(0,pos)+map[key]+result.slice(pos+key.length);pos+=map[key].length;}
         else pos+=key.length;
       }
