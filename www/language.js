@@ -119,18 +119,16 @@
     let result=value;
     const keys=Object.keys(map).filter(k=>k.length>1).sort((x,y)=>y.length-x.length);
     for(const key of keys){
-      const escaped=key.replace(/[.*+?^${}()|[\\]\\\\]/g,'\\\\    let result=value;
-    const keys=Object.keys(map).filter(k=>k.length>1).sort((x,y)=>y.length-x.length);
-    for(const key of keys)if(result.includes(key))result=result.split(key).join(map[key]);
-    return result;
-');
-      result=result.replace(new RegExp(escaped,'g'),(match,offset,whole)=>{
-        const before=whole[offset-1]||'',after=whole[offset+match.length]||'';
-        const startsArabic=/[\\u0600-\\u06ff]/.test(key[0]),endsArabic=/[\\u0600-\\u06ff]/.test(key[key.length-1]);
-        if(startsArabic&&/[\\u0600-\\u06ff]/.test(before))return match;
-        if(endsArabic&&/[\\u0600-\\u06ff]/.test(after))return match;
-        return map[key];
-      });
+      let pos=0;
+      while((pos=result.indexOf(key,pos))!==-1){
+        const before=result[pos-1]||'',after=result[pos+key.length]||'';
+        const startsArabic=/[\\u0600-\\u06ff]/.test(key[0]);
+        const endsArabic=/[\\u0600-\\u06ff]/.test(key[key.length-1]);
+        const leftOk=!startsArabic||!/[\\u0600-\\u06ff]/.test(before);
+        const rightOk=!endsArabic||!/[\\u0600-\\u06ff]/.test(after);
+        if(leftOk&&rightOk){result=result.slice(0,pos)+map[key]+result.slice(pos+key.length);pos+=map[key].length;}
+        else pos+=key.length;
+      }
     }
     return result;
   }
