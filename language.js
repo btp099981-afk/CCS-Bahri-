@@ -140,6 +140,7 @@
   });
   function start(){
     observer.observe(document.body,{childList:true,subtree:true});
+    fetch('./locales/en.json').then(r=>{if(!r.ok)throw new Error('locale unavailable');return r.json()}).then(data=>{Object.assign(arToEn,data.translations||{});Object.assign(enToAr,Object.fromEntries(Object.entries(data.translations||{}).map(([a,e])=>[e,a])));if(current==='en')translate(document.body,'en')}).catch(()=>{});
     const saved=localStorage.getItem('scoc_language')||'ar';
     if(saved==='en')apply('en');
   }
