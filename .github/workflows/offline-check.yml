@@ -118,6 +118,12 @@ jobs:
           if './content/starter-library-en.json' not in sw:
               raise SystemExit('English story library is not precached for offline use')
           print('Validated 18 English Bible stories, 22 devotions and offline cache entry.')
+          index=pathlib.Path('www/index.html').read_text(encoding='utf-8')
+          if "starter-library-'+language+'.json" not in index or "localizedCache=cacheKey+':'+language" not in index:
+              raise SystemExit('Active content loader is not language-aware')
+          if "window.addEventListener('scoc:language-change'" not in index:
+              raise SystemExit('Active content section does not reload on language change')
+          print('Validated active content reload and language-specific offline cache.')
           PY
           bash -n android-native/install-native-widgets.sh
           bash -n scripts/download-offline-hymns.sh
