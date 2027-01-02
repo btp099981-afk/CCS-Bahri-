@@ -118,7 +118,18 @@
     if(map[trimmed])return lead+map[trimmed]+trail;
     let result=value;
     const keys=Object.keys(map).filter(k=>k.length>1).sort((x,y)=>y.length-x.length);
-    for(const key of keys)if(result.includes(key))result=result.split(key).join(map[key]);
+    for(const key of keys){
+      let pos=0;
+      while((pos=result.indexOf(key,pos))!==-1){
+        const before=result[pos-1]||'',after=result[pos+key.length]||'';
+        const startsArabic=/[\\u0600-\\u06ff]/.test(key[0]);
+        const endsArabic=/[\\u0600-\\u06ff]/.test(key[key.length-1]);
+        const leftOk=!startsArabic||!/[\\u0600-\\u06ff]/.test(before);
+        const rightOk=!endsArabic||!/[\\u0600-\\u06ff]/.test(after);
+        if(leftOk&&rightOk){result=result.slice(0,pos)+map[key]+result.slice(pos+key.length);pos+=map[key].length;}
+        else pos+=key.length;
+      }
+    }
     return result;
   }
   function replaceText(node,map){
@@ -185,5 +196,5 @@
     if(saved==='en')apply('en');
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
-  window.SCOCLanguage={set:apply,get:()=>current,translateText:(value,lang=current)=>(lang==='en'?arToEn:enToAr)[value]||value};
+  window.SCOCLanguage={set:apply,get:()=>current,translateText:(value,lang=current)=>translateValue(value,lang==='en'?arToEn:enToAr)};
 })();
