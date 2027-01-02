@@ -158,14 +158,20 @@
   const observer=new MutationObserver(records=>{
     if(current!=='en')return;
     for(const record of records){
-      if(record.type==='characterData'){replaceText(record.target,arToEn);continue;}
+      if(record.type==='characterData'){
+        const node=record.target;
+        if(!originalText.has(node))originalText.set(node,record.oldValue??node.nodeValue??'');
+        const expected=translateValue(originalText.get(node),arToEn);
+        if(node.nodeValue!==expected){originalText.set(node,node.nodeValue||'');replaceText(node,arToEn)}
+        continue;
+      }
       if(record.type==='attributes'){
         const el=record.target,attr=record.attributeName;
         if(!el.matches?.(protectedSelectors)&&attrs.includes(attr)){
           let saved=originalAttrs.get(el);if(!saved){saved={};originalAttrs.set(el,saved)}
           if(!(attr in saved))saved[attr]=record.oldValue??el.getAttribute(attr)??'';
-          const next=translateValue(saved[attr],arToEn);
-          if(el.getAttribute(attr)!==next)el.setAttribute(attr,next);
+          const expected=translateValue(saved[attr],arToEn);
+          if(el.getAttribute(attr)!==expected){saved[attr]=el.getAttribute(attr)||'';const next=translateValue(saved[attr],arToEn);if(el.getAttribute(attr)!==next)el.setAttribute(attr,next)}
         }
         continue;
       }
