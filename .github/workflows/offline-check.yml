@@ -40,6 +40,8 @@ jobs:
           node --check www/premium-mobile.js
           node --check www/app-upgrade.js
           node --check www/content-experience.js
+          node --check games.js
+          node --check www/games.js
           python3 - <<'PY'
           from pathlib import Path
           source = Path('www/games.js').read_text(encoding='utf-8')
