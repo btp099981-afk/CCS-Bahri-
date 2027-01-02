@@ -14,17 +14,28 @@ function ensureDetailPage(){
  main.appendChild(contentPage);
  $('#scoc-detail-back').onclick=()=>window.showPage?.(activeKind==='sermons'?'sermons':'library');
 }
-async function loadStarter(){
- try{const response=await fetch('./content/starter-library-ar.json');if(!response.ok)throw new Error('starter content unavailable');return await response.json()}catch(_){return {}}
+async function loadStarter(language='ar'){
+ const lang=language==='en'?'en':'ar';
+ try{const response=await fetch('./content/starter-library-'+lang+'.json');if(!response.ok)throw new Error('starter content unavailable');return await response.json()}catch(_){
+  if(lang==='en')return loadStarter('ar');
+  return {};
+ }
 }
 async function loadStories(){
- const offline=window.SCOCOffline;
+ const offline=window.SCOCOffline,lang=document.documentElement.lang==='en'?'en':'ar';
+ const cacheKey='phase3-stories:'+lang;
  let rows=null;
  if(typeof supabaseClient!=='undefined'&&supabaseClient&&navigator.onLine){
-  try{const {data,error}=await supabaseClient.from('ccs_bible_stories').select('*').eq('is_published',true).order('created_at',{ascending:false}).limit(100);if(error)throw error;rows=data||[];await offline?.saveContent?.('phase3-stories',rows)}catch(_){}
+  try{
+   const {data,error}=await supabaseClient.from('ccs_bible_stories').select('*').eq('is_published',true).order('created_at',{ascending:false}).limit(100);
+   if(error)throw error;
+   const published=data||[];
+   const localized=lang==='en'?published.filter(x=>String(x.language_code||x.locale||'').toLowerCase().startsWith('en')):published;
+   if(localized.length){rows=localized;await offline?.saveContent?.(cacheKey,rows)}
+  }catch(_){}
  }
- if(!rows&&offline?.getContent)rows=await offline.getContent('phase3-stories');
- if(!rows?.length){const starter=await loadStarter();rows=starter.stories||[]}
+ if(!rows&&offline?.getContent)rows=await offline.getContent(cacheKey);
+ if(!rows?.length){const starter=await loadStarter(lang);rows=starter.stories||[]}
  return rows||[];
 }
 function ensureStoriesSection(){
