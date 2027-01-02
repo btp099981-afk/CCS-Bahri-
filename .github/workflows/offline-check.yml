@@ -41,6 +41,20 @@ jobs:
           node --check www/app-upgrade.js
           node --check www/content-experience.js
           python3 - <<'PY'
+          from pathlib import Path
+          source = Path('www/games.js').read_text(encoding='utf-8')
+          required = ["memory:", "words:", "maze:", "puzzle:", "sling:", "ark:"]
+          missing = [name for name in required if name not in source]
+          if missing:
+              raise SystemExit("Missing offline game modes: " + ", ".join(missing))
+          for marker in ("length:100", "scoc_games_progress_v2", "function mazeMake", "function wordSearch", "function drawPuzzle"):
+              if marker not in source:
+                  raise SystemExit("Offline game engine missing required feature: " + marker)
+          if "Math.random()" in source:
+              raise SystemExit("Game stages must use deterministic seeded generation.")
+          print("Validated six offline game modes, 100-stage progression, seeded generation and local progress.")
+          PY
+          python3 - <<'PY'
           import json, pathlib, re
           ar=json.loads(pathlib.Path('www/locales/ar.json').read_text(encoding='utf-8'))
           en=json.loads(pathlib.Path('www/locales/en.json').read_text(encoding='utf-8'))
