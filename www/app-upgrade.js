@@ -4,7 +4,7 @@
 const $=(s,r=document)=>r.querySelector(s);
 const $$=(s,r=document)=>Array.from(r.querySelectorAll(s));
 const KEY='scoc_app_preferences';
-const defaults={theme:'system',language:'ar',readingScale:1,readingFont:'naskh',readingLine:2.25,reducedMotion:false};
+const defaults={theme:'system',language:'ar',readingScale:1,readingFont:'naskh',readingLine:2.25,reducedMotion:false,dataSaver:false,prayerReminderEnabled:false,prayerReminderTime:'18:00'};
 function read(){try{return {...defaults,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(_){return {...defaults}}}
 let prefs=read();
 function save(){localStorage.setItem(KEY,JSON.stringify(prefs));apply();renderSettings()}
@@ -16,7 +16,10 @@ function apply(){
  document.documentElement.style.setProperty('--scoc-reading-font',fonts[prefs.readingFont]||fonts.naskh);
  document.documentElement.style.setProperty('--scoc-reading-line',String(prefs.readingLine||2.25));
  document.documentElement.classList.toggle('scoc-reduced-motion',!!prefs.reducedMotion);
- if(window.SCOCLanguage&&typeof window.SCOCLanguage.set==='function')window.SCOCLanguage.set(prefs.language);
+ document.documentElement.classList.toggle('scoc-data-saver',!!prefs.dataSaver);
+ document.querySelectorAll('img').forEach(img=>{if(prefs.dataSaver){if(!img.dataset.scocPreloadSaved)img.dataset.scocPreloadSaved=img.loading||'eager';img.loading='lazy'}else if(img.dataset.scocPreloadSaved){img.loading=img.dataset.scocPreloadSaved;delete img.dataset.scocPreloadSaved}});
+ document.querySelectorAll('audio,video').forEach(media=>{if(prefs.dataSaver){if(!media.dataset.scocPreloadSaved)media.dataset.scocPreloadSaved=media.preload||'metadata';media.preload='none'}else if(media.dataset.scocPreloadSaved){media.preload=media.dataset.scocPreloadSaved;delete media.dataset.scocPreloadSaved}});
+ if(window.SCOCLanguage&&typeof window.SCOCLanguage.set==='function'){if(window.SCOCLanguage.get()!==prefs.language)window.SCOCLanguage.set(prefs.language)}
  else window.dispatchEvent(new CustomEvent('scoc:language-change',{detail:{language:prefs.language}}));
  const lang=$('#langBtn');if(lang)lang.textContent=prefs.language==='en'?'AR':'EN';
 }
@@ -29,6 +32,8 @@ function ensureSettings(){
  '<div class="card"><h3 data-setting-ar="لغة التطبيق" data-setting-en="App language">لغة التطبيق</h3><p data-setting-ar="لغة واجهة التطبيق." data-setting-en="Interface language.">لغة واجهة التطبيق.</p><select id="scoc-pref-language" class="search"><option value="ar">العربية</option><option value="en">English</option></select></div>'+
  '<div class="card"><h3 data-setting-ar="سهولة القراءة" data-setting-en="Reading comfort">سهولة القراءة</h3><p data-setting-ar="حجم خط الكتاب المقدس." data-setting-en="Bible text size.">حجم خط الكتاب المقدس.</p><select id="scoc-pref-scale" class="search"><option value="0.9">صغير</option><option value="1">متوسط</option><option value="1.15">كبير</option><option value="1.3">كبير جداً</option></select><label for="scoc-pref-font">نوع الخط</label><select id="scoc-pref-font" class="search"><option value="naskh">نسخ واضح</option><option value="amiri">أميري</option><option value="system">خط الجهاز</option></select><label for="scoc-pref-line">المسافة بين السطور</label><select id="scoc-pref-line" class="search"><option value="1.9">متقاربة</option><option value="2.25">مريحة</option><option value="2.6">واسعة</option></select></div></div>'+
  '<div class="card" style="margin-top:14px"><h3 data-setting-ar="العمل دون إنترنت" data-setting-en="Offline use">العمل دون إنترنت</h3><p data-setting-ar="المحتوى الذي سبق تنزيله يبقى متاحاً دون اتصال. يمكنك فتح مركز التنزيلات وإدارة الملفات المحفوظة." data-setting-en="Previously downloaded content remains available offline. Open downloads to manage saved files.">المحتوى الذي سبق تنزيله يبقى متاحاً دون اتصال. يمكنك فتح مركز التنزيلات وإدارة الملفات المحفوظة.</p><button class="btn primary" id="scoc-open-offline" type="button">فتح التنزيلات والملاحظات</button><button class="btn soft" id="scoc-clear-cache-info" type="button">معلومات التخزين</button><p id="scoc-storage-info" class="muted" aria-live="polite"></p></div>'+
+ '<div class="card" style="margin-top:14px"><h3 data-setting-ar="الإشعارات والتذكيرات" data-setting-en="Notifications and reminders">الإشعارات والتذكيرات</h3><p data-setting-ar="اضبط تذكير الصلاة اليومي على Android. يحتاج إلى السماح بإشعارات التطبيق." data-setting-en="Set a daily prayer reminder on Android. App notification permission is required.">اضبط تذكير الصلاة اليومي على Android. يحتاج إلى السماح بإشعارات التطبيق.</p><label for="scoc-pref-prayer-time">وقت التذكير</label><input id="scoc-pref-prayer-time" type="time" value="18:00"><label style="display:flex;gap:10px;align-items:center"><input id="scoc-pref-prayer-enabled" type="checkbox"> تفعيل تذكير الصلاة اليومي</label><p class="muted" id="scoc-pref-prayer-status" aria-live="polite"></p></div>'+
+ '<div class="card" style="margin-top:14px"><h3 data-setting-ar="توفير البيانات" data-setting-en="Data saver">توفير البيانات</h3><p data-setting-ar="يؤخر تحميل الصور والوسائط حتى تحتاج إليها، ويمنع التحميل المسبق للصوت والفيديو." data-setting-en="Lazy-loads images and disables audio and video preloading.">يؤخر تحميل الصور والوسائط حتى تحتاج إليها، ويمنع التحميل المسبق للصوت والفيديو.</p><label style="display:flex;gap:10px;align-items:center"><input id="scoc-pref-data-saver" type="checkbox"> تفعيل توفير البيانات</label></div>'+
  '<div class="card" style="margin-top:14px"><h3 data-setting-ar="الحركة وإمكانية الوصول" data-setting-en="Motion and accessibility">الحركة وإمكانية الوصول</h3><label style="display:flex;gap:10px;align-items:center"><input id="scoc-pref-motion" type="checkbox"> تقليل الحركات والانتقالات</label><p class="muted">لا يغيّر هذا الخيار إعدادات الحركة العامة في الهاتف.</p></div>'+
  '<div class="card" style="margin-top:14px"><h3>مساعد الترجمة الصوتية</h3><p>افتح Google Translate لاستخدام الميكروفون والترجمة الصوتية. هذه الخدمة تحتاج اتصالاً بالإنترنت وقد تفتح تطبيق Google Translate المثبت أو المتصفح.</p><button class="btn soft" id="scoc-google-translate" type="button">فتح Google Translate للصوت</button></div><div class="card" style="margin-top:14px"><h3 data-setting-ar="الخصوصية والبيانات" data-setting-en="Privacy and data">الخصوصية والبيانات</h3><p>تفضيلات هذه الصفحة محفوظة محلياً على هذا الجهاز. لا تضع كلمات المرور أو مفاتيح الإدارة في الإعدادات.</p><button class="btn soft" id="scoc-export-prefs" type="button">تصدير إعداداتي</button></div></div>';
  const backup=document.createElement('div');backup.className='card';backup.style.marginTop='14px';
@@ -52,6 +57,31 @@ function ensureSettings(){
  $('#scoc-pref-font').value=prefs.readingFont||'naskh';$('#scoc-pref-line').value=String(prefs.readingLine||2.25);
  $('#scoc-pref-font').onchange=e=>{prefs.readingFont=e.target.value;save()};$('#scoc-pref-line').onchange=e=>{prefs.readingLine=Number(e.target.value)||2.25;save()};
  $('#scoc-pref-motion').onchange=e=>{prefs.reducedMotion=e.target.checked;save()};
+ $('#scoc-pref-data-saver').checked=!!prefs.dataSaver;
+ $('#scoc-pref-data-saver').onchange=e=>{prefs.dataSaver=e.target.checked;save()};
+ $('#scoc-pref-prayer-time').value=prefs.prayerReminderTime||'18:00';
+ $('#scoc-pref-prayer-enabled').checked=!!prefs.prayerReminderEnabled;
+ $('#scoc-pref-prayer-enabled').onchange=async e=>{
+  const status=$('#scoc-pref-prayer-status'),native=window.Capacitor?.Plugins?.ScocWidgets,enabled=e.target.checked;
+  if(!native){status.textContent='تذكير الصلاة اليومي متاح في تطبيق Android المثبت فقط.';e.target.checked=!!prefs.prayerReminderEnabled;return}
+  const [hour,minute]=($('#scoc-pref-prayer-time').value||'18:00').split(':').map(Number);
+  e.target.disabled=true;
+  try{
+   if(enabled){if(!native.schedulePrayerReminder)throw new Error('خدمة التذكير غير متاحة.');await native.schedulePrayerReminder({hour,minute});prefs.prayerReminderEnabled=true;prefs.prayerReminderTime=$('#scoc-pref-prayer-time').value;status.textContent='تم تفعيل التذكير اليومي.'}
+   else{if(native.cancelPrayerReminder)await native.cancelPrayerReminder();prefs.prayerReminderEnabled=false;status.textContent='تم إيقاف التذكير اليومي.'}
+   localStorage.setItem(KEY,JSON.stringify(prefs));
+  }catch(err){e.target.checked=!!prefs.prayerReminderEnabled;status.textContent='تعذر تحديث التذكير: '+(err.message||err)}
+  finally{e.target.disabled=false}
+ };
+ $('#scoc-pref-prayer-time').onchange=async()=>{
+  prefs.prayerReminderTime=$('#scoc-pref-prayer-time').value||'18:00';
+  if(prefs.prayerReminderEnabled){
+   const native=window.Capacitor?.Plugins?.ScocWidgets,[hour,minute]=prefs.prayerReminderTime.split(':').map(Number);
+   try{if(!native?.schedulePrayerReminder)throw new Error('خدمة التذكير غير متاحة.');await native.schedulePrayerReminder({hour,minute});$('#scoc-pref-prayer-status').textContent='تم تحديث وقت التذكير.'}
+   catch(err){$('#scoc-pref-prayer-status').textContent='تعذر تحديث الوقت: '+(err.message||err)}
+  }
+  localStorage.setItem(KEY,JSON.stringify(prefs));
+ };
  $('#scoc-open-offline').onclick=()=>{$('#scocOfflineLauncher')?.click()};
  $('#scoc-clear-cache-info').onclick=async()=>{const node=$('#scoc-storage-info');try{const x=window.SCOCOffline?await window.SCOCOffline.stats():null;node.textContent=x?'الملفات: '+x.downloads+' • الملاحظات: '+x.notes+' • بانتظار المزامنة: '+x.pending+' • الحجم التقريبي: '+(x.bytes/1048576).toFixed(1)+' MB':'مركز التخزين غير متاح.'}catch(e){node.textContent='تعذر قراءة معلومات التخزين.'}};
  $('#scoc-google-translate').onclick=()=>location.href='https://translate.google.com/?sl=auto&tl=ar&op=translate';
@@ -69,6 +99,9 @@ function renderSettings(){
  const f=$('#scoc-pref-font');if(f)f.value=prefs.readingFont||'naskh';
  const line=$('#scoc-pref-line');if(line)line.value=String(prefs.readingLine||2.25);
  const m=$('#scoc-pref-motion');if(m)m.checked=!!prefs.reducedMotion;
+ const ds=$('#scoc-pref-data-saver');if(ds)ds.checked=!!prefs.dataSaver;
+ const pe=$('#scoc-pref-prayer-enabled');if(pe)pe.checked=!!prefs.prayerReminderEnabled;
+ const pt=$('#scoc-pref-prayer-time');if(pt)pt.value=prefs.prayerReminderTime||'18:00';
 }
 
 function safeLink(value){try{const u=new URL(value,location.href);return ['https:','http:'].includes(u.protocol)?u.href:''}catch(_){return ''}}
